@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Draft 2, Tuft test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="An animated engineering portfolio on a white, wind tunnel surface covered in magenta yarn tufts. The yarn follows a live airflow that the cursor, the scroll and a wind slider all stir, and photos form out of coloured yarn. Visitors read about the person, open four engineering projects and find contact details. Also: tuft testing, flow visualisation, interactive portfolio draft.">
+<meta name="color-scheme" content="light only">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:slnt,wght,CRSV@-12..0,100..900,0&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="surface" aria-hidden="true"></canvas>
+
+<nav aria-label="Sections">
+  <a href="#about">About</a>
+  <a href="#projects">Projects</a>
+  <a href="#contact">Contact</a>
+</nav>
+
+<main id="page">
+  <header class="hero" id="top">
+    <h1 class="name"><span>Vincent</span> <span>Schomaker</span></h1>
+    <p class="tagline" data-body></p>
+  </header>
+
+  <section class="about" id="about">
+    <h2 class="big"></h2>
+    <div class="copy" data-body></div>
+  </section>
+
+  <section class="projects" id="projects">
+    <h2 class="big"></h2>
+    <div class="run"></div>
+  </section>
+
+  <section class="contact" id="contact">
+    <figure class="photo portrait"></figure>
+    <div class="reach">
+      <p class="label" data-body></p>
+      <h2 class="big"></h2>
+      <div class="who" data-body></div>
+      <dl class="links"></dl>
+    </div>
+  </section>
+
+  <footer><p data-body></p></footer>
+</main>
+
+<form class="wind" id="wind">
+  <label for="wind-speed">Calm</label>
+  <input id="wind-speed" type="range" min="0" max="100" value="28" aria-label="Wind, from calm to gale">
+  <span aria-hidden="true">Gale</span>
+</form>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
