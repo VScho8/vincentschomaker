@@ -8,7 +8,7 @@ export function bindSheet({ page, bar, pointer, pause, wakePage, metalWorks }) {
   const sheet = document.getElementById('sheet'), roll = document.getElementById('roll'), closer = document.getElementById('close');
   const canvas = document.getElementById('bare');
   let block = null, quality = null, article = null, from = null, state = 'closed';
-  let seats = [], clearing = null, wipe = 0, scroll = 0, speed = 0, force = false, width = 0, height = 0, length = 0;
+  let seats = [], clearing = null, wipe = 0, scroll = 0, speed = 0, force = false, drawn = false, width = 0, height = 0, length = 0;
 
   const box = (el) => { const r = el.getBoundingClientRect(), o = roll.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top + roll.scrollTop, w: r.width, h: r.height }; };
 
@@ -104,9 +104,10 @@ export function bindSheet({ page, bar, pointer, pause, wakePage, metalWorks }) {
       if (s.state === 'cut' && s.b.y + s.b.h < scroll - 200) { s.state = 'done'; block.finish(s.jobs); }
     }
     if (state === 'closing') { wipe += dt * 1.45; force = true; if (wipe >= 1) return gone(); }
-    const drew = block.draw(dt, { scroll, boost: 1 + Math.min(3, speed / 700), wipe: state === 'closing' ? wipe : null, force });
+    if (drawn && state === 'open' && !clearing) quality.tick(real);   // may resize the canvas, so before drawing
+    drawn = block.draw(dt, { scroll, boost: 1 + Math.min(3, speed / 700), wipe: state === 'closing' ? wipe : null, force });
     force = false;
-    if (drew) { canvas.style.transform = `translateY(${scroll - block.over}px)`; if (state === 'open' && !clearing) quality.tick(real); }
+    if (drawn) canvas.style.transform = `translateY(${scroll - block.over}px)`;
   }
   return { show, frameSheet, get open() { return state !== 'closed'; } };
 }

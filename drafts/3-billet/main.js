@@ -75,7 +75,7 @@ function followStations() {
 }
 
 // ---------------------------------------------------------------- one frame
-let last = 0, force = true;
+let last = 0, force = true, drawn = false;
 const wake = () => { force = true; };
 const pause = { page: false };                             // true while a case study covers the page
 let sheet;
@@ -120,12 +120,10 @@ function frame(now) {
 
   if (stations.length) followStations();
   const tool = cutByHand(dt, scroll);
-  const drew = block.draw(dt, { scroll, sway: pointer.sway, close, boost: 1 + Math.min(3, view.speed / 700), hand: tool, force });
+  if (drawn && intro.done) quality.tick(real);             // may resize the canvas, so before drawing
+  drawn = block.draw(dt, { scroll, sway: pointer.sway, close, boost: 1 + Math.min(3, view.speed / 700), hand: tool, force });
   force = false;
-  if (drew) {
-    block.canvas.style.transform = `translateY(${scroll - block.over}px)`;
-    if (intro.done) quality.tick(real);
-  }
+  if (drawn) block.canvas.style.transform = `translateY(${scroll - block.over}px)`;
 }
 
 // ---------------------------------------------------------------- cutting by hand

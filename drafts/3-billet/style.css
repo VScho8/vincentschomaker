@@ -195,6 +195,7 @@ html:not(.gl) .roll { background: #dfe3e8; }
   .case .cover { margin: 0 10px 60px; }
   .body .shots { gap: 36px 30px; margin-inline: 10px; }
 }
+@media (hover: none) { .hint { display: none; } }          /* on a touch screen the button says it */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }

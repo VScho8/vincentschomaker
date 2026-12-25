@@ -147,10 +147,10 @@ footer p { width: fit-content; margin-left: auto; }
   .job:nth-child(n) .photo { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 5 / 4; width: auto; max-height: none; }
   .job:nth-child(1) .photo { margin: 28px calc(var(--m) * -1) 0 12vw; }
   .job:nth-child(2) .photo { margin: 28px 12vw 0 calc(var(--m) * -1); }
-  .job:nth-child(3) .photo { margin: 0 calc(var(--m) * -1); }
+  .job:nth-child(3) .photo { margin: 28px calc(var(--m) * -1) 0; }
   .job:nth-child(4) .photo { margin: 28px 0 0; }
   .job:nth-child(n) .info { grid-column: 1 / -1; grid-row: auto; margin-top: 26px; padding-left: 0; }
-  .job:nth-child(3) h3 { grid-column: 1 / -1; grid-row: auto; margin-top: 28px; }
+  .job:nth-child(3) h3 { grid-column: 1 / -1; grid-row: auto; margin-top: 0; }
   .job:nth-child(3) h3 .ln:nth-child(2) { margin-left: 0; }
   .contact { padding-top: 24svh; }
   .part h3, .part p { grid-column: 1 / -1; }
@@ -165,10 +165,12 @@ footer p { width: fit-content; margin-left: auto; }
   .big, .job:nth-child(n) h3 { font-size: clamp(44px, 14.2vw, 78px); }
   .projects > .big, .contact .big { font-size: 17.6vw; }
   .ln { white-space: normal; width: auto; }
+  .ln .w { display: inline-block; white-space: nowrap; }
+  .wind { top: auto; bottom: 14px; }
   .big .ln:nth-child(n), .job:nth-child(n) h3 .ln:nth-child(n), .projects > .big .ln:nth-child(n) { margin-left: 0; }
   .sheet h2 { font-size: clamp(42px, 13.4vw, 74px); }
   .portrait { grid-column: 1 / 12; }
-  .links a { font-size: clamp(19px, 5.5vw, 26px); }
+  .links a { font-size: clamp(16px, 5.1vw, 26px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

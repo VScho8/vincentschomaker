@@ -183,7 +183,7 @@ void main() {
   tone *= mix(.58, 1.06, smoothstep(0., .62, v_s / v_len)) * (.92 + .16 * v_rnd.w) * (.94 + .3 * v_state.y + .3 * v_state.z);
 
 #ifdef PHOTO
-  vec3 pic = texture(u_photo, clamp(u_crop.xy + v_q * u_crop.zw, 0., 1.)).rgb;
+  vec3 pic = texture(u_photo, u_crop.xy + clamp(v_q, 0., 1.) * u_crop.zw).rgb;
   vec3 yarn = v_col * (.42 + .72 * tone) + .05 * tone;
   vec3 c = mix(yarn, pic, smoothstep(.25, .92, v_r));
   alpha *= 1. - smoothstep(.9, 1., v_r);
