@@ -24,13 +24,14 @@ const button = (className, props, ...kids) => make('button', { type: 'button', c
 
 function hero() {
   return make('section', { id: 'top', className: 'hero' },
+    make('div', { className: 'falloff', ariaHidden: 'true' }),
     letters(make('h1', { className: 'name' }), site.name),
     make('p', { className: 'tagline', textContent: site.tagline }));
 }
 
 function person() {
   return make('section', { id: 'about', className: 'about' },
-    make('div', { className: 'prose' },
+    make('div', { className: 'plate prose' },
       make('h2', { textContent: about.title }),
       ...about.paragraphs.map((t) => make('p', { textContent: t }))));
 }
@@ -70,17 +71,18 @@ function work() {
 function reach() {
   const { photo, linkedin } = contact;
   return make('section', { id: 'contact', className: 'contact' },
-    make('p', { className: 'label', textContent: contact.label }),
-    make('h2', { textContent: contact.title }),
-    make('div', { className: 'card' },
-      picture(photo, { className: 'portrait', loading: 'lazy' }),
-      make('p', { className: 'role', textContent: contact.role }),
-      make('p', { className: 'intro', textContent: contact.intro }),
-      make('dl', { className: 'links' },
-        make('div', {}, make('dt', { textContent: contact.emailLabel }), make('dd', {}, make('a', { href: `mailto:${contact.email}`, textContent: contact.email }))),
-        make('div', {}, make('dt', { textContent: contact.linkedinLabel }), make('dd', {}, make('a', { href: linkedin.href, target: '_blank', rel: 'noopener', textContent: linkedin.label }))))),
     button('rev', { ariaLabel: 'Hold to rev the engine, with sound' }, make('span', { textContent: 'Hold to rev' })),
-    make('footer', { textContent: site.footer }));
+    make('div', { className: 'plate' },
+      make('p', { className: 'label', textContent: contact.label }),
+      make('h2', { textContent: contact.title }),
+      make('div', { className: 'card' },
+        picture(photo, { className: 'portrait', loading: 'lazy' }),
+        make('p', { className: 'role', textContent: contact.role }),
+        make('p', { className: 'intro', textContent: contact.intro }),
+        make('dl', { className: 'links' },
+          make('div', {}, make('dt', { textContent: contact.emailLabel }), make('dd', {}, make('a', { href: `mailto:${contact.email}`, textContent: contact.email }))),
+          make('div', {}, make('dt', { textContent: contact.linkedinLabel }), make('dd', {}, make('a', { href: linkedin.href, target: '_blank', rel: 'noopener', textContent: linkedin.label }))))),
+      make('footer', { textContent: site.footer })));
 }
 
 function caseStudy(project) {

@@ -2,7 +2,7 @@
 // and both are solved every frame so that the words exactly fill the space they are given.
 import { clamp, lerp, make } from './shared/kit.js';
 
-const FACE = 'Anybody', WIDTHS = [50, 75, 100, 125, 150], WEIGHTS = [300, 600, 900];
+const FACE = 'Anybody', WIDTHS = [50, 62.5, 75, 87.5, 100, 112.5, 125, 137.5, 150], WEIGHTS = [300, 450, 600, 750, 900];
 const CAP = 0.675, CAP_TOP = 0.1025; // capital height, and the gap above it, in ems
 export const CAP_HEIGHT = CAP;
 
@@ -23,9 +23,9 @@ export function measure(list) {
 }
 
 export function advance(text, wdth, wght) {
-  const t = table.get(text), x = clamp((wdth - 50) / 25, 0, 3.999), y = clamp((wght - 300) / 300, 0, 1.999);
-  const i = Math.floor(x), j = Math.floor(y), u = x - i, k = j * 5 + i;
-  return lerp(lerp(t[k], t[k + 1], u), lerp(t[k + 5], t[k + 6], u), y - j);
+  const n = WIDTHS.length, t = table.get(text), x = clamp((wdth - 50) / 12.5, 0, n - 1.001), y = clamp((wght - 300) / 150, 0, WEIGHTS.length - 1.001);
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, k = j * n + i;
+  return lerp(lerp(t[k], t[k + 1], u), lerp(t[k + n], t[k + n + 1], u), y - j);
 }
 
 const axes = (w, g) => `"wdth" ${w},"wght" ${g}`;
@@ -88,10 +88,15 @@ export class Name {
   }
   get strings() { return this.rows.flatMap((r) => [r.text, ...r.letters.map((l) => l.text)]); }
 
-  fit(width, wdth, wght) {
-    Object.assign(this, { wdth, wght });
+  // Each line fills `width` and, as far as the width axis allows, stands `tall` pixels high.
+  fit(width, tall, wght) {
+    this.wght = wght;
     for (const row of this.rows) {
-      row.em = row.letters.reduce((s, l) => s + advance(l.text, wdth, wght), 0);
+      const ems = (w) => row.letters.reduce((s, l) => s + advance(l.text, w, wght), 0);
+      let lo = 60, hi = 140;
+      for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if ((CAP * width) / ems(mid) > tall) lo = mid; else hi = mid; }
+      row.wdth = lo;
+      row.em = ems(lo);
       row.el.style.fontSize = `${(width / row.em).toFixed(2)}px`;
       row.el.style.fontWeight = wght;
     }
@@ -101,10 +106,10 @@ export class Name {
   // `push(i)` is between -1 and 1 for letter i of the whole name.
   breathe(push) {
     let n = 0;
-    for (const { letters, em } of this.rows) {
+    for (const { letters, em, wdth } of this.rows) {
       let sum = 0, slope = 0;
       for (const l of letters) {
-        l.next = this.wdth + push(n++);
+        l.next = wdth + push(n++) * Math.min(1, (wdth - 52) / 19); // the axis ends at 50
         const a = advance(l.text, l.next, this.wght);
         sum += a;
         slope += (advance(l.text, l.next + 5, this.wght) - a) / 5;

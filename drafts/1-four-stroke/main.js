@@ -8,7 +8,7 @@ buildPage();
 
 const html = document.documentElement, $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const canvas = $('#engine'), hero = $('.hero'), aboutEl = $('.about'), lead = $('.lead'), cycle = $('.cycle'), stageEl = $('.stage'), reach = $('.contact');
-const strokes = $$('.stroke'), quarters = $$('.quarter'), needle = $('.needle'), hub = $('.hub'), rev = $('.rev');
+const shade = $('.hero .falloff'), strokes = $$('.stroke'), quarters = $$('.quarter'), needle = $('.needle'), hub = $('.hub'), rev = $('.rev');
 const wall = { dusk: $('#cove .dusk'), ash: $('#cove .ash'), blaze: $('#cove .blaze') };
 const name = new Name($('.name')), charges = $$('.charge').map((el) => new Charge(el));
 const RAD = Math.PI / 180;
@@ -32,26 +32,26 @@ const DWELL = [0.62, 1.5, 2.55, 3.4];
 
 // ---- Layout, read once per window size
 function layout() {
-  W = innerWidth;
+  W = html.clientWidth;
   H = canvas.clientHeight || innerHeight;
   const top = (el) => el.getBoundingClientRect().top + scrollY;
   at = { about: top(aboutEl), aboutEnd: top(aboutEl) + aboutEl.offsetHeight, lead: top(lead), start: top(cycle), end: top(cycle) + cycle.offsetHeight - stageEl.offsetHeight, contact: top(reach), bottom: html.scrollHeight - innerHeight };
   const wide = W >= 900, phone = W < 560, pad = parseFloat(getComputedStyle($('.name')).paddingLeft);
-  name.fit(W - pad * 2, wide ? 92 : 62, 820);
+  name.fit(W - pad * 2, H * (wide ? 0.205 : 0.15), 820);
 
   // Every pose must show at least w by h engine units.
   const fit = (w, h) => Math.max(h, (w * H) / W);
   const perUnit = wide ? Math.min((0.5 * H) / 0.95, W / 3.2) : phone ? W / 1.5 : Math.min(W / 2.2, (0.4 * H) / 0.95), span = W / perUnit;
   pinned = { x: phone ? 1.66 : 3.07 - span / 2, y: 0, z: 1.18, az: 0, el: 0, frame: H / perUnit, fov: 9, sx: 0, sy: (wide ? 0.375 : 0.25) - 0.5 };
   const poses = {
-    hero: wide ? { x: 0, y: 0.5, z: 0.1, az: 33, el: 7, frame: fit(7.7, 5.5), fov: 27, sx: 0.02, sy: 0.155 } : { x: 0, y: 0.5, z: 0.1, az: 36, el: 9, frame: fit(phone ? 6.4 : 7.2, 5), fov: 27, sx: 0, sy: phone ? 0.1 : 0.14 },
-    heroOut: wide ? { x: 0, y: 0.7, z: 0.1, az: 24, el: 16, frame: fit(7.2, 5.2), fov: 27, sx: 0.06, sy: 0.08 } : { x: 0, y: 0.6, z: 0.1, az: 26, el: 16, frame: fit(6.2, 5), fov: 27, sx: 0, sy: 0 },
-    about: wide ? { x: -0.1, y: 1.35, z: 0.9, az: -24, el: 34, frame: fit(6, 3.9), fov: 24, sx: 0.23, sy: 0.02 } : { x: 0, y: 1.4, z: 0.9, az: -18, el: 36, frame: fit(4.4, 5), fov: 24, sx: 0, sy: -0.24 },
+    hero: wide ? { x: 0, y: 0.5, z: 0.1, az: 33, el: 7, frame: fit(9.2, 6.9), fov: 27, sx: 0.015, sy: 0.02 } : { x: 0, y: 0.5, z: 0.1, az: 36, el: 9, frame: fit(phone ? 6.6 : 7.6, 6.4), fov: 27, sx: 0, sy: 0 },
+    heroOut: wide ? { x: 0, y: 0.7, z: 0.1, az: 24, el: 16, frame: fit(7.4, 5.4), fov: 27, sx: 0.1, sy: 0.06 } : { x: 0, y: 0.6, z: 0.1, az: 26, el: 16, frame: fit(6.2, 5.6), fov: 27, sx: 0, sy: -0.06 },
+    about: wide ? { x: -0.1, y: 1.35, z: 0.9, az: -24, el: 34, frame: fit(6, 3.9), fov: 24, sx: 0.25, sy: 0.02 } : { x: 0, y: 1.4, z: 0.9, az: -18, el: 36, frame: fit(4.4, 5), fov: 24, sx: 0, sy: -0.24 },
     aboutOut: wide ? { x: 0.1, y: 1.3, z: 0.8, az: 2, el: 40, frame: fit(6, 3.9), fov: 24, sx: 0.24, sy: 0.02 } : { x: 0.1, y: 1.4, z: 0.8, az: 6, el: 42, frame: fit(4.6, 5.2), fov: 24, sx: 0, sy: -0.26 },
-    lead: { x: 0.9, y: 0.1, z: 0.8, az: 30, el: 6, frame: fit(5.2, 3.7), fov: 18, sx: 0, sy: 0.08 },
-    contact: wide ? { x: 0.2, y: 0.45, z: 0, az: 27, el: 13, frame: fit(9.4, 6), fov: 27, sx: 0.2, sy: 0.05 } : { x: 0, y: 0.5, z: 0, az: 30, el: 13, frame: fit(phone ? 7 : 7.6, 6), fov: 27, sx: 0, sy: -0.24 },
+    lead: wide ? { x: 0.3, y: 0.3, z: 0.6, az: 28, el: 8, frame: fit(7.4, 5.1), fov: 20, sx: 0, sy: 0.21 } : { x: 0.4, y: 0.3, z: 0.6, az: 28, el: 8, frame: fit(phone ? 5.6 : 6.6, 6), fov: 20, sx: 0, sy: 0.12 },
+    contact: wide ? { x: 0.35, y: 0.5, z: 0, az: 24, el: 12, frame: fit(10.4, 6.5), fov: 27, sx: -0.255, sy: 0 } : { x: 0, y: 0.5, z: 0, az: 30, el: 13, frame: fit(phone ? 7 : 7.6, 6), fov: 27, sx: 0, sy: -0.24 },
   };
-  beats = [[0, poses.hero], [H * 0.75, poses.heroOut], [at.about + H * 0.12, poses.about], [at.aboutEnd - H * 0.95, poses.aboutOut], [at.lead - H * 0.02, poses.lead], [at.start, pinned], [at.end, pinned], [Math.min(at.contact + H * 0.1, at.bottom), poses.contact], [1e9, poses.contact]];
+  beats = [[0, poses.hero], [H * 0.75, poses.heroOut], [at.about + H * 0.12, poses.about], [at.aboutEnd - H * 0.95, poses.aboutOut], [at.lead - H * 0.12, poses.lead], [at.lead + H * 0.42, { ...poses.lead, az: poses.lead.az - 9 }], [at.start, pinned], [at.end, pinned], [Math.min(at.contact + H * 0.1, at.bottom), poses.contact], [1e9, poses.contact]];
   if (stage) {
     stage.resize(W, H);
     stage.look(pinned);
@@ -155,10 +155,12 @@ function frame(now) {
   put(wall.blaze, 'blaze', clamp(flash * 0.95 + burn * 0.2).toFixed(3));
   stage.renderer.toneMappingExposure = lerp(1.05, 0.96, inside) - 0.4 * squeeze + 0.2 * burn - 0.1 * ashes + flash * 0.9;
 
+  put(shade, 'shade', (1 - smooth(H * 0.12, H * 0.7, y)).toFixed(2));
   if (y < H * 1.1 && tick % 2 === 0) name.breathe((i) => 19 * Math.cos((crank - i * 120) * RAD) * smooth(0.4, 1, intro));
   if (inCycle || shown.stroke !== undefined) writeStage(angle, inCycle);
   if (sound) sound.update(revs, held, held || revs > 0.02 ? Math.min(1, 0.25 + revs * 3) : 0);
   if (sound && !held && revs < 0.015) { sound.stop(); }
+  put(stageEl, 'stage', (1 - smooth(at.end + H * 0.08, at.end + H * 0.4, y)).toFixed(2));
   if (y > at.end) rev.style.setProperty('--revs', revs.toFixed(3));
 
   stage.draw(intro < 1 || tick % 3 === 0);
@@ -284,7 +286,7 @@ async function start() {
   if (html.classList.contains('calm')) still(); else play();
   let size = `${W}x${H}`;
   addEventListener('resize', () => {
-    const next = `${innerWidth}x${canvas.clientHeight || innerHeight}`;
+    const next = `${html.clientWidth}x${canvas.clientHeight || innerHeight}`;
     if (next === size) return;
     size = next;
     layout();
