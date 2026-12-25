@@ -132,6 +132,7 @@ const material = () => new ShaderMaterial({
 // Everything planted, as [x, y, z, height, width, cell, tint, snow]
 function plant() {
   const list = [], r = seeded(77), p = new Vector3();
+  const underSign = (s, side) => Math.abs(side) < 22 && PLACES.exits.some((e) => s > e - 50 && s < e + 6); // the gantries stand free
   const add = (x, z, h, cell, w = h, snow = 0, y = null) => list.push([x, (y ?? ground(x, z)) - 0.02 * h, z, h, w, cell, r(), snow]);
 
   // golden hour: a few big trees on the crest in front of the name, rows along the field edges
@@ -151,7 +152,7 @@ function plant() {
   // copses and hedgerow trees on the round hills
   for (let i = 0; i < 1500; i++) {
     const s = lerp(1150, 2830, r()), side = (r() < 0.5 ? -1 : 1) * (17 + Math.pow(r(), 1.7) * 420); at(s, side, 0, p);
-    if (nearRoad(p.x, p.z).d < 17) continue;
+    if (nearRoad(p.x, p.z).d < 17 || underSign(s, side)) continue;
     const thick = smooth(0.02, 0.34, noise(p.x / 210 + 3, p.z / 190)); if (r() > thick * 0.85 + 0.035) continue;
     const y = ground(p.x, p.z); if (y < 2) continue;
     const k = r(); add(p.x, p.z, 7 + r() * 9, k < 0.45 ? 0 : k < 0.8 ? 1 : k < 0.9 ? 2 : 4, undefined, 0, y);
@@ -160,7 +161,7 @@ function plant() {
   // the forest
   for (let i = 0; i < 5200; i++) {
     const s = lerp(3095, 3640, Math.pow(r(), 0.92)), side = (r() < 0.5 ? -1 : 1) * (10.5 + Math.pow(r(), 1.9) * 330); at(s, side, 0, p);
-    const near = nearRoad(p.x, p.z).d; if (near < 10.5) continue;
+    const near = nearRoad(p.x, p.z).d; if (near < 10.5 || underSign(s, side)) continue;
     if (s < 3180 && r() > smooth(3095, 3180, s)) continue;
     if (s > 3570 && near < 26 && s < 3700) continue;
     const y = ground(p.x, p.z), h = (12 + r() * 13) * lerp(0.8, 1.15, smooth(10, 40, near)), snow = snowAt(p.x, y, p.z);

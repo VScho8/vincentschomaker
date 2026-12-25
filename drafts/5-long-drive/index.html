@@ -1,11 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="waiting">
 <head>
 <meta charset="utf-8">
 <title>Draft 5, The long drive</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="Portfolio of Vincent Schomaker as one night drive. Scrolling is the throttle of a small coupe that leaves a plain at golden hour, passes under a name built as a landscape, drives through dusk, a starry night, a lit bridge and a forest, and climbs a snowy pass to meet the sunrise. Road signs carry the text, and four exits lead to four engineering projects.">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#1f7fae">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400..900&display=swap">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./shared/vendor/three/three.module.js","three/addons/":"./shared/vendor/three/addons/"}}</script>
 </head>
-<body><canvas id="scene"></canvas><main style="height:2000vh"></main><script type="module" src="main.js"></script></body>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<nav class="plate" id="nav" aria-label="Sections"></nav>
+<main id="page"></main>
+<button class="plate" id="cruise" type="button" aria-pressed="false">Cruise</button>
+<noscript>This page needs JavaScript to show its content.</noscript>
+<script type="module" src="main.js"></script>
+</body>
 </html>

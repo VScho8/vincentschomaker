@@ -43,13 +43,12 @@ export class World {
     if (ratio) this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    this.start = startAt(w / h);
+    this.rig.start = startAt(w / h); this.start = this.rig.start.s;
     this.sky.setPixelRatio(this.renderer.getPixelRatio());
     this.tall = h * this.renderer.getPixelRatio();
   }
 
   frame(dt, { s, lane = 1.75, up = 0, calm = false }) {
-    if (window.__s !== undefined) s = window.__s;
     const { car } = this;
     this.time += dt;
     if (this.lastS === null) this.lastS = s;
