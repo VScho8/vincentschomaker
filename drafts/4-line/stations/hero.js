@@ -113,7 +113,7 @@ export function hero(ctx) {
     carAt: (p) => lerp(-L / 2 + 1.5, L / 2 - 2, p),
     pose() {
       const a = ctx.aspect(), k = smooth(0.6, 1.4, a);
-      return { x: lerp(0.4, 0.3, k), y: 0, z: lerp(3.4, 0.4, k), w: S.L * lerp(1.12, 1.23, k), h: S.L * lerp(1.0, 0.66, k), az: lerp(0.24, 0.46, k), pitch: lerp(0.95, 0.70, k) };
+      return { x: lerp(0.4, 0.3, k), y: 0, z: lerp(3.4, 0.4, k), w: S.L * lerp(1.2, 1.23, k), h: S.L * lerp(1.0, 0.66, k), az: lerp(0.24, 0.46, k), pitch: lerp(0.95, 0.70, k) };
     },
     relayout() { const n = size(ctx.aspect()); if (Math.abs(n.L - S.L) / S.L > 0.08) { S = n; letter(); fit(); } },
     press(x, z) { seen = true; idle = 0; press(x, z); },

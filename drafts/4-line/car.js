@@ -86,6 +86,8 @@ export const MARBLE = /* glsl */`
   uniform sampler2D palette;
   vec3 tone(float row, int i) { return texelFetch(palette, ivec2(i, int(mod(row, ${SETS.length}.0))), 0).rgb; }
   vec3 marble(vec3 p, float seed, float part) {
+    // Interpolated values differ in the last bits from pixel to pixel; rounded, the hash below is the same for all of them.
+    seed = floor(seed * 64.0 + 0.5) / 64.0; part = floor(part * 64.0 + 0.5) / 64.0;
     float row = seed + (part > 4.0 ? floor(part) : 0.0), s = fract(sin(seed * 12.9898 + part * 4.17) * 43758.5453) * 40.0;
     p = p * 1.75 + vec3(s, s * 1.7, -s * 0.6);
     for (float i = 1.0; i < 5.0; i++) {

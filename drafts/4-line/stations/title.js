@@ -25,7 +25,7 @@ export function title(ctx, X) {
 
   return {
     group, half: 17, wholeWindow: () => true, carAt: (p) => lerp(-7, 5, p),
-    pose: () => { const k = smooth(0.6, 1.4, ctx.aspect()); return { x: 0.6, y: 0, z: 0.2, w: lerp(26, 33, k), h: lerp(26, 20, k), az: lerp(0.3, 0.44, k), pitch: lerp(0.9, 0.72, k) }; },
+    pose: () => { const k = smooth(0.6, 1.4, ctx.aspect()); return { x: 0.6, y: 0, z: 0.2, w: lerp(30.5, 33, k), h: lerp(26, 20, k), az: lerp(0.3, 0.44, k), pitch: lerp(0.9, 0.72, k) }; },
     update() {},
   };
 }

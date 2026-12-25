@@ -130,7 +130,8 @@ export function seat() {
   const h = innerHeight;
   for (const p of document.querySelectorAll('.stop:not(.hero) .panel')) {
     const own = p.offsetHeight, room = h - own;
-    p.style.top = narrow.matches ? `${Math.round(room)}px` : `${Math.round(Math.min(Math.max(92, room * 0.40), room - 28))}px`;
+    // on a phone the About text is long: it scrolls over the picture like an ordinary page
+    p.style.top = narrow.matches ? (p.parentNode.id === 'about' ? '0' : `${Math.round(room)}px`) : `${Math.round(Math.min(Math.max(92, room * 0.40), room - 28))}px`;
   }
 }
 new ResizeObserver(seat).observe(document.querySelector('main'));

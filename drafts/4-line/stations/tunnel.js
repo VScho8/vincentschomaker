@@ -78,8 +78,8 @@ export function tunnel(ctx, X) {
   for (const x of [-1, 1]) b.box(C.white, x * 6.05, 10.3, 0, 0.6, 0.6, 5.4, { r: 0.1 }).box(C.charcoal, x * 6.05, 9.9, 0, 0.5, 0.5, 1.1, { r: 0.1 });
 
   // Load gauge on a post, turned to the camera. Its needle shows how hard the air presses the car down.
-  const G = { x: 7.8, y: 3.1, z: 4.2 };
-  b.box(C.charcoal, G.x, 0, G.z, 1.1, 0.14, 1.1, { r: 0.04 }).box(C.white, G.x, 0.1, G.z, 0.34, 2.4, 0.34, { r: 0.06 }); floor.blob(X + G.x, G.z, 1.1, 1.1);
+  const G = { x: 2.5, y: 4.55, z: -4.9 };
+  b.box(C.charcoal, G.x, 0, G.z, 1.1, 0.14, 1.1, { r: 0.04 }).box(C.white, G.x, 0.1, G.z, 0.34, G.y - 0.7, 0.34, { r: 0.06 }); floor.blob(X + G.x, G.z, 1.1, 1.1);
   b.at(G.x, G.y, G.z, () => {
     b.barZ(C.blue, 0, 0, -0.1, 1.3, 0.34, { seg: 40, b: 0.06 }).barZ(C.white, 0, 0, 0.09, 1.14, 0.06, { seg: 40, b: 0.01 });
     for (let i = 0; i <= 12; i++) { const a = lerp(2.5, -2.5, i / 12) + Math.PI / 2, big = i % 3 === 0; b.add(box(big ? 0.26 : 0.15, big ? 0.07 : 0.04, 0.02, 0.005), i > 8 ? C.green : C.ink, Math.cos(a) * 0.93, Math.sin(a) * 0.93, 0.13, { rz: a }); }

@@ -60,12 +60,14 @@ function start() {
   const free = (s) => {
     const p = s.el.querySelector('.panel');
     if (s.wholeWindow?.()) return { x: 0, y: header * 0.6, w: W, h: H - header * 0.6 - (narrow.matches ? Math.min(p.offsetHeight, H * 0.36) - 20 : 0) };
-    if (narrow.matches) { const h = clamp(H - header - p.offsetHeight + 46, H * 0.36, H * 0.62); return { x: 0, y: header, w: W, h }; }
+    if (narrow.matches) { const h = s.id === 'about' ? H * 0.52 - header : clamp(H - header - p.offsetHeight + 46, H * 0.36, H * 0.62); return { x: 0, y: header, w: W, h }; }
     const left = p.offsetLeft + p.offsetWidth; return { x: left, y: header * 0.7, w: W - left, h: H - header * 0.7 };
   };
   const measure = () => {
     W = innerWidth; H = innerHeight; header = narrow.matches ? 54 : 64;
     view.resize(W, H, ratio); room = root.scrollHeight - H;
+    // on a narrow window the text covers the lower part, so only a thin strip at the top goes soft
+    view.lens.uniforms.top.value = narrow.matches ? 0.12 : 0.26; view.lens.uniforms.bottom.value = narrow.matches ? 0.02 : 0.2;
     stops.forEach((s) => s.relayout?.());
     stops.forEach((s, i) => {
       const top = s.el.offsetTop, tall = s.el.offsetHeight, slack = H * 0.1;
