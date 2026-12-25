@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Build, C, METAL, SHINE, box, cyl, pipe, hose, lathe, plate, toy } from '../toy.js';
 import { billboard, granule, GRANULES, inst, show, pose } from '../life.js';
 import { wholeCar, marbled, carBody, WHEELS } from '../car.js';
-import { glass, heap } from './jar.js';
+import { glass, pellet } from './jar.js';
 import { byId } from '../shared/content.js';
 import { clamp, lerp, smooth, damp, seeded, inv } from '../shared/kit.js';
 
@@ -99,7 +99,7 @@ export function press(ctx, X) {
   // Drums of granules in front, one colour each.
   ['#1746c4', '#e0217c', '#f5b81e', '#0a9aa6'].forEach((c, i) => {
     const x = 10.6 + (i % 2) * 1.75, z = 4.4 + Math.floor(i / 2) * 1.8; b.add(pipe(0.78, 0.68, 1.35, { seg: 26, b: 0.05 }), C.white, x, 0.68, z).box(c, x, 0.4, z + 0.74, 0.7, 0.5, 0.1, { r: 0.03 }).post(c, x, 1.0, z, 0.69, 0.14, { seg: 22 });
-    const r = seeded(i + 3); for (let k = 0; k < 34; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.58; b.add(new THREE.IcosahedronGeometry(0.1, 1).toNonIndexed(), c, x + Math.cos(a) * d, 1.16 + (0.6 - d) * 0.2 * r(), z + Math.sin(a) * d, { rough: 0.4 }); }
+    const r = seeded(i + 3); for (let k = 0; k < 34; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.58; b.add(pellet(0.1), c, x + Math.cos(a) * d, 1.16 + (0.6 - d) * 0.2 * r(), z + Math.sin(a) * d, { rough: 0.4 }); }
     floor.blob(X + x, z, 1.5, 1.5);
   });
   group.add(b.mesh());
@@ -154,7 +154,7 @@ export function press(ctx, X) {
 }
 
 function coneHeap() {
-  const r = seeded(21), b = new Build(), g = new THREE.IcosahedronGeometry(0.15, 1).toNonIndexed();
+  const r = seeded(21), b = new Build(), g = pellet(0.15);
   for (let i = 0; i < 230; i++) { const y = Math.pow(r(), 0.45) * 1.95, R = Math.max(0.12, Math.min(1.42, 0.3 + (y - 0.2) * 0.72) - 0.14), a = r() * 6.28, d = r() < 0.7 ? R : Math.sqrt(r()) * R; b.add(g, GRANULES[Math.floor(r() * GRANULES.length)], Math.cos(a) * d, y, Math.sin(a) * d, { rough: 0.35 }); }
   return b.geometry();
 }

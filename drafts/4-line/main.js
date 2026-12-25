@@ -131,7 +131,7 @@ function start() {
   };
 
   let cur = scrollY, last = 0, t = 0, was = null, here = locate(cur), intro = still ? 1 : 0;
-  const state = {};
+  const state = {}, patch = document.querySelector('.clear'); let cleared = -1;
   ctx.state = state;
 
   const frame = (now) => {
@@ -172,6 +172,8 @@ function start() {
     ctx.line.follow(x, wide); ctx.fleet.draw(x, wide + 6); ctx.crowd.draw(x, wide, t); ctx.traffic.draw(x, wide, t); ctx.steam.draw(dt); ctx.sparks.draw(dt);
     loadPhotos(x, wide + 30);
     view.draw(); mark(w);
+    // clean floor behind the text wherever there is a text column
+    const text = (s) => (s.wholeWindow?.() ? 0 : 1), k = Math.round(lerp(text(A), text(B), w.k) * 50) / 50; if (k !== cleared) patch.style.opacity = cleared = k;
   };
   requestAnimationFrame((n) => { last = n; frame(n); root.classList.add('running'); });
   window.__line = { view, stops, ctx, fix: (r = 1) => { quality.tick = () => {}; quality.apply((quality.ratio = r)); }, info: () => ({ calls: view.renderer.info.render.calls, triangles: view.renderer.info.render.triangles, ratio }) };

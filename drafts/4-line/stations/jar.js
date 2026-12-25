@@ -8,8 +8,14 @@ import { seeded } from '../shared/kit.js';
 // Glass that costs one cheap, see-through draw.
 export const glass = (opacity = 0.2, color = '#eaf6ff') => new THREE.MeshStandardMaterial({ color, roughness: 0.08, metalness: 0, transparent: true, opacity, depthWrite: false, envMapIntensity: 1.6 });
 
+// One granule that can be welded together with the other shapes.
+export function pellet(size) {
+  const g = new THREE.IcosahedronGeometry(size, 1); g.deleteAttribute('uv'); g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
+  return g;
+}
+
 export function heap(n, r, h, size = 0.13, seed = 3) {
-  const rand = seeded(seed), b = new Build(), g = new THREE.IcosahedronGeometry(size, 1); g.deleteAttribute('uv'); g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
+  const rand = seeded(seed), b = new Build(), g = pellet(size);
   for (let i = 0; i < n; i++) {
     const a = rand() * 6.283, k = Math.sqrt(rand()) * (r - size), y = size + (i / n) * (h - size) + (rand() - 0.5) * size;
     b.add(g, GRANULES[Math.floor(rand() * GRANULES.length)], Math.cos(a) * k, y, Math.sin(a) * k, { rough: 0.35 });
