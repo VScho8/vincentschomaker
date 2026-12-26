@@ -105,7 +105,7 @@ export default async function mould(ctx) {
     [1, { at: [-1.9, -0.7, -2.3], az: 47, el: 19, w: 9.8, h: 6, fov: 34 }],
   ]);
   return {
-    scene, camera, action: { label: 'New colours', run() { dye(); others.attributes.hue.needsUpdate = true; SHOTS[2].seed = Math.floor(rand() * 8) + rand(); } },
+    scene, camera, action: { label: 'New colours', from: 0.47, run() { dye(); others.attributes.hue.needsUpdate = true; SHOTS[2].seed = Math.floor(rand() * 8) + rand(); } },
     update({ t, time, dt }) {
       // Drawing, then block, toolpath and milling.
       const gone = smooth(0.125, 0.165, t), here = smooth(0.1, 0.165, t), away = smooth(0.815, 0.86, t);
