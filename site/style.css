@@ -1,3 +1,5 @@
+@font-face { font-family: Anybody; src: url(fonts/anybody.woff2) format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; }
+@font-face { font-family: 'Instrument Sans'; src: url(fonts/instrument-sans.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
 :root {
   --ink: #10212a; --paper: #fbfcfc; --spark: #e8551c;
   --text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
