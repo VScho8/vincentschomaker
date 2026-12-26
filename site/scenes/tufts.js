@@ -145,7 +145,7 @@ export default function tufts(ctx) {
   ]);
   const P = new THREE.Vector3(), before = new THREE.Vector2(), last = new THREE.Vector2(); let wind = 0, stir = 0;
   return {
-    scene, camera,
+    scene, camera, stir: true, hint: 'Stir the air with your cursor',
     update({ t, time, dt, mouse, open = 1 }) {
       // The fan starts as soon as there is something to see; steeper and back again by scrolling.
       wind = damp(wind, open > 0.45 || t > 0.02 ? 1 : 0, wind < 0.3 ? 0.9 : 1.6, dt); if (t > 0.1) wind = Math.max(wind, smooth(0.1, 0.16, t));

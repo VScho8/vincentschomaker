@@ -55,9 +55,11 @@ function reachable(d, r) {
   const M = N / 2, small = new Float32Array(M * M), R = (r / SIDE) * M, disc = [[0, 0]];
   for (const [q, n] of [[1, 20], [0.66, 12], [0.33, 6]]) for (let i = 0; i < n; i++) disc.push([Math.round(q * R * Math.cos((i / n) * 6.2832)), Math.round(q * R * Math.sin((i / n) * 6.2832))]);
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) small[j * M + i] = d[j * 2 * N + i * 2];
-  const pass = (src, pick, from) => { const out = new Float32Array(M * M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { let v = from; for (const [a, b] of disc) { const x = i + a, y = j + b; v = pick(v, x < 0 || y < 0 || x >= M || y >= M ? 0 : src[y * M + x]); } out[j * M + i] = v; } return out; };
-  const middle = pass(small, Math.min, 9).map((v) => (v > 0.05 ? v - 0.02 : 0));
-  return { middle, left: pass(middle, Math.max, 0), at: (x, z) => middle[clamp(Math.round(((z + SIDE / 2) / SIDE) * M), 0, M - 1) * M + clamp(Math.round(((x + SIDE / 2) / SIDE) * M), 0, M - 1)] };
+  // Cells at depth 0 cannot be reached, and most of the block is at depth 0, so those are skipped.
+  const middle = new Float32Array(M * M), left = new Float32Array(M * M), each = (src, use) => { for (let j = 0, k = 0; j < M; j++) for (let i = 0; i < M; i++, k++) if (src[k] > 0) use(i, j, k, src[k]); };
+  each(small, (i, j, k, deep) => { for (let n = 0; n < disc.length && deep > 0; n++) { const x = i + disc[n][0], y = j + disc[n][1]; deep = x < 0 || y < 0 || x >= M || y >= M ? 0 : Math.min(deep, small[y * M + x]); } middle[k] = deep > 0.05 ? deep - 0.02 : 0; });
+  each(middle, (i, j, k, deep) => { for (let n = 0; n < disc.length; n++) { const x = i + disc[n][0], y = j + disc[n][1], o = y * M + x; if (x >= 0 && y >= 0 && x < M && y < M && left[o] < deep) left[o] = deep; } });
+  return { middle, left, at: (x, z) => middle[clamp(Math.round(((z + SIDE / 2) / SIDE) * M), 0, M - 1) * M + clamp(Math.round(((x + SIDE / 2) / SIDE) * M), 0, M - 1)] };
 }
 
 // ---- Toolpaths: back and forth along x, one row after the other.

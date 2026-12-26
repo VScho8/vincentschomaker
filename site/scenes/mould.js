@@ -7,7 +7,7 @@ import { carBody, carCover, carHelmet, carWheel, wholeCar, marbled, paintJob, WH
 import { bar, contour, rounded } from '../geometry.js';
 import { cyl, hose, lathe } from '../toy.js';
 import { lerp, inv, clamp, smooth, seeded } from '../kit.js';
-import { stage, paint, solid, join, track, contact } from './stage.js';
+import { stage, paint, solid, join, track, contact, pause } from './stage.js';
 import { roofHalf, endMill, runners, SPRUE, RUNNER, SIDE, PART } from './mill.js';
 
 const LEFT = 1, FLOOR = -1.09, OPEN = 3.7;               // length of the sprue, the bench, how far the mould opens
@@ -42,15 +42,17 @@ function plastic() {
   return { m, fill };
 }
 
-export default function mould(ctx) {
+export default async function mould(ctx) {
   const { scene, camera, sun } = stage(ctx, { wall: '#eba924', glow: '#ffdf80', base: '#d98f16', mirror: '#ffeccb', floor: FLOOR, lamp: [-4, 9, 5], power: 2.5, reach: 5, shade: 0.24, map: 1536 });
-  const { m: skin, fill } = plastic(), body = moulded(), low = roofHalf(body); scene.add(low.group);
+  const { m: skin, fill } = plastic(), body = moulded(); await pause();
+  const low = roofHalf(body); scene.add(low.group); await pause();
   const car = new THREE.Group(); car.rotation.order = 'YXZ'; scene.add(car);
   const shell = solid(body, skin, car), gate = solid(channels(), skin, car);
   const flat = (f, thick) => join(contour(f, [-2.1, 2.1], [-1.4, 1.4], 0.024).map(({ outer, holes }) => bar(outer, -thick, thick, { holes }))).rotateX(-Math.PI / 2);
   const flash = solid(flowing(flat(low.rim.ragged, 0.007), () => -1).translate(0, PART, 0), skin, car);
   const wheels = WHEELS.map((o, i) => { const g = flowing(carWheel(o.w).translate(0, 0, o.side * o.w * 0.5), () => 0); g.attributes.part.array.fill(4.3 + i * 1.7); return solid(g, skin, car); });
 
+  await pause();
   // The drawing: plain grey with ink edges, the plane where the mould will part and the line it leaves.
   const cad = new THREE.Group(), grey = paint('#eef1f2', 0.62, 0, { transparent: true }), ink = new THREE.LineBasicMaterial({ color: '#16242c', transparent: true }), line = new THREE.MeshBasicMaterial({ color: '#e8380d', transparent: true });
   const drawing = mergeGeometries([carBody(), carCover().translate(COVER.x, COVER.y, 0), carHelmet().translate(HELMET.x, HELMET.y, 0)]);
@@ -59,6 +61,7 @@ export default function mould(ctx) {
   const sheet = new THREE.Mesh(bar(rounded([[-2.1, -1.35, 0.1], [2.1, -1.35, 0.1], [2.1, 1.35, 0.1], [-2.1, 1.35, 0.1]], 0), -0.002, 0.002).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }));
   cad.add(seam, sheet);
 
+  await pause();
   // The other half, with the bush the nozzle sits on. It turns to glass while the plastic runs in.
   const top = new THREE.Group(), s = SIDE / 2 + 0.12, square = rounded([[-s, -s, 0.2], [s, -s, 0.2], [s, s, 0.2], [-s, s, 0.2]], 0, true, 6), block = bar(square, 0, 1.02, { bevel: 0.018, holes: [Array.from({ length: 24 }, (_, i) => [SPRUE[0] + 0.2 * Math.cos(i / 3.82), -SPRUE[1] + 0.2 * Math.sin(i / 3.82)])] }).rotateX(-Math.PI / 2);
   const alu = paint('#ccd2d6', 0.34, 1, { transparent: true }), frame = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true }), chrome = paint('#e6eaed', 0.18, 1), copper = paint('#c4703a', 0.34, 0.9), dark = paint('#2c3338', 0.4, 0.7);
@@ -76,6 +79,7 @@ export default function mould(ctx) {
   chips.frustumCulled = false; scene.add(chips);
   let next = 0, before = [0, 0, 0];
 
+  await pause();
   // The 24 finished cars. The first one is the car from the mould.
   const hue = new Float32Array(23), others = wholeCar({ flap: false }), fleet = new THREE.InstancedMesh(others, marbled({ instanced: true }), 23), slots = [];
   for (let j = 0; j < 6; j++) for (let i = 0; i < 4; i++) if (i || j) slots.push([-i * 3.75 - (j % 2) * 0.6, -j * 2.25, i * 0.13 + rand() * 0.3]);

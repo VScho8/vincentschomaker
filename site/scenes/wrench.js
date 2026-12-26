@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { bar } from '../geometry.js';
 import { cyl, lathe, pipe as tube } from '../toy.js';
 import { lerp, inv, clamp, smooth } from '../kit.js';
-import { stage, paint, solid, drawn, join, lined, contact, track } from './stage.js';
+import { stage, paint, solid, drawn, join, lined, contact, track, pause } from './stage.js';
 import { PARTS, TOOLS, TABLE, JAW, BOLT, SPRING, LENGTH, inner, outer, springLine, when, wrenchAt } from './bionic.js';
 
 const UP = Math.PI / 2;
@@ -59,7 +59,7 @@ function strip(n) {
 // The report's times per station: 35, 119, 27 and 20 seconds, 201 in all.
 const STATIONS = [['inner', 'off1', 35, 'Inner arms'], ['stand', 'off2', 119, 'Outer arms and jaws'], ['on3', 'off3', 27, 'Riveting the jaws'], ['spring', 'spring', 20, 'Spring']];
 
-export default function wrench(ctx) {
+export default async function wrench(ctx) {
   const { scene, camera } = stage(ctx, { wall: '#6d9482', glow: '#dfece5', base: '#567a69', lamp: [-5, 11, 5], power: 2.7, reach: 8.6, shade: 0.24, map: 2048 });
   const mat = drawn(2048, 2048, (g, w) => {
     g.fillStyle = '#1f4d3d'; g.fillRect(0, 0, w, w);
@@ -89,6 +89,7 @@ export default function wrench(ctx) {
   const spacers = many(tube(0.1, 0.052, 0.192).rotateX(UP), black, 2);
   const spring = strip(62), leaf = single(spring.g, blade); leaf.frustumCulled = false;
 
+  await pause();
   const tools = TOOLS.map((T) => {
     const g = new THREE.Group(); g.matrixAutoUpdate = false; bench.add(g);
     solid(join([...T.blocks.map(({ line, holes, z }) => bar(line, ...z, { holes, bevel: 0.014 })), ...T.pins.map((p) => rod(p.r, p.z, ...p.at, 0.03))]), pla, g);
@@ -96,6 +97,7 @@ export default function wrench(ctx) {
     return g;
   });
 
+  await pause();
   // The riveter: a steel table with a pin that the fixtures run on, and the tool above it.
   solid(join([rod(1.3, [0.62, TABLE], 0, 0, 0.03), rod(1.02, [0, 0.62], 0, 0, 0.02)]), turned, bench); contact(scene, 3.6, 3.6, [0, 0, 0], 0.55);
   const peg = solid(rod(0.1, [-0.3, 0.12], 0, 0, 0.02), bright, bench), ram = new THREE.Group(); bench.add(ram);
@@ -136,8 +138,8 @@ export default function wrench(ctx) {
 
   const tail = new THREE.Vector3(), tm = new THREE.Matrix4(), seat = new THREE.Matrix4();
   return {
-    scene, camera,
-    update({ t }) {
+    scene, camera, turns: [0, 1], hint: 'Drag to look around it',
+    update({ t, spin = 0 }) {
       const w = wrenchAt(clamp(t)), pose = w.poses, clear = w.ghost > 0.001;
       if (glass.transparent !== clear) { glass.transparent = clear; glass.depthWrite = plates.outerA.castShadow = !clear; glass.needsUpdate = true; }
       glass.opacity = 1 - 0.8 * w.ghost;
@@ -158,7 +160,9 @@ export default function wrench(ctx) {
       for (const [a, b, s, name] of STATIONS) { const from = when(a)[0], to = when(b)[1]; if (w.c >= from) { const now = Math.round(sum + s * inv(from, to, w.c)); note = `${name}, ${now} s`; } sum += s; }
       if (w.c < when('inner')[0]) note = w.c > when('measure')[0] + 0.4 ? 'Loose, medium, tight' : w.c > when('lift')[0] ? 'Taking it apart' : '';
       if (w.c > when('flex')[0]) note = w.c > when('close')[0] ? 'Squeeze, and six jaws close' : w.c < when('over')[0] ? 'The spring opens it again' : '';
-      return { shot: path(t), note };
+      const shot = path(t);
+      shot.az -= (spin * 180) / Math.PI;
+      return { shot, note };
     },
   };
 }

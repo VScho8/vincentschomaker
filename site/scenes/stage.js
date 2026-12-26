@@ -38,6 +38,9 @@ export function stage({ renderer }, { wall, glow = wall, base = wall, mirror = g
   return { scene, camera, sun, ground, back };
 }
 
+// Lets the page draw a frame in the middle of building a scene.
+export const pause = () => new Promise((go) => setTimeout(go));
+
 export const paint = (color, roughness = 0.5, metalness = 0, more = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...more });
 
 export function solid(geometry, material, parent, at) {

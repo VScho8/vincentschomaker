@@ -122,9 +122,10 @@ export default function floor(ctx) {
     [1, { at: [-1.7, 0.2, 0.2], az: 14, el: 31, w: 12.6, h: 7.6 }],
   ]);
   return {
-    scene, camera, handle: 'machine',
+    scene, camera, hint: 'Drag a machine to move it',
     // Optional: a machine can be picked up and moved; the route follows, and it goes back when let go.
-    grab(ray) { pick.ray.copy(ray); const hit = pick.intersectObjects(machines.filter((m) => m.g.visible).map((m) => m.g), true)[0]; if (!hit) return false; let o = hit.object; while (o.parent !== scene) o = o.parent; held = machines.findIndex((m) => m.g === o); pick.ray.intersectPlane(flat, V); hold = [V.x - shift[held][0], V.z - shift[held][1]]; return true; },
+    over(ray) { pick.ray.copy(ray); const hit = pick.intersectObjects(machines.filter((m) => m.g.visible).map((m) => m.g), true)[0]; if (!hit) return -1; let o = hit.object; while (o.parent !== scene) o = o.parent; return machines.findIndex((m) => m.g === o); },
+    grab(ray) { held = this.over(ray); if (held < 0) return false; pick.ray.intersectPlane(flat, V); hold = [V.x - shift[held][0], V.z - shift[held][1]]; return true; },
     drag(ray) { if (held < 0 || !ray.intersectPlane(flat, V)) return; const at = machines[held].g.position, home = [at.x - shift[held][0], at.z - shift[held][1]]; shift[held] = [clamp(home[0] + V.x - hold[0], -W / 2 + 0.8, W / 2 - 0.8) - home[0], clamp(home[1] + V.z - hold[1], -D / 2 + 0.7, D / 2 - 0.7) - home[1]]; },
     drop() { held = -1; },
     update({ t, time, dt }) {

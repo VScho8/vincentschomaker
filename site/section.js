@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { Bin, bar, revolve, contour, split, face, disc, box, link, place } from './geometry.js';
+import { NOISE } from './flame.js';
 
 const { BORE, DECK, THROW, DOME, pinAt, RIGHT, LEFT } = E, RAD = Math.PI / 180;
 // `at` is the crank angle at which a cylinder fires: 1-6-2-4-3-5.
@@ -63,14 +64,24 @@ export function buildSection() {
   E.setMats(whole);
   const m = new THREE.Matrix4(), turnY = new THREE.Matrix4().makeRotationY(Math.PI);
 
-  // A sheet of burning gas for whichever cylinder is firing.
-  const fire = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 24, 16), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { heat: { value: 0 }, time: { value: 0 }, span: { value: new THREE.Vector2() } },
+  // The gas in whichever cylinder is firing: an arc at the plug, a flame that grows from it, and
+  // smoke once the cylinder has done its work.
+  const fire = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { grow: { value: 0 }, arc: { value: 0 }, ash: { value: 0 }, fade: { value: 1 }, time: { value: 0 }, span: { value: new THREE.Vector2() } },
     vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec2 v; uniform float heat, time; uniform vec2 span;
-      void main() { vec2 p = vec2(mix(span.x, span.y, v.x), (v.y - 0.5) * ${(BORE * 2).toFixed(4)}); float inside = p.x < ${DECK.toFixed(3)} ? 1.0 : smoothstep(0.0, 0.02, ${DOME.r.toFixed(4)} - length(p - vec2(${DOME.x.toFixed(4)}, 0.0)));
-        float n = 0.5 + 0.5 * sin(v.x * 9.0 - time * 7.0 + sin(v.y * 8.0 + time * 5.0) * 1.7); float hot = clamp(0.4 + 0.6 * v.x + 0.25 * n - 0.3 * abs(v.y - 0.5), 0.0, 1.0);
-        gl_FragColor = vec4(mix(vec3(0.55, 0.07, 0.02), vec3(1.0, 0.62 * hot + 0.2, 0.2 * hot), hot), heat * inside); }`,
+    fragmentShader: `varying vec2 v; uniform float grow, arc, ash, fade, time; uniform vec2 span; ${NOISE}
+      void main() {
+        vec2 p = vec2(mix(span.x, span.y, v.x), (v.y - 0.5) * ${(BORE * 2).toFixed(4)}), o = p - vec2(2.2, 0.0); float d = length(o);
+        float inside = p.x < ${DECK.toFixed(3)} ? 1.0 : smoothstep(0.0, 0.02, ${DOME.r.toFixed(4)} - length(p - vec2(${DOME.x.toFixed(4)}, 0.0)));
+        float f = cloud(vec3(o * 6.0, time * 1.3)), e = grow * 0.95 - d + (f - 0.5) * 0.4 * min(1.0, grow * 5.0);
+        float body = smoothstep(-0.03, 0.03, e) * smoothstep(0.0, 0.04, grow), heat = 0.45 + 0.75 * f + 0.55 * exp(-max(e, 0.0) * 16.0) - 0.25 * smoothstep(0.1, 0.5, e);
+        vec3 col = mix(burning(clamp(heat, 0.0, 1.0)), vec3(0.16, 0.2, 0.23) + 0.4 * f, ash); float a = body * mix(1.0, 0.25 + 0.6 * f, ash);
+        float crack = 0.018 / (0.02 + abs(o.y + (noise(vec3(o.x * 60.0, time * 40.0, 1.0)) - 0.5) * 0.05)) * smoothstep(0.05, 0.0, abs(o.x)), star = min(1.0, exp(-d * 13.0) * 1.3 + crack) * arc;
+        col = mix(col, vec3(1.1, 1.5, 2.4), star); a = max(a, star);
+        gl_FragColor = vec4(col, a * inside * fade);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   }));
   fire.matrixAutoUpdate = false;
   const lamp = new THREE.PointLight('#ff5a14', 0, 2.6, 1.8);
@@ -89,11 +100,14 @@ export function buildSection() {
     },
     // Chamber of cylinder c on the cut plane: two corners in world space.
     chamber(c, deg) { const x = crown(c, deg) + 0.05; return [new THREE.Vector3(c.side * x, 0.02, c.z - BORE + 0.03), new THREE.Vector3(c.side * Math.max(x + 0.02, 2.1), 0.02, c.z + BORE - 0.03)]; },
-    burn(c, deg, heat, time) {
-      fire.visible = heat > 0.01; lamp.intensity = heat * 5;
+    // grow: how far the flame has come, arc: the spark, ash: burnt gas instead of fire.
+    burn(c, deg, { grow = 0, arc = 0, ash = 0, fade = 1 }, time) {
+      fire.visible = fade > 0.01 && (grow > 0 || arc > 0.01);
+      lamp.intensity = fade * Math.max(arc * 6 * (0.6 + 0.4 * Math.sin(time * 90)), Math.min(1, grow * 2) * (1 - ash) * (5 + Math.sin(time * 21) + Math.sin(time * 34)));
+      lamp.color.set(arc > grow ? '#9cc4ff' : '#ff5a14');
       if (!fire.visible) return;
-      const x0 = crown(c, deg) + 0.01, x1 = 2.23;
-      fire.material.uniforms.span.value.set(x0, x1); fire.material.uniforms.heat.value = heat; fire.material.uniforms.time.value = time;
+      const x0 = crown(c, deg) + 0.01, x1 = 2.255, u = fire.material.uniforms;
+      u.span.value.set(x0, x1); u.grow.value = grow; u.arc.value = arc; u.ash.value = ash; u.fade.value = fade; u.time.value = time % 600;
       fire.matrix.makeScale(x1 - x0, (BORE - 0.01) * 2, 1).premultiply(flat).setPosition((x0 + x1) / 2, 0.012, 0).premultiply(c.m);
       lamp.position.set(c.side * 1.8, 0.7, c.z);
     },

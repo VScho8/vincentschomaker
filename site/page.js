@@ -66,6 +66,8 @@ export function buildPage() {
   document.body.prepend(
     make('nav', { className: 'menu', ariaLabel: 'Sections' }, ...site.nav.map((t, i) => make('a', { href: `#${ids[i]}`, textContent: t }))),
     make('nav', { className: 'map', ariaLabel: 'Cylinders' }, ...[3, 6, 2, 5, 1, 4].map((n) => { const a = make('a', { href: `#${cylinders[n - 1]}`, textContent: n, title: byId[cylinders[n - 1]].title }); a.dataset.n = n; return a; })),
-    make('p', { className: 'caption', ariaHidden: 'true' }),
+    make('div', { className: 'below' }, // what the scene shows, and what can be tried there
+      make('p', { className: 'hint' }), make('button', { className: 'act', type: 'button' }), make('p', { className: 'caption', ariaHidden: 'true' }),
+      make('div', { className: 'drive' }, make('button', { type: 'button', textContent: 'Hold to rev' }), make('button', { type: 'button', textContent: 'Sound: off', ariaPressed: 'false' }))),
     make('main', {}, hero(), person(), overview(), ...order.flatMap(project), reach()));
 }

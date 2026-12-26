@@ -6,7 +6,7 @@ import { bar, contour, rounded, arc, TAU } from '../geometry.js';
 import { box, cyl } from '../toy.js';
 import { byId } from '../content.js';
 import { lerp, inv, clamp, smooth, seeded } from '../kit.js';
-import { stage, paint, solid, join, drawn, track } from './stage.js';
+import { stage, paint, solid, join, drawn, track, pause } from './stage.js';
 import { cyclone } from './cyclone.js';
 
 const BED = [4.5, 3.5], DEEP = 0.46, RIM = 0.42, FLOOR = -4.3, PARK = BED[0] / 2 + RIM + 0.62;
@@ -35,11 +35,12 @@ function title() {
   return { letters: join(shapes).rotateX(-Math.PI / 2), picture: new THREE.CanvasTexture(c) };
 }
 
-export default function jet(ctx) {
+export default async function jet(ctx) {
   const { scene, camera, sun } = stage(ctx, { wall: '#1a1d20', glow: '#4d545a', mirror: '#8f989f', floor: FLOOR, lamp: [-4, 9, 5], reach: 4.6, shade: 0.5, power: 2.6, map: 1536 });
   const rand = seeded(5), { letters, picture } = title(), rig = new THREE.Group(); scene.add(rig);
   const dark = paint('#2d3338', 0.42, 0.55), mid = paint('#59636a', 0.36, 0.7), steel = paint('#dfe4e7', 0.16, 1), orange = paint('#c23a00', 0.45, 0, { envMapIntensity: 0.5 });
 
+  await pause();
   // ---- The printer: a cabinet with the powder bed in its top, two rails, and a carriage with a
   // roller at each end and the print head between them.
   const rect = (x, z, r) => rounded([[-x, -z, r], [x, -z, r], [x, z, r], [-x, z, r]], 0, true, 6), [bx, bz] = [BED[0] / 2, BED[1] / 2];
@@ -86,6 +87,7 @@ export default function jet(ctx) {
   const cloud = dusty(spots(1500, () => [(rand() - 0.5) * BED[0], rand(), (rand() - 0.5) * BED[1]]), 'float l = clamp(k * 1.9 - p.y * 0.9, 0.0, 1.0); a = l * (1.0 - l) * 3.4; p = vec3(p.x + l * l * (3.4 + p.y * 2.0), 0.02 + l * (0.3 + 1.6 * p.y) + 0.12 * sin(p.z * 9.0 + l * 5.0), p.z);');
   const pour = dusty(spots(1300, () => { const q = rand() * TAU, r = lerp(0.35, 1.75, Math.sqrt(rand())); return [r * Math.sin(q), rand(), r * Math.cos(q)]; }), 'float l = fract(p.y + time * 0.9); a = k * (1.0 - l) * step(base, base + 3.0 * (1.0 - l * l) * p.y) * 0.9; p.y = base + 2.6 * fract(p.y * 7.31) * k * (1.0 - l * l);');
 
+  await pause();
   const part = cyclone(); scene.add(part.group);
   const path = track([
     [0, { at: [0, -0.1, 0.05], az: -13, el: 55, w: 5.7, h: 4.9 }],
@@ -104,7 +106,7 @@ export default function jet(ctx) {
 
   let clock = 0, fresh = true;
   return {
-    scene, camera, turns: [0.5, 1],
+    scene, camera, turns: [0.5, 1], hint: 'Drag to turn it',
     update({ t, time, dt, open = 1, spin = 0 }) {
       // The printer runs on its own clock. Whoever scrolls on finds the title finished, and it
       // prints again for whoever comes back from above.

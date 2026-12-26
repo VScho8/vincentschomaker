@@ -118,7 +118,7 @@ const rides = [
   (s) => (s < 1 ? mix2(grip[1], grip[0], s) : s < 2 ? mix2(grip[0], head[1], s - 1) : onOuter(...at(0.84, 120 * (s - 1)))),
   (s) => onOuter(...at(pinAt(OPEN), 30 + 60 * s)),
 ];
-const trackOf = (ride, n) => { const p = Array.from({ length: n * 8 + 1 }, (_, i) => ride(i / 8)); return (x, y) => p.slice(1).reduce((d, b, i) => Math.min(d, link(x, y, ...p[i], ...b, 0.135)), 9); };
+const trackOf = (ride, n) => { const p = Array.from({ length: n * 8 + 1 }, (_, i) => ride(i / 8)); return (x, y) => { let d = 9; for (let i = 1; i < p.length; i++) d = Math.min(d, link(x, y, p[i - 1][0], p[i - 1][1], p[i][0], p[i][1], 0.135)); return d; }; };
 const LAND = [0, 1.28, 0]; // where on the track a fixture touches down
 const FACE = [0.092, 0.195, 0.197], DEEP = [0.79, 0.62, 0.62], GROOVE = 0.16;
 // A fixture's body on one side of the wrench (side 1 is +z), the steel dowels in it and its pins.
@@ -126,7 +126,7 @@ function fixture(k, side, f, rivets, extra) {
   const floor = FACE[k] + DEEP[k] - GROOVE, end = FACE[k] + DEEP[k], track = trackOf(rides[k], rivets.length - 1), z = (a, b) => (side > 0 ? [a, b] : [-b, -a]);
   return {
     side, end,
-    blocks: [...cut(f, z(FACE[k], floor), [...round(rivets, 0.19), ...(extra.holes ?? [])]), ...cut((x, y) => Math.max(f(x, y), -track(x, y)), z(floor, end)), ...(extra.pads ?? []).flatMap(([g, from, holes]) => cut(g, z(from, FACE[k]), holes))],
+    blocks: [...cut(f, z(FACE[k], floor), [...round(rivets, 0.19), ...(extra.holes ?? [])]), ...cut((x, y) => { const d = f(x, y); return d > 0.1 ? d : Math.max(d, -track(x, y)); }, z(floor, end)), ...(extra.pads ?? []).flatMap(([g, from, holes]) => cut(g, z(from, FACE[k]), holes))],
     dowels: rivets.map((p) => ({ at: p, r: 0.186, z: z(extra.dowel, floor + 0.004) })),
     pins: extra.pins.map(([p, r, to]) => ({ at: p, r, z: z(to, extra.deep ?? FACE[k] + 0.02) })),
   };

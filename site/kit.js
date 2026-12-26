@@ -1,4 +1,4 @@
-// Small helpers every draft shares: easing, scroll maths, quality scaling and the case-study text.
+// Small helpers: easing, repeatable random numbers, quality scaling and the text of a project.
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -20,20 +20,6 @@ export function seeded(seed = 1) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-// How far the page has scrolled, 0 at the top and 1 at the bottom.
-export const pageProgress = () => {
-  const room = document.documentElement.scrollHeight - innerHeight;
-  return room > 0 ? clamp(scrollY / room) : 0;
-};
-
-// How far a tall section has scrolled through the window, 0 when its top meets the
-// top of the window and 1 when its bottom meets the bottom.
-export const sectionProgress = (el) => {
-  const r = el.getBoundingClientRect();
-  const room = r.height - innerHeight;
-  return room > 0 ? clamp(-r.top / room) : clamp(0.5 - r.top / innerHeight);
-};
 
 // Lowers the drawing resolution when frames run long, and raises it again when there is room.
 export class Quality {
@@ -62,7 +48,7 @@ const make = (tag, props = {}, ...kids) => {
 export { make };
 
 const MEDIA = 'media/';
-export const mediaUrl = (src) => MEDIA + src;
+const mediaUrl = (src) => MEDIA + src;
 
 export function picture(item, props = {}) {
   return make('img', { src: mediaUrl(item.src), width: item.w, height: item.h, alt: item.alt, decoding: 'async', ...props });
@@ -84,12 +70,6 @@ export function block(item) {
       return make('figure', { className: 'shot film' }, v);
     }
   }
-}
-
-export function caseBody(project) {
-  const out = document.createDocumentFragment();
-  out.append(...project.body.map(block));
-  return out;
 }
 
 export function metaList(project) {

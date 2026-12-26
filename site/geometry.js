@@ -243,6 +243,7 @@ export function contour(f, [x0, x1], [y0, y1], step = 0.01) {
   const cases = ['', 'BL', 'RB', 'RL', 'TR', 'BLTR', 'TB', 'TL', 'LT', 'BT', 'RBLT', 'RT', 'LR', 'BR', 'LB', ''];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const k = j * row + i, c = (v[k] < 0) + (v[k + 1] < 0) * 2 + (v[k + row + 1] < 0) * 4 + (v[k + row] < 0) * 8;
+    if (c === 0 || c === 15) continue;
     const edge = { B: () => cross(i, j, 0), T: () => cross(i, j + 1, 0), L: () => cross(i, j, 1), R: () => cross(i + 1, j, 1) };
     for (let s = 0; s < cases[c].length; s += 2) next.set(edge[cases[c][s]](), edge[cases[c][s + 1]]());
   }

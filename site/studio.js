@@ -74,5 +74,5 @@ export function light(renderer, scene) {
   floor.receiveShadow = true;
   scene.add(floor);
 
-  return { key, floor, update() { renderer.shadowMap.needsUpdate = true; } };
+  return { key, floor };
 }
