@@ -197,7 +197,7 @@ function drawScene(s, t, time, dt, r, smoke) {
     const [x, yy] = onScreen(s.c.side * 2.15, 0, s.c.z), k = Math.min(1, (r / way) * 1.25);
     flame.draw(renderer, { x: lerp(x, W / 2, k), y: lerp(yy, H / 2, k), r, w: W, h: H, time, smoke });
   }
-  s.note = full ? note : '';
+  s.note = note;
 }
 
 // ---- Everything on the page that follows the engine
@@ -227,7 +227,7 @@ function words(s, r) {
   const now = s && y > s.spark && y < s.x1 ? s : null;
   if (on !== now) { on?.link.removeAttribute('aria-current'); now?.link.setAttribute('aria-current', 'true'); on = now; }
   map.classList.toggle('on', y > at.overEnd);
-  const note = now?.note ?? '';
+  const note = r === Infinity ? s.note : '';
   if (note !== noted) { if (note) caption.textContent = note; caption.classList.toggle('on', !!note); noted = note; }
 }
 
