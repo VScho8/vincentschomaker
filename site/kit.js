@@ -21,21 +21,21 @@ export function seeded(seed = 1) {
   };
 }
 
-// Lowers the drawing resolution when frames run long, and raises it again when there is room.
+// Lowers the drawing resolution when frames run long, and raises it again when there is room. A
+// resolution that was too much is not tried again for a while, so the picture does not pump.
 export class Quality {
   constructor(apply, { max = Math.min(devicePixelRatio, 1.75), min = 0.6 } = {}) {
-    Object.assign(this, { apply, max, min, ratio: Math.min(max, 1.25), frames: 0, time: 0 });
+    Object.assign(this, { apply, max, min, ratio: Math.min(max, 1.25), cap: max, rest: 0, frames: 0, time: 0 });
     apply(this.ratio);
   }
   tick(dt) {
-    if (dt > 0.25) return; // the tab was in the background
-    this.time += dt;
+    this.time += dt; this.rest -= dt;
     if (++this.frames < 40) return;
     const mean = this.time / this.frames;
     this.frames = this.time = 0;
     let next = this.ratio;
-    if (mean > 1 / 42) next = Math.max(this.min, this.ratio * 0.82);
-    else if (mean < 1 / 57) next = Math.min(this.max, this.ratio * 1.08);
+    if (mean > 1 / 42) { this.cap = this.ratio * 0.9; this.rest = 20; next = Math.max(this.min, this.ratio * 0.82); }
+    else if (mean < 1 / 57) next = Math.max(this.ratio, Math.min(this.rest > 0 ? this.cap : this.max, this.ratio * 1.08));
     if (Math.abs(next - this.ratio) > 0.02) this.apply((this.ratio = next));
   }
 }
