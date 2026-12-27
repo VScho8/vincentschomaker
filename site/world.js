@@ -98,7 +98,7 @@ const nearPose = (q, push = 0) => ({ x: q.c.side * lerp(1.5, 1.95, push), y: 0, 
 const pace = (y) => between([[0, 560], [at.about, 420], [at.over, 120], [at.overEnd, 120], [at.contact, 560], [1e9, 560]], y, lerp);
 
 // ---- One frame
-let y = 0, crank = 0, rate = 120, last = 0, tick = 0, running = false, intro = 0, warm = -1, loose = 1, blind = 0, noted = '', cards = 0, still = 0, calm = 0;
+let y = 0, crank = 0, rate = 120, last = 0, tick = 0, running = false, intro = 0, warm = -1, loose = 1, blind = 0, noted = '', cards = 0, still = 0, calm = 0, rested = 0;
 const cam = {}, mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 // Where the visitor is: 'home', on the way 'in' to project q, in it ('open'), or on the way 'out'.
 const trip = { phase: 'home', q: null, next: null, clock: 0, hole: 0, hurry: 1, from: null, aside: 0, late: 0 };
@@ -307,8 +307,9 @@ async function prepare(q) {
     q.scene = made;
   } catch (e) { q.failed = true; console.error(q.id, e); }
 }
+const pause = (ms = 0) => new Promise((go) => setTimeout(go, ms));
 // Lets the graphics card prepare the materials of a scene in the background.
-const compiled = (scene, eye) => Promise.race([renderer.compileAsync(scene, eye), new Promise((go) => setTimeout(go, 8000))]);
+const compiled = (scene, eye) => Promise.race([renderer.compileAsync(scene, eye), pause(8000)]);
 
 // Drawing a kind of part for the first time still takes the graphics card up to a tenth of a second.
 // So a scene is rehearsed before it is shown: one kind per frame, as a speck that the engine covers.
@@ -334,12 +335,21 @@ function kinds(scene, eye) {
     for (const o of hidden) o.visible = false;
   });
 }
+// The same at one go, for the start, when nothing moves yet.
+async function ready(scene, eye) {
+  await compiled(scene, eye);
+  for (const show of kinds(scene, eye)) { if (over) return; show(); renderer.clear(); await pause(); }
+  const gl = renderer.getContext(), mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+  while (gl.clientWaitSync(mark, 0, 0) === gl.TIMEOUT_EXPIRED) await pause(8);
+}
 const rehearsals = [];
 function rehearse(now) {
-  const { phase, q } = trip, job = phase === 'in' ? rehearsals.find((r) => !r.q || r.q === q) : phase === 'home' && intro === 1 && now - calm > 250 && rehearsals[0];
+  const { phase, q } = trip, job = phase === 'in' ? rehearsals.find((r) => r.q === q) : phase === 'home' && now - calm > 250 && now > rested && rehearsals[0];
   if (!job) return;
-  job.parts.shift()?.();
-  if (!job.parts.length) { rehearsals.splice(rehearsals.indexOf(job), 1); job.done?.(); }
+  const from = performance.now(); job.parts.shift()?.();
+  // Whatever took long is followed by a rest, so that the engine keeps moving in between.
+  rested = now + 4 * (finished() - from);
+  if (!job.parts.length) { rehearsals.splice(rehearsals.indexOf(job), 1); job.done(); }
 }
 
 // ---- Start. `fail` is called if the 3D has to be given up later on.
@@ -355,16 +365,12 @@ export async function start(fail) {
   };
   await Promise.race([document.fonts.load('800 100px Anybody', 'VINCENT').catch(() => {}), new Promise((go) => setTimeout(go, 3000))]);
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  canvas.addEventListener('webglcontextlost', stop);
   renderer.localClippingEnabled = true;
   renderer.debug.checkShaderErrors = false; // asking for errors would make the page wait for every material
-  canvas.addEventListener('webglcontextlost', stop);
   home = new THREE.Scene(); camera = new THREE.PerspectiveCamera(26, 1, 1, 120);
-  engine = buildEngine(); slice = new THREE.Plane(new THREE.Vector3(0, -1, 0), 4.6);
-  for (const m of Object.values(engine.materials)) m.clippingPlanes = [slice];
-  section = buildSection(); flame = new Flame(); lamp = new THREE.PointLight('#ff5a14', 0, 3.2, 1.8);
-  gas = new Gas(engine.root, new THREE.Matrix4().makeTranslation(0, 0, CUT + 0.003));
-  studio = light(renderer, home); extras = new Extras(() => ({ W, H, room }));
-  home.add(engine.root, section.root, lamp);
+  studio = light(renderer, home); lamp = new THREE.PointLight('#ff5a14', 0, 3.2, 1.8); home.add(lamp);
+  flame = new Flame(); extras = new Extras(() => ({ W, H, room }));
   measure(stops.flatMap((s) => s.charge.words.map((w) => w.text)));
   layout();
   const size = () => { renderer.setSize(W, H, false); flame.resize(W, H, renderer.getPixelRatio()); };
@@ -373,15 +379,24 @@ export async function start(fail) {
   const again = () => { layout(); if (seen !== `${W}x${H}`) { seen = `${W}x${H}`; size(); } };
   addEventListener('resize', again);
   new ResizeObserver(again).observe(document.body);
-  // The page stays as it is until the engine can run without a hitch.
+  // The graphics card prepares the materials of the flame, and then those of each part of the engine,
+  // while the next part is being made. The page stays as it is until the engine can run without a hitch.
   look(camera, W, H, { x: 0, y: 0, z: 0, az: 24, el: 24, frame: 8, fov: 24 });
-  await compiled(home, camera);
-  for (const show of kinds(home, camera)) { if (over) break; show(); renderer.clear(); await new Promise((go) => setTimeout(go)); }
+  const flames = ready(flame.scene, flame.camera), step = async () => { await pause(); if (!over) renderer.compile(home, camera); };
+  slice = new THREE.Plane(new THREE.Vector3(0, -1, 0), 4.6);
+  engine = await buildEngine(home, [slice], step);
+  section = buildSection(); home.add(section.root);
+  gas = new Gas(engine.root, new THREE.Matrix4().makeTranslation(0, 0, CUT + 0.003));
+  await Promise.all([flames, ready(home, camera)]);
   if (over) return { go };
+  layout(); y = scrollY;
+  // How long the engine takes to draw says how sharp it can be from the start.
+  if (!route.id) {
+    const from = finished(); let took = 1e3; intro = 1;
+    for (let i = 0, t = from; i < 3 && t - from < 60; i++) { drawEngine(0, 0.016); const now = finished(); took = Math.min(took, now - t); t = now; }
+    quality.room(took / 1000); renderer.clear(); intro = 0;
+  }
   html.classList.add('alive');
-  compiled(flame.scene, flame.camera).then(() => rehearsals.push({ parts: kinds(flame.scene, flame.camera) }));
-
-  y = scrollY;
   if (route.id) { intro = 1; enter(stops.find((s) => s.id === route.id), 0.8); } else if (y > V) intro = 1;
   // Pointing at a card or at its cylinder lights that cylinder.
   for (const s of stops) for (const el of [s.card, s.bore]) {

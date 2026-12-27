@@ -49,7 +49,7 @@ export default async function mould(ctx) {
   const low = await roofHalf(body); scene.add(low.group); await pause();
   const car = new THREE.Group(); car.rotation.order = 'YXZ'; scene.add(car);
   const shell = solid(body, skin, car), gate = solid(channels(), skin, car);
-  const flat = (f, thick) => join(contour(f, [-2.1, 2.1], [-1.4, 1.4], 0.024).map(({ outer, holes }) => bar(outer, -thick, thick, { holes }))).rotateX(-Math.PI / 2);
+  const flat = (f, thick) => join(contour(f, [-2.1, 2.1], [-1.4, 1.4], 0.024, false).map(({ outer, holes }) => bar(outer, -thick, thick, { holes }))).rotateX(-Math.PI / 2);
   const flash = solid(flowing(flat(low.rim.ragged, 0.007), () => -1).translate(0, PART, 0), skin, car);
   const wheels = WHEELS.map((o, i) => { const g = flowing(carWheel(o.w).translate(0, 0, o.side * o.w * 0.5), () => 0); g.attributes.part.array.fill(4.3 + i * 1.7); return solid(g, skin, car); });
 
@@ -58,7 +58,7 @@ export default async function mould(ctx) {
   const cad = new THREE.Group(), grey = paint('#eef1f2', 0.62, 0, { transparent: true }), ink = new THREE.LineBasicMaterial({ color: '#16242c', transparent: true }), line = new THREE.MeshBasicMaterial({ color: '#e8380d', transparent: true });
   const drawing = mergeGeometries([carBody(), carCover().translate(COVER.x, COVER.y, 0), carHelmet().translate(HELMET.x, HELMET.y, 0)]);
   solid(drawing, grey, cad); cad.add(new THREE.LineSegments(new THREE.EdgesGeometry(drawing, 32), ink)); scene.add(cad);
-  const seam = new THREE.Mesh(join(contour(low.rim.edge, [-2.1, 2.1], [-1.4, 1.4], 0.03).flatMap(({ outer, holes }) => [outer, ...holes]).map((l) => hose(l.map(([x, z]) => [x, PART, -z]), 0.012, { seg: l.length * 2, rad: 6, closed: true }))), line);
+  const seam = new THREE.Mesh(join(contour(low.rim.edge, [-2.1, 2.1], [-1.4, 1.4], 0.03, false).flatMap(({ outer, holes }) => [outer, ...holes]).map((l) => hose(l.map(([x, z]) => [x, PART, -z]), 0.012, { seg: l.length * 2, rad: 6, closed: true }))), line);
   const sheet = new THREE.Mesh(bar(rounded([[-2.1, -1.35, 0.1], [2.1, -1.35, 0.1], [2.1, 1.35, 0.1], [-2.1, 1.35, 0.1]], 0), -0.002, 0.002).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }));
   cad.add(seam, sheet);
 

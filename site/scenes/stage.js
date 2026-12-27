@@ -54,15 +54,17 @@ export function solid(geometry, material, parent, at) {
 // Fine lines across a surface: the layers of a 3D print, or the marks a lathe leaves. They
 // follow one axis of the part and fade out before they get too fine for the screen.
 export function lined(material, { axis = 'y', pitch = 0.02, strength = 0.35, turned = false } = {}) {
+  const lines = { along: { value: new THREE.Vector3(+(axis === 'x'), +(axis === 'y'), +(axis === 'z')) }, look: { value: new THREE.Vector3(1 / pitch, strength, +turned) } };
   material.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vRun; varying vec3 vAxis;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRun = position.${axis} / ${pitch.toFixed(5)}; vAxis = normalize(normalMatrix * vec3(${axis === 'x' ? '1,0,0' : axis === 'y' ? '0,1,0' : '0,0,1'}));`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRun; varying vec3 vAxis;\nfloat rough1(float x) { return fract(sin(floor(x) * 91.7) * 43758.5453); }')
+    Object.assign(s.uniforms, lines);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 along, look; varying float vRun; varying vec3 vAxis;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRun = dot(position, along) * look.x; vAxis = normalize(normalMatrix * along);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 look; varying float vRun; varying vec3 vAxis;\nfloat rough1(float x) { return fract(sin(floor(x) * 91.7) * 43758.5453); }')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        float wave = ${turned ? 'mix(rough1(vRun), rough1(vRun + 1.0), fract(vRun)) * 2.0 - 1.0' : 'sin(vRun * 6.2832)'};
-        normal = normalize(normal + vAxis * wave * ${strength.toFixed(3)} * (1.0 - smoothstep(0.3, 0.8, fwidth(vRun))));`);
+        float wave = look.z > 0.5 ? mix(rough1(vRun), rough1(vRun + 1.0), fract(vRun)) * 2.0 - 1.0 : sin(vRun * 6.2832);
+        normal = normalize(normal + vAxis * wave * look.y * (1.0 - smoothstep(0.3, 0.8, fwidth(vRun))));`);
   };
-  material.customProgramCacheKey = () => `lined${axis}${pitch}${strength}${turned}`;
+  material.customProgramCacheKey = () => 'lined';
   return material;
 }
 

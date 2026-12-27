@@ -32,7 +32,7 @@ async function title() {
   await pause();
   const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : ink[y * w + x]);
   const field = (x, y) => { const u = (x + BED[0] / 2) * U - 0.5, v = (BED[1] / 2 - y) * U - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; return 0.5 - lerp(lerp(at(i, j), at(i + 1, j), a), lerp(at(i, j + 1), at(i + 1, j + 1), a), b); };
-  const shapes = contour(field, [-BED[0] / 2, BED[0] / 2], [-BED[1] / 2, BED[1] / 2], 0.018).map(({ outer, holes }) => bar(outer, -DEEP + 0.03, 0, { holes, bevel: 0.012 }));
+  const shapes = contour(field, [-BED[0] / 2, BED[0] / 2], [-BED[1] / 2, BED[1] / 2], 0.018, false).map(({ outer, holes }) => bar(outer, -DEEP + 0.03, 0, { holes, bevel: 0.012 }));
   return { letters: join(shapes).rotateX(-Math.PI / 2), picture: new THREE.CanvasTexture(c) };
 }
 

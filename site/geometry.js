@@ -207,16 +207,18 @@ export class Bin {
 export const place = (x, y, z, turnY = 0) => new THREE.Matrix4().makeRotationY(turnY).setPosition(x, y, z);
 
 // ---- Signed distances. Negative is inside. They describe the sectioned castings, whose
-// outlines are unions and cuts of simple shapes; `contour` turns the result into polygons.
-export const disc = (x, y, cx, cy, r) => Math.hypot(x - cx, y - cy) - r;
+// outlines are unions and cuts of simple shapes; `contour` turns the result into polygons. They
+// are asked for many thousand points, and Math.sqrt is several times faster than Math.hypot.
+export const disc = (x, y, cx, cy, r) => Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) - r;
 export function box(x, y, x0, x1, y0, y1, r = 0) {
   const dx = Math.abs(x - (x0 + x1) / 2) - (x1 - x0) / 2 + r, dy = Math.abs(y - (y0 + y1) / 2) - (y1 - y0) / 2 + r;
-  return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - r;
+  return (dx > 0 && dy > 0 ? Math.sqrt(dx * dx + dy * dy) : Math.max(dx, dy)) - r;
 }
 // A thick line from a to b whose radius runs from ra to rb.
 export function link(x, y, ax, ay, bx, by, ra, rb = ra) {
   const dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-  return Math.hypot(x - ax - dx * t, y - ay - dy * t) - (ra + (rb - ra) * t);
+  const u = x - ax - dx * t, w = y - ay - dy * t;
+  return Math.sqrt(u * u + w * w) - (ra + (rb - ra) * t);
 }
 // Union with a fillet of size k where the two shapes meet.
 export function blend(a, b, k) {
@@ -224,11 +226,16 @@ export function blend(a, b, k) {
   return Math.min(a, b) - (h * h * k) / 4;
 }
 
-// Marching squares: the outlines of the area where f(x, y) < 0, as [{ outer, holes }].
-export function contour(f, [x0, x1], [y0, y1], step = 0.01) {
+// Marching squares: the outlines of the area where f(x, y) < 0, as [{ outer, holes }]. Where f is a
+// distance, blocks of points that are far from any outline are not looked at one by one.
+export function contour(f, [x0, x1], [y0, y1], step = 0.01, distance = true) {
   const nx = Math.ceil((x1 - x0) / step), ny = Math.ceil((y1 - y0) / step), row = nx + 1;
-  const v = new Float32Array(row * (ny + 1));
-  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) v[j * row + i] = f(x0 + i * step, y0 + j * step) || 1e-9;
+  const v = new Float32Array(row * (ny + 1)), B = 4;
+  for (let b = 0; b <= ny; b += B) for (let a = 0; a <= nx; a += B) {
+    const right = Math.min(nx, a + B - 1), top = Math.min(ny, b + B - 1);
+    const middle = distance ? f(x0 + ((a + right) / 2) * step, y0 + ((b + top) / 2) * step) : 0, far = Math.abs(middle) > (Math.hypot(right - a, top - b) * 0.7 + 2) * step;
+    for (let j = b; j <= top; j++) for (let i = a; i <= right; i++) v[j * row + i] = far ? middle : f(x0 + i * step, y0 + j * step) || 1e-9;
+  }
   const points = new Map(), next = new Map();
   // Every crossing sits on one grid edge: even ids are horizontal edges, odd ones vertical.
   const cross = (i, j, up) => {

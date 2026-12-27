@@ -14,7 +14,9 @@ export const CYL = [
 export const crown = (c, deg) => pinAt((deg - c.at) * RAD) + 0.36;
 
 export function buildSection() {
-  const whole = E.mats, mats = E.materials(), root = new THREE.Group(), bin = () => new Bin(mats);
+  // The plane cuts nothing. It is there because the materials of the whole engine have one too, so
+  // both engines can use the same shaders.
+  const whole = E.mats, mats = E.materials([new THREE.Plane(new THREE.Vector3(0, -1, 0), 99)]), root = new THREE.Group(), bin = () => new Bin(mats);
   E.setMats(mats);
   mats.dark.side = THREE.DoubleSide;
   const half = { from: Math.PI, sweep: Math.PI, seg: 40 }, line = E.barrelLine(), b = bin();

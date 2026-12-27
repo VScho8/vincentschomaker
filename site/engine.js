@@ -55,8 +55,9 @@ function lit(material) {
   };
   return material;
 }
-export function materials() {
-  const m = (color, metalness, roughness, more) => new THREE.MeshStandardMaterial({ color, metalness, roughness, vertexColors: true, ...more });
+// `planes` cut away what is in front of them.
+export function materials(planes = null) {
+  const m = (color, metalness, roughness, more) => new THREE.MeshStandardMaterial({ color, metalness, roughness, vertexColors: true, clippingPlanes: planes, ...more });
   return {
     cast: m('#c3c5c8', 1, 0.44),
     bright: m('#eceded', 1, 0.13),
@@ -246,13 +247,14 @@ const forward = (g) => g.rotateY(-Math.PI / 2);
 const disk = (r, z0, z1, seg = 40) => revolve([[z0, 0], [z0, r], [z1, r], [z1, 0]], { seg }).rotateY(-Math.PI / 2);
 // Distance to a polygon, negative inside.
 function polygon(pts, x, y) {
-  let d = Infinity, inside = false;
+  let near = Infinity, inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [ax, ay] = pts[j], [bx, by] = pts[i];
-    d = Math.min(d, link(x, y, ax, ay, bx, by, 0));
-    if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    const a = pts[j], b = pts[i], ax = a[0], ay = a[1], ex = b[0] - ax, ey = b[1] - ay;
+    const t = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey))), u = x - ax - ex * t, w = y - ay - ey * t;
+    near = Math.min(near, u * u + w * w);
+    if ((ay > y) !== (b[1] > y) && x < (ex * (y - ay)) / ey + ax) inside = !inside;
   }
-  return inside ? -d : d;
+  return inside ? -Math.sqrt(near) : Math.sqrt(near);
 }
 
 export function rod() {
@@ -424,10 +426,11 @@ function headers(zs, end) {
   return b;
 }
 
-// ---- Assembly
-export function buildEngine() {
-  mats = materials();
+// ---- Assembly. `step` is called whenever another part is in place, and may let the page breathe.
+export async function buildEngine(parent, planes, step) {
+  mats = materials(planes);
   const root = new THREE.Group();
+  parent.add(root);
   const group = (name, out, from, to, spin = 0) => {
     const g = new THREE.Group();
     g.name = name;
@@ -452,6 +455,7 @@ export function buildEngine() {
   };
 
   crankcase().into(g.case);
+  await step();
   const barrelsR = bin(), headsR = bin(), headsL = bin();
   cutaway(barrelsR, headsR);
   plug(headsR, [0, -0.01, CUT]);
@@ -461,6 +465,7 @@ export function buildEngine() {
   barrel().into(g.barrelsL, left);
   head().into(g.headsR, right);
   head().into(g.headsL, left);
+  await step();
 
   // Cam covers run the length of each bank. Behind the cut only the shell of the right one
   // is drawn, so its inside stays open to the camera.
@@ -494,6 +499,7 @@ export function buildEngine() {
   });
   headsR.into(g.headsR);
   headsL.into(g.headsL);
+  await step();
 
   stack().into(g.stacksR, RIGHT.map((z) => place(0, 0, z)));
   stack().into(g.stacksL, LEFT.map((z) => place(0, 0, z, Math.PI)));
@@ -511,6 +517,7 @@ export function buildEngine() {
   const leftPipes = bin(), pattern = headers(LEFT, -2.1);
   for (const name of pattern.parts.keys()) leftPipes.parts.set(name, [mirrored(pattern.geometry(name))]);
   leftPipes.into(g.pipesL);
+  await step();
 
   const spinning = new THREE.Group();
   fan().into(spinning);
@@ -522,6 +529,7 @@ export function buildEngine() {
   g.front.add(spinning, noseGroup);
 
   crank().into(g.crank);
+  await step();
 
   // Pistons and rods. Only two are visible once the engine is together, so the rest are
   // drawn while it is still in pieces.
