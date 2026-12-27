@@ -191,7 +191,8 @@ export default function scrub(ctx) {
         if (moved) mesh.instanceMatrix.needsUpdate = true;
       }
       first = false;
-      return { shot: move(t) };
+      const note = t < 0.2 ? 'Honing leaves metal chips in the bore' : t < 0.25 ? '' : t < 0.64 ? 'The red pads scrub them out' : t < 0.76 ? '' : 'What stays is a clean crosshatch';
+      return { shot: move(t), note };
     },
   };
 }

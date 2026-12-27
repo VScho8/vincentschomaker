@@ -102,7 +102,7 @@ export default async function mould(ctx) {
     [0.79, { at: [0, 1.1, 0], az: -34, el: 24, w: 4.8, h: 4 }],
     [0.875, { at: [0, -0.55, 0], az: -30, el: 22, w: 4.6, h: 3 }],
     [0.93, { at: [0, -0.7, 0], az: -8, el: 20, w: 4.2, h: 2.6 }],
-    [1, { at: [-1.9, -0.7, -2.3], az: 47, el: 19, w: 9.8, h: 6, fov: 34 }],
+    [1, { at: [-4.7, -0.7, -4.6], az: 47, el: 32, w: 17.4, h: 9.6, fov: 30 }],
   ]);
   return {
     scene, camera, action: { label: 'New colours', from: 0.47, run() { dye(); others.attributes.hue.needsUpdate = true; SHOTS[2].seed = Math.floor(rand() * 8) + rand(); } },
