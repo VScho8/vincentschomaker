@@ -2,7 +2,7 @@
 // loaded, and stays away where motion is not wanted or 3D is not available.
 import { buildPage } from './page.js';
 import { follow, named, route, show } from './route.js';
-import { reduced } from './kit.js';
+import { CONTEXT, reduced } from './kit.js';
 
 const html = document.documentElement;
 let world = null;
@@ -27,4 +27,9 @@ reduced.addEventListener('change', () => location.reload());
 // The plain version: still pictures in place of the engine and the scenes.
 const plain = () => { world = null; html.classList.add('flat'); if (named() !== route.id) settle(named()); else html.classList.toggle('arrived', !!route.id); };
 if (reduced.matches) plain();
-else import('./world.js').then((w) => w.start(plain)).then((w) => { if (!html.classList.contains('flat')) world = w; }).catch((e) => { console.warn('No 3D here, so the page shows its plain version.', e); plain(); });
+else {
+  // Getting hold of the graphics card can take half a second. So this is done as soon as the page
+  // has been painted, while the engine is still on its way.
+  requestAnimationFrame(() => setTimeout(() => document.querySelector('#view').getContext('webgl2', CONTEXT)));
+  import('./world.js').then((w) => w.start(plain)).then((w) => { if (!html.classList.contains('flat')) world = w; }).catch((e) => { console.warn('No 3D here, so the page shows its plain version.', e); plain(); });
+}

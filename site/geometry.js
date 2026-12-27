@@ -188,14 +188,14 @@ export class Bin {
   geometry(material) {
     return mergeGeometries(this.parts.get(material));
   }
-  // One mesh per material, or one instanced mesh per material when `places` is given.
-  into(parent, places) {
+  // One instanced mesh per material, also where there is only one place: this way all parts can use
+  // the same shaders.
+  into(parent, places = [new THREE.Matrix4()]) {
     const made = [];
     for (const name of this.parts.keys()) {
-      const g = this.geometry(name), m = this.materials[name];
-      const mesh = places ? new THREE.InstancedMesh(g, m, places.length) : new THREE.Mesh(g, m);
-      places?.forEach((p, i) => mesh.setMatrixAt(i, p));
-      if (places) mesh.frustumCulled = false;
+      const mesh = new THREE.InstancedMesh(this.geometry(name), this.materials[name], places.length);
+      places.forEach((p, i) => mesh.setMatrixAt(i, p));
+      mesh.frustumCulled = places.length === 1;
       mesh.castShadow = mesh.receiveShadow = true;
       parent.add(mesh);
       made.push(mesh);

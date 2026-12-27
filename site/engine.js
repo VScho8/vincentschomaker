@@ -72,6 +72,15 @@ export function materials(planes = null) {
   };
 }
 
+// A speck of each material. The graphics card can get ready with these while the parts are being made.
+export function specks(mats) {
+  const root = new THREE.Group(), all = new Bin(mats), dot = new THREE.PlaneGeometry(0.01, 0.01), lead = new THREE.Mesh(dot, mats.lead);
+  for (const name in mats) if (name !== 'lead') all.add(name, dot);
+  all.into(root);
+  lead.castShadow = lead.receiveShadow = true;
+  return root.add(lead);
+}
+
 // Brightness helpers for the baked shading.
 const mix = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
 const radial = (z, r0, r1, dark) => (x, y, w) => mix(dark, 1, ((Math.hypot(y, w - z) - r0) / (r1 - r0)) ** 0.8);
@@ -426,9 +435,9 @@ function headers(zs, end) {
   return b;
 }
 
-// ---- Assembly. `step` is called whenever another part is in place, and may let the page breathe.
-export async function buildEngine(parent, planes, step) {
-  mats = materials(planes);
+// ---- Assembly. `pause` is called whenever another part is in place, and lets the page breathe.
+export async function buildEngine(parent, materials, pause) {
+  mats = materials;
   const root = new THREE.Group();
   parent.add(root);
   const group = (name, out, from, to, spin = 0) => {
@@ -455,7 +464,7 @@ export async function buildEngine(parent, planes, step) {
   };
 
   crankcase().into(g.case);
-  await step();
+  await pause();
   const barrelsR = bin(), headsR = bin(), headsL = bin();
   cutaway(barrelsR, headsR);
   plug(headsR, [0, -0.01, CUT]);
@@ -465,7 +474,7 @@ export async function buildEngine(parent, planes, step) {
   barrel().into(g.barrelsL, left);
   head().into(g.headsR, right);
   head().into(g.headsL, left);
-  await step();
+  await pause();
 
   // Cam covers run the length of each bank. Behind the cut only the shell of the right one
   // is drawn, so its inside stays open to the camera.
@@ -499,7 +508,7 @@ export async function buildEngine(parent, planes, step) {
   });
   headsR.into(g.headsR);
   headsL.into(g.headsL);
-  await step();
+  await pause();
 
   stack().into(g.stacksR, RIGHT.map((z) => place(0, 0, z)));
   stack().into(g.stacksL, LEFT.map((z) => place(0, 0, z, Math.PI)));
@@ -517,7 +526,7 @@ export async function buildEngine(parent, planes, step) {
   const leftPipes = bin(), pattern = headers(LEFT, -2.1);
   for (const name of pattern.parts.keys()) leftPipes.parts.set(name, [mirrored(pattern.geometry(name))]);
   leftPipes.into(g.pipesL);
-  await step();
+  await pause();
 
   const spinning = new THREE.Group();
   fan().into(spinning);
@@ -529,7 +538,7 @@ export async function buildEngine(parent, planes, step) {
   g.front.add(spinning, noseGroup);
 
   crank().into(g.crank);
-  await step();
+  await pause();
 
   // Pistons and rods. Only two are visible once the engine is together, so the rest are
   // drawn while it is still in pieces.

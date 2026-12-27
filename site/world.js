@@ -5,10 +5,10 @@ import * as THREE from 'three';
 import { order } from './page.js';
 import { route, show } from './route.js';
 import { Charge, measure } from './type.js';
-import { lerp, inv, smooth, damp, coarse, Quality } from './kit.js';
+import { lerp, inv, smooth, damp, coarse, CONTEXT, Quality } from './kit.js';
 import { look, shoot } from './view.js';
 import { light } from './studio.js';
-import { buildEngine, CUT } from './engine.js';
+import { buildEngine, CUT, materials, specks } from './engine.js';
 import { buildSection, crown, CYL } from './section.js';
 import { Gas, cycle, heatOf, mixGas, since } from './gas.js';
 import { Flame } from './flame.js';
@@ -364,7 +364,7 @@ export async function start(fail) {
     fail();
   };
   await Promise.race([document.fonts.load('800 100px Anybody', 'VINCENT').catch(() => {}), new Promise((go) => setTimeout(go, 3000))]);
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, ...CONTEXT });
   canvas.addEventListener('webglcontextlost', stop);
   renderer.localClippingEnabled = true;
   renderer.debug.checkShaderErrors = false; // asking for errors would make the page wait for every material
@@ -379,15 +379,17 @@ export async function start(fail) {
   const again = () => { layout(); if (seen !== `${W}x${H}`) { seen = `${W}x${H}`; size(); } };
   addEventListener('resize', again);
   new ResizeObserver(again).observe(document.body);
-  // The graphics card prepares the materials of the flame, and then those of each part of the engine,
-  // while the next part is being made. The page stays as it is until the engine can run without a hitch.
+  // While the parts of the engine are being made, the graphics card gets ready for them. The page
+  // stays as it is until the engine can run without a hitch.
   look(camera, W, H, { x: 0, y: 0, z: 0, az: 24, el: 24, frame: 8, fov: 24 });
-  const flames = ready(flame.scene, flame.camera), step = async () => { await pause(); if (!over) renderer.compile(home, camera); };
   slice = new THREE.Plane(new THREE.Vector3(0, -1, 0), 4.6);
-  engine = await buildEngine(home, [slice], step);
+  const mats = materials([slice]), dots = specks(mats); new Gas(dots, new THREE.Matrix4()); home.add(dots);
+  const early = [ready(home, camera), ready(flame.scene, flame.camera)];
+  engine = await buildEngine(home, mats, pause);
   section = buildSection(); home.add(section.root);
   gas = new Gas(engine.root, new THREE.Matrix4().makeTranslation(0, 0, CUT + 0.003));
-  await Promise.all([flames, ready(home, camera)]);
+  await Promise.all(early); home.remove(dots);
+  await ready(home, camera);
   if (over) return { go };
   layout(); y = scrollY;
   // How long the engine takes to draw says how sharp it can be from the start.

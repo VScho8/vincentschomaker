@@ -10,6 +10,9 @@ export const damp = (now, target, speed, dt) => lerp(now, target, 1 - Math.exp(-
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 export const coarse = matchMedia('(pointer: coarse)');
 
+// How the canvas is opened for 3D. The first call decides, so main.js and world.js ask for the same.
+export const CONTEXT = { alpha: true, antialias: true, powerPreference: 'high-performance' };
+
 // Repeatable random numbers, so a scene looks the same on every visit.
 export function seeded(seed = 1) {
   let s = seed >>> 0;
@@ -53,7 +56,7 @@ export class Quality {
     this.set(hopeless ? this.min : Math.max(this.min, this.ratio * (this.cost > 0.04 ? 0.6 : 0.82)));
   }
   // Goes to the resolution that a frame of this length leaves room for.
-  room(seconds) { this.raise(Math.sqrt(FINE / seconds)); }
+  room(seconds) { if (seconds > 0) this.raise(Math.sqrt(FINE / seconds)); }
   raise(by) { this.set(Math.max(this.ratio, Math.min(this.rest > 0 ? this.cap : this.max, this.ratio * by))); }
   set(ratio) { if (Math.abs(ratio - this.ratio) > 0.02) this.apply((this.ratio = ratio)); }
 }
