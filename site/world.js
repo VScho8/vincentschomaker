@@ -204,7 +204,7 @@ function drawEngine(time, dt) {
   let warmest = null, glow = 0;
   if (engine.root.visible) {
     const own = states[3], burning = intro > 0.72 && p.cut < 0.88 && p.lift < 0.98;
-    engine.assemble(intro, p.lift); engine.turn(crank - 360, crank * 1.15);
+    engine.assemble(intro, p.lift); engine.turn(crank, crank * 1.15, burning ? 1 : 0);
     engine.root.rotation.z = (0.0011 * Math.sin(crank * 3 * RAD) - 0.02 * extras.dip) * inv(200, 500, rate);
     engine.materials.pipe.emissiveIntensity = 0.8 * extras.revs ** 2;
     if (burning) { gas.set(own, crown(CYL[3], crank), time); glow = Math.max(heatOf(own), own.arc * 0.5); warmest = own; lamp.position.set(1.95, 0.12, CUT + 0.42); } else gas.hide();

@@ -6,6 +6,7 @@ import { TAU, RAD, Bin, revolve, rounded, arc, face, bar, split, pipe, gutter, c
 export const BORE = 0.475, CUT = 1.18, DECK = 1.98;
 export const THROW = 0.49, ROD = 1.132, CROWN = 0.36, BAY = 0.775;
 export const RIGHT = [CUT, 0, -1.18], LEFT = [0.98, -0.2, -1.38];
+const FIRES = { right: [360, 600, 120], left: [0, 240, 480] }; // crank angles of the sparks: 1-6-2-4-3-5
 export const DOME = { x: 1.723, r: 0.527 };
 
 // ---- Motion. Angles are crank degrees in the cut cylinder's own cycle: 0 is the start of
@@ -40,6 +41,20 @@ const portShape = (v, x, y) => {
 };
 
 // ---- Materials. The colours stay plain; the look comes from what the metal reflects.
+// On its way to the plug a spark glows along the lead: uv.x runs from the distributor to the plug
+// and uv.y is the crank angle at which it has to be there.
+const spark = { value: new THREE.Vector2() }; // crank angle, brightness
+function lit(material) {
+  material.onBeforeCompile = (s) => {
+    s.uniforms.spark = spark;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 spark; varying float vLit;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      float past = mod(spark.x - uv.y + 120.0, 720.0) / 120.0 - uv.x;
+      vLit = spark.y * exp(past > 0.0 ? past * -4.5 : past * 36.0);
+      transformed += objectNormal * 0.024 * vLit;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vec3(1.9, 0.16, 0.0), vec3(3.4, 1.5, 0.2), vLit * vLit) * vLit;');
+  };
+  return material;
+}
 export function materials() {
   const m = (color, metalness, roughness, more) => new THREE.MeshStandardMaterial({ color, metalness, roughness, vertexColors: true, ...more });
   return {
@@ -52,6 +67,7 @@ export function materials() {
     rubber: m('#131315', 0, 0.62),
     bone: m('#f0e6d4', 0, 0.5, { side: THREE.DoubleSide }),
     pipe: m('#d8d6d4', 1, 0.2, { emissive: '#ff3a08', emissiveIntensity: 0 }),
+    lead: lit(m('#131315', 0, 0.62, { vertexColors: false })),
   };
 }
 
@@ -465,11 +481,16 @@ export function buildEngine() {
   const cap = [[0, 0], [0, 0.17], [0.03, 0.17], [0.03, 0.12], [0.02, 0.12], [0.02, 0]];
   for (const y of [0.527, -0.562]) headsL.add('steel', forward(revolve(cap, { seg: 36 })), { at: [-2.74, y, 1.6] });
 
-  // Plug leads run from the valley of each cover to the distributor behind the fan.
-  for (const [zs, s, b] of [[RIGHT, 1, headsR], [LEFT, -1, headsL]]) zs.forEach((z, i) => {
+  // Plug leads run from the distributor behind the fan to the valley of each cover.
+  for (const [zs, s, b, home, fires] of [[RIGHT, 1, headsR, g.headsR, FIRES.right], [LEFT, -1, headsL, g.headsL, FIRES.left]]) zs.forEach((z, i) => {
     const y = -0.01;
     if (z !== CUT) b.add('rubber', revolve([[2.8, 0.074], [2.86, 0.074], [2.9, 0.064], [3.06, 0.06], [3.1, 0.03]], { seg: 16 }), { turn: s < 0 ? [0, Math.PI, 0] : null, at: [0, y, z] });
-    b.add('rubber', pipe([[s * 3.06, y, z], [s * 3.2, y + 0.02, z - 0.03], [s * 3.24, y + 0.26, z - 0.12], [s * 3.16, y + 0.75, z - 0.26], [s * 3.0, y + 1.16, z - 0.42], [s * 2.55, 1.32 + i * 0.03, z - 0.6], [s * 1.88, 1.36, z - 0.72]], 0.026, 40, 8));
+    const tube = pipe([[s * 1.88, 1.36, z - 0.72], [s * 2.55, 1.32 + i * 0.03, z - 0.6], [s * 3.0, y + 1.16, z - 0.42], [s * 3.16, y + 0.75, z - 0.26], [s * 3.24, y + 0.26, z - 0.12], [s * 3.2, y + 0.02, z - 0.03], [s * 3.06, y, z]], 0.026, 48, 8);
+    const { uv } = tube.attributes;
+    for (let k = 0; k < uv.count; k++) uv.setY(k, fires[i]);
+    const lead = new THREE.Mesh(tube, mats.lead);
+    lead.castShadow = lead.receiveShadow = true;
+    home.add(lead);
   });
   headsR.into(g.headsR);
   headsL.into(g.headsL);
@@ -542,9 +563,11 @@ export function buildEngine() {
   const m = new THREE.Matrix4(), turnY = new THREE.Matrix4().makeRotationY(Math.PI);
   const spread = { value: 0 };
 
-  // Puts every moving part where the crank angle (in degrees) says it is.
-  function turn(deg, fanDeg) {
+  // Puts every moving part where the crank angle (in degrees) says it is. `sparks` is how
+  // brightly the plug leads glow.
+  function turn(deg, fanDeg, sparks = 0) {
     const a = -deg * RAD;
+    spark.value.set(((deg % 720) + 720) % 720, sparks);
     g.crank.rotation.z = a;
     noseGroup.rotation.z = a;
     spinning.rotation.z = -(fanDeg ?? deg * 1.6) * RAD;
