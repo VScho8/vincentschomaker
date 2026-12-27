@@ -11,9 +11,9 @@ export function look(camera, W, H, { x, y, z, az, el, frame, fov, sx = 0, sy = 0
   camera.updateMatrixWorld();
 }
 
-// The same for a project scene: shows at least w by h units in the part of the window that
-// the text leaves free, which is the left side on wide windows and the top half on phones.
-export function shoot(camera, W, H, wide, { at = [0, 0, 0], az = 0, el = 20, w = 4, h = 4, fov = 24 }) {
-  const frame = Math.max((w * H) / (wide ? W * 0.56 : W), h / (wide ? 1 : 0.56));
-  look(camera, W, H, { x: at[0], y: at[1], z: at[2], az, el, frame, fov, sx: wide ? -0.21 : 0, sy: wide ? 0 : -0.2 });
+// The same for a project scene: shows at least w by h units inside `room`, the part of the window
+// that the text leaves free.
+export function shoot(camera, W, H, room, { at = [0, 0, 0], az = 0, el = 20, w = 4, h = 4, fov = 24 }) {
+  const frame = Math.max((w * H) / room.w, (h * H) / room.h);
+  look(camera, W, H, { x: at[0], y: at[1], z: at[2], az, el, frame, fov, sx: (room.x + room.w / 2) / W - 0.5, sy: (room.y + room.h / 2) / H - 0.5 });
 }

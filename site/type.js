@@ -1,5 +1,5 @@
-// Type that behaves like a gas. The typeface has a width axis (50 to 150) and a weight axis,
-// and both are solved every frame so that the words exactly fill the space they are given.
+// The title of a project as the charge in its cylinder. The typeface has a width axis (50 to 150) and
+// a weight axis, and both are solved every frame so that the words exactly fill the space they get.
 import { clamp, lerp, make } from './kit.js';
 
 const FACE = 'Anybody', WIDTHS = [50, 62.5, 75, 87.5, 100, 112.5, 125, 137.5, 150], WEIGHTS = [300, 450, 600, 750, 900];
@@ -29,7 +29,7 @@ export function advance(text, wdth, wght) {
 
 const axes = (w, g) => `"wdth" ${w},"wght" ${g}`;
 
-// A project title in the cylinder: one word to a line, every line as wide as the chamber.
+// One word to a line, every line as wide as the chamber.
 export class Charge {
   constructor(el) {
     this.el = el;
@@ -64,48 +64,5 @@ export class Charge {
       if ((word.burnt ??= [])[i] === k) return;
       word.burnt[i] = k; l.style.opacity = k ? 1 - (k / 16) ** 2 : ''; l.style.color = k ? '#3a0d02' : '';
     });
-  }
-}
-
-// The name: two lines as wide as the page. Each letter widens and narrows with one of the six
-// pistons, and the line as a whole always keeps its length.
-export class Name {
-  constructor(el) {
-    this.rows = [...el.querySelectorAll('.word')].map((w) => ({ el: w, text: w.dataset.word.toUpperCase(), letters: [...w.children].map((l) => ({ el: l, text: l.textContent.toUpperCase(), w: 0 })) }));
-  }
-  get strings() { return this.rows.flatMap((r) => [r.text, ...r.letters.map((l) => l.text)]); }
-
-  // Each line fills `width` and, as far as the width axis allows, stands `tall` pixels high.
-  fit(width, tall, wght) {
-    this.wght = wght;
-    for (const row of this.rows) {
-      const ems = (w) => row.letters.reduce((s, l) => s + advance(l.text, w, wght), 0);
-      let lo = 60, hi = 140;
-      for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if ((CAP * width) / ems(mid) > tall) lo = mid; else hi = mid; }
-      row.wdth = lo;
-      row.em = ems(lo);
-      row.el.style.fontSize = `${(width / row.em).toFixed(2)}px`;
-      row.el.style.fontWeight = wght;
-    }
-    this.breathe(() => 0);
-  }
-
-  // `push(i)` is between -1 and 1 for letter i of the whole name.
-  breathe(push) {
-    let n = 0;
-    for (const { letters, em, wdth } of this.rows) {
-      let sum = 0, slope = 0;
-      for (const l of letters) {
-        l.next = wdth + push(n++) * Math.min(1, (wdth - 52) / 19); // the axis ends at 50
-        const a = advance(l.text, l.next, this.wght);
-        sum += a;
-        slope += (advance(l.text, l.next + 5, this.wght) - a) / 5;
-      }
-      const shift = (em - sum) / slope;
-      for (const l of letters) {
-        const w = Math.round((l.next + shift) * 2) / 2;
-        if (w !== l.w) l.el.style.fontVariationSettings = axes((l.w = w), this.wght);
-      }
-    }
   }
 }

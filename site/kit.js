@@ -47,8 +47,18 @@ const make = (tag, props = {}, ...kids) => {
 };
 export { make };
 
-const MEDIA = 'media/';
-const mediaUrl = (src) => MEDIA + src;
+const mediaUrl = (src) => new URL(`media/${src}`, import.meta.url).href;
+
+// Line icons, drawn on a 20 by 20 grid in the colour of the text around them.
+const ICONS = {
+  down: 'M10 3.5v13M4.5 11l5.5 5.5 5.5-5.5', left: 'M16.5 10h-13M9 4.5 3.5 10 9 15.5', right: 'M3.5 10h13M11 4.5l5.5 5.5-5.5 5.5',
+  out: 'M6 14 14.5 5.5M7 5.5h7.5V13', mail: 'M2.5 4.5h15v11h-15zM3 5l7 6 7-6', link: 'M4 8v8M4 4v.5M8.5 16v-4.5c0-4 7-4.5 7 0V16M8.5 8v8',
+  copy: 'M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7', done: 'M3.5 10.5 8 15l8.5-9.5', turn: 'M3 10c0-2 3.1-3.5 7-3.5s7 1.5 7 3.5-3.1 3.5-7 3.5H8M10.5 11 8 13.5l2.5 2.5',
+  move: 'M10 2.5v15M2.5 10h15M7.5 5 10 2.5 12.5 5M7.5 15l2.5 2.5 2.5-2.5M5 7.5 2.5 10 5 12.5M15 7.5l2.5 2.5-2.5 2.5',
+  air: 'M2.5 7.5h9.5a2.2 2.2 0 1 0-2-3.2M2.5 11h13a2.2 2.2 0 1 1-2 3.2M2.5 14.5h6', drop: 'M10 2.5c3 4 5 6.2 5 9a5 5 0 0 1-10 0c0-2.8 2-5 5-9z',
+  loud: 'M3 7.5v5h3l4 3.5V4L6 7.5zM13 7.5c1.3 1.4 1.3 3.6 0 5M15.2 5.2c2.7 2.7 2.7 6.9 0 9.6', mute: 'M3 7.5v5h3l4 3.5V4L6 7.5zM13.2 8l4 4M17.2 8l-4 4',
+};
+export const icon = (name) => `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 
 export function picture(item, props = {}) {
   return make('img', { src: mediaUrl(item.src), width: item.w, height: item.h, alt: item.alt, decoding: 'async', ...props });
@@ -58,7 +68,6 @@ export function picture(item, props = {}) {
 export function block(item) {
   switch (item.type) {
     case 'p': return make('p', { textContent: item.text });
-    case 'draft': return make('p', { className: 'draft', textContent: item.text });
     case 'note': return make('p', { className: 'note', textContent: item.text });
     case 'h': return make('h3', { textContent: item.text });
     case 'img': return make('figure', { className: 'shot' }, picture(item));
