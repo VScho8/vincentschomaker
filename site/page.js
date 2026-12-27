@@ -60,7 +60,7 @@ function project({ k, n, project: p }) {
   const article = make('article', { id: p.id, className: 'project', hidden: true },
     make('header', {}, make('p', { className: 'label', textContent: p.tag }), make('h2', { textContent: p.title, tabIndex: -1 }), make('p', { className: 'line', textContent: p.line })),
     picture(p.cover, { className: 'cover' }), metaList(p), ...p.body.map(block),
-    make('footer', {}, on, make('div', { className: 'go' }, button('#projects', 'All projects', 'left', 'button light'), button('#contact', contact.title.replace('.', ''), 'down', 'button light'))));
+    make('footer', {}, on, make('div', { className: 'go' }, button('#projects', 'All projects', 'left', 'button light'), button('#contact', contact.title.replace('.', ''), 'right', 'button light'))));
   for (const el of article.querySelectorAll('figure img')) el.loading = 'lazy';
   article.dataset.n = n;
   return article;

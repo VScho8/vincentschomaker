@@ -158,7 +158,7 @@ export default async function wrench(ctx) {
 
       let note = '', sum = 0;
       for (const [a, b, s, name] of STATIONS) { const from = when(a)[0], to = when(b)[1]; if (w.c >= from) { const now = Math.round(sum + s * inv(from, to, w.c)); note = `${name}, ${now} s`; } sum += s; }
-      if (w.c < when('inner')[0]) note = w.c > when('measure')[0] + 0.4 ? 'Loose, medium, tight' : w.c > when('lift')[0] ? 'Taking it apart' : '';
+      if (w.c < when('inner')[0]) note = w.c > when('measure')[0] + 0.4 ? 'Tolerances: loose, medium, tight' : w.c > when('lift')[0] ? 'Taking it apart' : '';
       if (w.c > when('flex')[0]) note = w.c > when('close')[0] ? 'Squeeze, and six jaws close' : w.c < when('over')[0] ? 'The spring opens it again' : '';
       const shot = path(t);
       shot.az -= (spin * 180) / Math.PI;

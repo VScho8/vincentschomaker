@@ -164,7 +164,7 @@ export default function floor(ctx) {
       bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
 
       const metres = Math.round((length * (t < 0.08 ? drawnIn : 1) * METRES) / 2) * 2;
-      return { shot: path(t), note: t < 0.13 ? `Invented factory: one part travels ${metres} m` : t < 0.52 ? `Moving the machines: ${metres} m` : t < 0.66 ? `In a U-shaped line: ${metres} m` : t < 0.84 ? 'Room for a new machine' : 'More parts out of the same hall' };
+      return { shot: path(t), note: t < 0.13 ? (metres < 30 ? 'An invented factory' : `One part travels ${metres} m`) : t < 0.52 ? `Moving the machines: ${metres} m` : t < 0.66 ? `In a U-shaped line: ${metres} m` : t < 0.84 ? 'Room for a new machine' : 'More parts out of the same hall' };
     },
   };
 }

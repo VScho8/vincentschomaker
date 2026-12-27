@@ -51,7 +51,7 @@ function layout() {
     return;
   }
   const top = (el) => el.getBoundingClientRect().top + scrollY, fit = (w, h) => Math.max(h, (w * H) / W), phone = W < 560;
-  const text = $('#about'), over = top(overview), overEnd = over + overview.offsetHeight - V, rest = html.scrollHeight - V;
+  const text = $('#about'), over = top(overview), overEnd = Math.max(over, over + overview.offsetHeight - V), rest = html.scrollHeight - V;
   at = { over, overEnd, rest, contact: wide ? rest : top($('.contact')) + V * 0.1, about: wide ? top(text) - 84 : top($('.about')) - V * 0.3 };
   // The opened engine lies between the two columns of cards, or on narrow windows above the cards.
   const head = pin.querySelector('.head').offsetHeight, list = $('.cards').getBoundingClientRect(), left = stops[0].card.getBoundingClientRect().right;
@@ -163,7 +163,7 @@ function turn(dt) {
     return;
   }
   const looking = Math.max(...stops.map((s) => s.heat));
-  rate = damp(rate, phase === 'in' ? 12 : pace(phase === 'home' ? y : at.over) * lerp(0.3, 1, smooth(0, 0.7, intro)) * (1 - 0.7 * looking) + 2600 * extras.revs, phase === 'in' ? 8 : 3, dt);
+  rate = damp(rate, phase === 'in' ? 12 : (phase === 'home' ? pace(y) : 120) * lerp(0.3, 1, smooth(0, 0.7, intro)) * (1 - 0.7 * looking) + 2600 * extras.revs, phase === 'in' ? 8 : 3, dt);
   crank += rate * dt;
 }
 
@@ -172,7 +172,7 @@ const onScreen = (x, y, z) => { spot.set(x, y, z).project(camera); return [(spot
 
 function drawEngine(time, dt) {
   const { q, phase, clock, next, from } = trip, u = (a, b) => smooth(a, b, clock);
-  const p = phase === 'home' ? homePose(y) : phase === 'out' ? blend(from, next ? nearPose(next) : homePose(y), u(0.1, BACK)) : blend(from, nearPose(q, u(SPARK, OPEN)), u(0, 0.95));
+  const p = phase === 'home' ? homePose(y) : phase === 'out' ? (next || trip.swapped ? blend(from, next ? nearPose(next) : homePose(y), u(0.1, BACK)) : from) : blend(from, nearPose(q, u(SPARK, OPEN)), u(0, 0.95));
   Object.assign(cam, p);
   loose = damp(loose, phase === 'home' ? 1 - 0.8 * p.cut : 0, 3, dt);
   p.az += (mouse.x * 3 + Math.sin(time * 0.23) * 2) * loose; p.el += mouse.y * 1.6 * loose;
@@ -240,8 +240,8 @@ function drawScene(q, t, time, dt) {
 function words(open, t) {
   const { phase, q, clock } = trip;
   // The cards are in place while the engine lies open between them.
-  const hold = scrollY < at?.over ? at.over - scrollY : scrollY > at?.overEnd ? at.overEnd - scrollY : 0;
-  cards = phase === 'home' && at ? (wide ? smooth(at.over - V * 0.2, at.over - V * 0.03, y) * (1 - smooth(at.overEnd + V * 0.02, at.overEnd + V * 0.2, y)) : 1) : phase === 'in' ? 1 - smooth(0.05, 0.3, clock) : phase === 'out' && !q.next ? smooth(SHUT + 0.1, BACK, clock) : 0;
+  const hold = !at ? 0 : !wide || scrollY < at.over ? at.over - scrollY : Math.min(0, at.overEnd - scrollY);
+  cards = phase === 'home' && at ? (wide ? smooth(at.over - V * 0.2, at.over - V * 0.03, y) * (1 - smooth(at.overEnd + V * 0.02, at.overEnd + V * 0.2, y)) : smooth(at.over - V * 0.6, at.over - V * 0.3, y)) : phase === 'in' ? 1 - smooth(0.05, 0.3, clock) : phase === 'out' && !trip.next ? smooth(SHUT + 0.1, BACK, clock) : 0;
   if (!route.id) {
     overview.style.setProperty('--show', cards.toFixed(2)); overview.style.setProperty('--open', (cards * smooth(0.9, 1, cam.cut)).toFixed(2));
     if (cards > 0.01) for (const s of stops) {

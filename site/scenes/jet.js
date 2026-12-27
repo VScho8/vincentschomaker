@@ -131,7 +131,7 @@ export default async function jet(ctx) {
       part.group.visible = rise > 0; part.group.position.y = lerp(-3.4, 0.05, rise); part.group.rotation.y = lerp(-1.1, 0, rise) + spin;
       pour.visible = (lift > 0 && lift < 1) || (rise > 0 && t < 0.57); pour.material.uniforms.k.value = lift < 1 ? Math.sin(Math.PI * lift) * 0.5 : Math.sin(Math.PI * inv(0.42, 0.57, t)); pour.material.uniforms.time.value = time; pour.material.uniforms.base.value = -DEEP + rig.position.y * 0;
       if (rise > 0) part.update({ open: smooth(0.57, 0.65, t), blow: smooth(0.58, 0.68, t), water: smooth(0.62, 0.72, t), time });
-      const note = !done ? `Printing layer ${Math.max(1, Math.round(LAYERS * (clock / PRINT) ** 1.7))} of ${LAYERS}` : t < 0.09 ? 'Loose powder removed' : t < 0.17 ? 'Green part' : t < 0.36 ? (heat < 0.6 ? 'Sintering: the part shrinks' : 'Solid steel') : t < 0.43 ? '' : t < 0.56 ? 'The separator, printed in one piece' : t < 0.64 ? 'Cut open' : t < 0.7 ? 'Gas and droplets come in from below' : t < 0.77 ? 'The spin throws the droplets against the wall' : t < 0.86 ? 'The water climbs over the rim' : 'and falls back down around the outside';
+      const note = !done ? `Printing layer ${Math.max(1, Math.round(LAYERS * (clock / PRINT) ** 1.7))} of ${LAYERS}` : t < 0.09 ? 'Loose powder removed' : t < 0.17 ? 'Green part' : t < 0.36 ? (heat < 0.6 ? 'Sintering: the part shrinks' : 'Solid steel') : t < 0.43 ? '' : t < 0.56 ? 'The separator, printed in one piece' : t < 0.64 ? 'Cut open' : t < 0.7 ? 'Gas and droplets come in from below' : t < 0.77 ? 'The spin throws the droplets against the wall' : t < 0.86 ? 'The water climbs over the rim' : 'Then it falls back down around the outside';
       return { shot: path(t), note };
     },
   };
