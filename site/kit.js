@@ -67,6 +67,9 @@ export function picture(item, props = {}) {
   return make('img', { src: mediaUrl(item.src), width: item.w, height: item.h, alt: item.alt, decoding: 'async', ...props });
 }
 
+// Films load and run only while they are on screen.
+const film = new IntersectionObserver((list) => { for (const { target, isIntersecting } of list) if (isIntersecting) target.play().catch(() => {}); else target.pause(); });
+
 // One block of a case study as an element: p, h3, figure (picture, picture grid or video).
 export function block(item) {
   switch (item.type) {
@@ -76,9 +79,10 @@ export function block(item) {
     case 'img': return make('figure', { className: 'shot' }, picture(item));
     case 'grid': return make('figure', { className: 'shots' }, ...item.items.map((i) => picture(i)));
     case 'video': {
-      const v = make('video', { muted: true, loop: true, autoplay: !reduced.matches, controls: reduced.matches, playsInline: true, preload: 'metadata', poster: mediaUrl(item.poster), width: item.w, height: item.h });
+      const v = make('video', { muted: true, loop: true, controls: reduced.matches, playsInline: true, preload: 'none', poster: mediaUrl(item.poster), width: item.w, height: item.h });
       v.setAttribute('aria-label', item.alt);
       v.append(make('source', { src: mediaUrl(item.src), type: 'video/mp4' }));
+      if (!reduced.matches) film.observe(v);
       return make('figure', { className: 'shot film' }, v);
     }
   }

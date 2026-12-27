@@ -59,7 +59,7 @@ function project({ k, n, project: p }) {
   const next = order[(k + 1) % 6].project, on = make('a', { className: 'next', href: `#${next.id}` }, still(next), make('span', {}, make('small', { textContent: 'Next project' }), make('b', { textContent: next.title })), html(icon('right')));
   const article = make('article', { id: p.id, className: 'project', hidden: true }, still(p, { className: 'still' }),
     make('header', {}, make('p', { className: 'label', textContent: p.tag }), make('h2', { textContent: p.title, tabIndex: -1 }), make('p', { className: 'line', textContent: p.line })),
-    picture(p.cover, { className: 'cover' }), metaList(p), ...p.body.map(block),
+    picture(p.cover, { className: 'cover', loading: 'lazy' }), metaList(p), ...p.body.map(block),
     make('footer', {}, on, make('div', { className: 'go' }, button('#projects', 'All projects', 'left', 'button light'), button('#contact', contact.title.replace('.', ''), 'right', 'button light'))));
   for (const el of article.querySelectorAll('figure img')) el.loading = 'lazy';
   article.dataset.n = n;
