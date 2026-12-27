@@ -363,7 +363,6 @@ export async function start(fail) {
     for (const s of stops) { s.bore.removeAttribute('style'); s.card.classList.remove('firing', 'aimed'); s.sign.classList.remove('on'); }
     fail();
   };
-  await Promise.race([document.fonts.load('800 100px Anybody', 'VINCENT').catch(() => {}), new Promise((go) => setTimeout(go, 3000))]);
   renderer = new THREE.WebGLRenderer({ canvas, ...CONTEXT });
   canvas.addEventListener('webglcontextlost', stop);
   renderer.localClippingEnabled = true;

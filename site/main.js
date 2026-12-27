@@ -28,8 +28,15 @@ reduced.addEventListener('change', () => location.reload());
 const plain = () => { world = null; html.classList.add('flat'); if (named() !== route.id) settle(named()); else html.classList.toggle('arrived', !!route.id); };
 if (reduced.matches) plain();
 else {
-  // Getting hold of the graphics card can take half a second. So this is done as soon as the page
-  // has been painted, while the engine is still on its way.
-  requestAnimationFrame(() => setTimeout(() => document.querySelector('#view').getContext('webgl2', CONTEXT)));
-  import('./world.js').then((w) => w.start(plain)).then((w) => { if (!html.classList.contains('flat')) world = w; }).catch((e) => { console.warn('No 3D here, so the page shows its plain version.', e); plain(); });
+  // The title comes first, so everything for the 3D part is only asked for once the typefaces are
+  // there; but then all at once, instead of one file after the other as they name each other.
+  const parts = ['vendor/three/three.core', 'vendor/three/three.module', 'vendor/three/addons/utils/BufferGeometryUtils', 'world', 'engine', 'geometry', 'section', 'flame', 'gas', 'studio', 'view', 'type', 'extras', 'sound'];
+  const typefaces = Promise.race([document.fonts.load('800 100px Anybody', 'VINCENT').catch(() => {}), new Promise((go) => setTimeout(go, 3000))]);
+  typefaces.then(() => {
+    for (const part of parts) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: new URL(`${part}.js`, import.meta.url) }));
+    // Getting hold of the graphics card can take half a second. So this is done while the engine is
+    // on its way, as soon as the page has been painted.
+    requestAnimationFrame(() => setTimeout(() => document.querySelector('#view').getContext('webgl2', CONTEXT)));
+    return import('./world.js');
+  }).then((w) => w.start(plain)).then((w) => { if (!html.classList.contains('flat')) world = w; }).catch((e) => { console.warn('No 3D here, so the page shows its plain version.', e); plain(); });
 }
