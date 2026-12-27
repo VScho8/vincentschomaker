@@ -27,6 +27,9 @@ const throttle = () => make('button', { className: 'rev', type: 'button' }, html
   ${Array.from({ length: 9 }, (_, i) => { const [x, y] = spoke(-120 + i * 30, 27.5).split(' '); return `<text x="${x}" y="${+y + 3.6}">${i}</text>`; }).join('')}<text class="unit" x="50" y="74">1000 rpm</text>
   <path class="needle" d="M48.2 58 49.4 12h1.2L51.8 58z"/><circle class="hub" cx="50" cy="50" r="6"/></svg>`), make('span', { textContent: 'Hold to rev' }));
 
+// Six small cylinders that fire in turn until the engine itself is ready.
+const wait = () => make('div', { className: 'wait', ariaHidden: 'true' }, ...[3, 6, 2, 5, 1, 4].map((n) => { const i = make('i'); i.style.setProperty('--turn', order.find((o) => o.n === n).k); return i; }), make('span', { textContent: 'Starting the engine' }));
+
 const person = () => make('section', { className: 'about' }, make('div', { id: 'about', className: 'sheet' },
   make('h2', { textContent: about.title }), ...about.paragraphs.map((t) => make('p', { textContent: t })),
   button('#projects', 'See my projects', 'down')));
@@ -78,10 +81,11 @@ export function buildPage() {
   const $ = (s) => document.querySelector(s);
   $('.name .word').textContent = site.first; $('.name .word:last-child').textContent = site.last; $('.tagline').textContent = site.tagline;
   $('.base').append(make('div', { className: 'go' }, button('#projects', 'See my projects', 'down', 'button light'), throttle()));
+  $('.hero').append(wait());
   $('.home').append(person(), overview(), reach());
   $('main').append(...order.map(project));
   document.body.prepend(header());
-  document.body.append(
+  document.body.append(wait(),
     make('div', { className: 'charges', ariaHidden: 'true' }, ...order.map(charge)),
     make('div', { className: 'below' }, // what the scene shows, and what can be tried there
       make('p', { className: 'caption', ariaHidden: 'true' }, html('<svg class="ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9" pathLength="1"/></svg>'), make('span')),
