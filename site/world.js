@@ -91,7 +91,9 @@ function homePose(y) {
   if (!wide) p.sy = lerp(p.sy, at.sy + (at.over - y) / H, smooth(at.over - V * 0.85, at.over - V * 0.4, y) - smooth(at.over + V * 0.3, at.over + V * 0.75, y));
   return p;
 }
-const nearPose = (q, push = 0) => ({ x: q.c.side * lerp(1.5, 1.95, push), y: 0, z: q.c.z, az: 0, el: 80, frame: Math.max(2.1, ((wide ? 3.5 : 2.7) * H) / W) * lerp(1, 0.6, push), fov: 15, sx: 0, sy: 0, lift: 1, cut: 1 });
+// Close to one cylinder. Whoever comes in by a project's own link has its text there already, so
+// the flame burns beside it.
+const nearPose = (q, push = 0) => ({ x: q.c.side * lerp(1.5, 1.95, push), y: 0, z: q.c.z, az: 0, el: 80, frame: Math.max(2.1, ((wide ? 3.5 : 2.7) * H) / W) * lerp(1, 0.6, push), fov: 15, sx: trip.aside && split ? (room.x + room.w / 2) / W - 0.5 : 0, sy: 0, lift: 1, cut: 1 });
 // Degrees of crank angle per second. Among the projects the engine runs in slow motion.
 const pace = (y) => between([[0, 560], [at.about, 420], [at.over, 120], [at.overEnd, 120], [at.contact, 560], [1e9, 560]], y, lerp);
 
@@ -99,7 +101,7 @@ const pace = (y) => between([[0, 560], [at.about, 420], [at.over, 120], [at.over
 let y = 0, crank = 0, rate = 120, last = 0, tick = 0, running = false, intro = 0, warm = -1, loose = 1, blind = 0, noted = '', cards = 0;
 const cam = {}, mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 // Where the visitor is: 'home', on the way 'in' to project q, in it ('open'), or on the way 'out'.
-const trip = { phase: 'home', q: null, next: null, clock: 0, hole: 0, hurry: 1, from: null };
+const trip = { phase: 'home', q: null, next: null, clock: 0, hole: 0, hurry: 1, from: null, aside: false };
 
 function frame(now) {
   if (!running) return;
@@ -129,7 +131,7 @@ function go(id) {
   if (trip.phase === 'home') enter(q); else { trip.next = q; if (trip.phase !== 'out') leave(); }
 }
 function enter(q, clock = 0) {
-  q.loading ??= prepare(q);
+  q.loading ??= prepare(q); trip.aside = clock > 0;
   // The crank carries on and comes to the top of this cylinder's stroke when the plug has to fire.
   const start = clock ? q.c.at - 240 : crank, to = start + 180 + since(q.c.at - start - 180);
   Object.assign(trip, { phase: 'in', q, next: null, clock, hole: 0, hurry: 1, from: clock ? nearPose(q) : { ...cam }, turn: [start, Math.min(rate, 700), to] });
