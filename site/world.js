@@ -25,9 +25,9 @@ const SCENES = {
 };
 // Side by side or stacked. style.css uses the same two conditions.
 const WIDE = matchMedia('(min-width: 900px) and (min-height: 560px)'), SPLIT = matchMedia('(min-width: 900px), (min-width: 640px) and (max-height: 520px)');
-// A journey into a project in seconds: the plug fires, the scene is open; and out of it: the scene
-// is gone, the camera is back.
-const SPARK = 1.25, OPEN = 2.2, SHUT = 0.85, BACK = 1.5;
+// A journey into a project in seconds: the plug fires, the scene is open; and out of it: the text
+// has slid away, the scene is gone, the camera is back.
+const SPARK = 1.25, OPEN = 2.2, LET = 0.34, SHUT = 0.85, BACK = 1.55;
 const BURN = { mist: 0, arc: 0, grow: 1, ash: 0, fade: 1 }, FRESH = { mist: 0.85, arc: 0, grow: 0, ash: 0, fade: 1 }, SMOKE = { mist: 0, arc: 0, grow: 1, ash: 1, fade: 1 };
 
 const html = document.documentElement, $ = (s) => document.querySelector(s);
@@ -148,7 +148,7 @@ function travel(dt) {
     if (trip.clock >= OPEN) Object.assign(trip, { phase: 'open', hole: q.failed ? 0 : 1 });
   } else {
     trip.hole = (1 - inv(0, SHUT, trip.clock)) ** 1.5;
-    if (!trip.swapped && (trip.clock > 0.18 || !trip.hole)) { trip.swapped = true; swap(trip.next?.id ?? null); }
+    if (!trip.swapped && (trip.clock > LET || !trip.hole)) { trip.swapped = true; swap(trip.next?.id ?? null); }
     if (!trip.hole && trip.next) enter(trip.next);
     else if (trip.clock >= BACK) Object.assign(trip, { phase: 'home', q: null });
   }
@@ -172,7 +172,7 @@ const onScreen = (x, y, z) => { spot.set(x, y, z).project(camera); return [(spot
 
 function drawEngine(time, dt) {
   const { q, phase, clock, next, from } = trip, u = (a, b) => smooth(a, b, clock);
-  const p = phase === 'home' ? homePose(y) : phase === 'out' ? (next || trip.swapped ? blend(from, next ? nearPose(next) : homePose(y), u(0.1, BACK)) : from) : blend(from, nearPose(q, u(SPARK, OPEN)), u(0, 0.95));
+  const p = phase === 'home' ? homePose(y) : phase === 'out' ? (next || trip.swapped ? blend(from, next ? nearPose(next) : homePose(y), u(next ? 0 : LET, BACK)) : from) : blend(from, nearPose(q, u(SPARK, OPEN)), u(0, 0.95));
   Object.assign(cam, p);
   loose = damp(loose, phase === 'home' ? 1 - 0.8 * p.cut : 0, 3, dt);
   p.az += (mouse.x * 3 + Math.sin(time * 0.23) * 2) * loose; p.el += mouse.y * 1.6 * loose;

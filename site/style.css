@@ -120,7 +120,7 @@ footer { font-size: 15px; color: var(--grey); }
 .pedal.on { opacity: 1; visibility: visible; transition: opacity .3s; }
 
 /* ---- A project: the scene stays in view, the text scrolls beside it or below it */
-.project { position: relative; z-index: 3; min-height: 100vh; padding-top: var(--scene); opacity: 0; transform: translateY(70px); }
+.project { position: relative; z-index: 3; scroll-margin-top: 100vh; min-height: 100vh; padding-top: var(--scene); opacity: 0; transform: translateY(70px); transition: opacity .25s, transform .34s cubic-bezier(.5, 0, .9, .6); }
 .arrived .project { opacity: 1; transform: none; transition: opacity .35s, transform .6s cubic-bezier(.2, .8, .2, 1); }
 .project::before { content: ""; position: absolute; inset: var(--scene) 0 0; z-index: -1; background: var(--paper); }
 .project > * { margin-inline: var(--gut); }
@@ -170,8 +170,8 @@ footer { font-size: 15px; color: var(--grey); }
   .arrived .brand { display: none; }
   .arrived .dock { width: 100%; background: none; box-shadow: none; justify-content: space-between; }
   .arrived .back, .arrived .menu { height: 48px; border-radius: 14px; background: var(--paper); box-shadow: var(--lift); margin: 0; } .arrived .back { display: flex; padding: 0 14px 0 12px; }
-  .below { top: calc(var(--scene) - 56px); flex-wrap: nowrap; }
-  .below > * { font-size: 16px; min-height: 40px; white-space: nowrap; }
+  .below { top: calc(var(--scene) - 12px); right: var(--pad); transform: translateY(-100%); flex-wrap: nowrap; }
+  .below > * { font-size: 16px; min-height: 40px; } .below .act { flex: none; }
   .below .caption.on ~ .hint { display: none; }
 }
 @media (min-width: 440px) { .way { grid-template-columns: 48px minmax(0, 1fr) 20px; gap: 14px; padding-right: 20px; } .way > .icon:first-child { width: 48px; height: 48px; padding: 13px; } .way > .icon:last-child { display: block; } .way b { font-size: 18px; } }
@@ -207,6 +207,7 @@ footer { font-size: 15px; color: var(--grey); }
   .pedal .dial { width: 124px; height: 124px; } .pedal .rev { flex-direction: column; gap: 10px; padding: 0; } .pedal span { padding: 8px 14px; border-radius: 12px; background: var(--paper); box-shadow: var(--lift); }
 }
 @media (min-width: 1700px) and (min-height: 860px) { body { font-size: 19px; } .button, .rev, .menu a, .back, .head p, .below > * { font-size: 19px; } .bar { padding-top: 20px; } }
+@keyframes arrive { from { transform: translateX(100%); } }
 @keyframes spark { from { stroke-dashoffset: 26; } to { stroke-dashoffset: -110; } }
 
 @media (min-width: 900px), (min-width: 640px) and (max-height: 520px) {
@@ -214,6 +215,7 @@ footer { font-size: 15px; color: var(--grey); }
   .project::before { display: none; }
   /* The menu moves onto the sheet, so that nothing lies over the text. */
   [data-page="project"]:not(.arrived) .dock { opacity: 0; pointer-events: none; transition: none; }
+  .alive.arrived .dock { animation: arrive .6s cubic-bezier(.2, .8, .2, 1); }
   .arrived .dock { position: absolute; right: 0; top: 0; width: var(--col); height: 64px; padding: 0 calc(var(--gut) - 15px); border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--line); justify-content: space-between; }
   .arrived .back { display: flex; margin: 0; } .arrived .menu { padding: 0; margin-left: auto; }
   .below { bottom: calc(var(--pad) * .8); max-width: calc(100vw - var(--col) - var(--pad) * 1.5); }
@@ -240,6 +242,22 @@ footer { font-size: 15px; color: var(--grey); }
   .pedal .rev:hover span { background: var(--ink); color: #fff; }
 }
 
-/* No 3D, or no motion wanted: the same pages with a still picture of every scene. */
+/* No 3D, or no motion wanted: the same pages with still pictures of the engine and of every scene. */
+.still { display: none; } .project > .still + * { margin-top: 0; }
 .flat { scroll-behavior: auto; }
-.flat #view, .flat .below, .flat .pedal, .flat .rev, .flat .sound, .flat .leads, .flat .bores { display: none; }
+.flat #view, .flat .below, .flat .pedal, .flat .rev, .flat .sound, .flat .leads { display: none; }
+.flat .mark rect[data-n="4"] { fill: var(--spark); }
+.flat .name::before { content: ""; position: absolute; z-index: 1; left: 50%; top: 54%; width: min(104vw, 78svh); height: 74%; transform: translate(-50%, -50%); background: url(media/engine.webp) center / contain no-repeat; }
+.flat .about { background: url(media/engine.webp) center 5svh / auto 38svh no-repeat; }
+.flat .contact { background: url(media/engine.webp) center 7svh / auto 40svh no-repeat; }
+.flat .bores { position: absolute; left: 50%; top: 150px; width: min(94vw, 41svh); aspect-ratio: 1022 / 750; transform: translateX(-50%); background: url(media/engine-open.webp) center / 100% 100% no-repeat; }
+.flat .bores a { width: 34px; height: 34px; margin: -17px; left: 24.4%; color: var(--ink); } .flat .bores a::before { display: block; }
+.flat .bores a:nth-child(n + 4) { left: 81.3%; }
+.flat .bores a:nth-child(1) { top: 74.2%; } .flat .bores a:nth-child(2) { top: 50.5%; } .flat .bores a:nth-child(3) { top: 27.2%; } .flat .bores a:nth-child(4) { top: 78.8%; } .flat .bores a:nth-child(5) { top: 55%; } .flat .bores a:nth-child(6) { top: 31.6%; }
+.flat .project > .still { display: block; position: absolute; inset: 0 0 auto; width: 100%; height: var(--scene); margin: 0; object-fit: cover; }
+@media (min-width: 900px) and (min-height: 560px) {
+  .flat .about { background: url(media/engine.webp) right -7vw top 9svh / 62vw no-repeat; }
+  .flat .contact { background: url(media/engine.webp) left -5vw center / 56vw no-repeat; }
+  .flat .bores { top: calc(50% + 26px); width: min(100vw - 2 * (var(--pad) + var(--card) + 28px), (100svh - 250px) * 1.36); transform: translate(-50%, -50%); }
+}
+@media (min-width: 900px), (min-width: 640px) and (max-height: 520px) { .flat .project > .still { position: fixed; right: auto; width: calc(100% - var(--col)); height: 100%; } }
