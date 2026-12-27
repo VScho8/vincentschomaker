@@ -98,7 +98,8 @@ export function springLine(deg, free = 0, out = 0) {
 }
 
 // ---- The tooling, drawn around the open wrench: three printed fixtures and the standoff. Every
-// part here is a list of blocks { line, holes, z: [from, to] }, pins are { at, r, z }.
+// part here is a list of blocks { line, holes, z: [from, to] }, pins are { at, r, z }. Tracing the
+// blocks of a tool takes a while, so that is only done when they are asked for.
 export const CENTRE = [-2.75, -0.5]; // the middle of the open wrench; the flips turn about it
 const OUT = outerTurn(OPEN), IN = innerTurn(OPEN), onOuter = (x, y) => spin([x, y], OUT), onInner = (x, y) => spin([x, y], IN);
 const neck = NECK.map((p) => onInner(...p)), grip = GRIP.map((p) => onOuter(...p)), head = HEAD.map((p) => onOuter(...p)), jawPin = JAWS.map((a) => onOuter(...at(pinAt(OPEN), a)));
@@ -126,24 +127,24 @@ function fixture(k, side, f, rivets, extra) {
   const floor = FACE[k] + DEEP[k] - GROOVE, end = FACE[k] + DEEP[k], track = trackOf(rides[k], rivets.length - 1), z = (a, b) => (side > 0 ? [a, b] : [-b, -a]);
   return {
     side, end,
-    blocks: [...cut(f, z(FACE[k], floor), [...round(rivets, 0.19), ...(extra.holes ?? [])]), ...cut((x, y) => { const d = f(x, y); return d > 0.1 ? d : Math.max(d, -track(x, y)); }, z(floor, end)), ...(extra.pads ?? []).flatMap(([g, from, holes]) => cut(g, z(from, FACE[k]), holes))],
+    blocks: () => [...cut(f, z(FACE[k], floor), [...round(rivets, 0.19), ...(extra.holes ?? [])]), ...cut((x, y) => { const d = f(x, y); return d > 0.1 ? d : Math.max(d, -track(x, y)); }, z(floor, end)), ...(extra.pads ?? []).flatMap(([g, from, holes]) => cut(g, z(from, FACE[k]), holes)), ...(extra.posts ?? [])],
     dowels: rivets.map((p) => ({ at: p, r: 0.186, z: z(extra.dowel, floor + 0.004) })),
     pins: extra.pins.map(([p, r, to]) => ({ at: p, r, z: z(to, extra.deep ?? FACE[k] + 0.02) })),
   };
 }
 const bean = (f, [x0, y], x1, r) => ({ line: rounded([[x0 - r, y - r, r], [x1 + r, y - r, r], [x1 + r, y + r, r], [x0 - r, y + r, r]], 0, true, 8).map((p) => f(...p)), holes: [] });
+// The outer arm fixture also has long posts that hold the two handles from both sides.
+const posts = [[onOuter, [-5.9, 1.38], -4.8], [onOuter, [-5.5, 0.36], -4.3], [onInner, [-5.4, 2.1], -4.4], [onInner, [-5.6, 1.14], -4.4]].map(([f, p, x]) => ({ ...bean(f, p, x, 0.2), z: [-0.6, 0.12] }));
 export const TOOLS = [
   fixture(0, 1, innerArm, neck, { dowel: 0.147, pins: [[[0, 0], 0.47, -0.12], [onInner(-4.4, 2.16), 0.26, -0.12], [onInner(-4.4, 1.09), 0.26, -0.12]] }),
-  fixture(1, -1, wideBoth, [...head, ...grip], { dowel: 0.242, deep: 0.6, pads: [[innerGrip, 0.091, round(neck, 0.14)]], pins: [-75, -17, 40].map((a) => [at(1.33, a), 0.3, -0.12]) }),
+  fixture(1, -1, wideBoth, [...head, ...grip], { dowel: 0.242, deep: 0.6, pads: [[innerGrip, 0.091, round(neck, 0.14)]], pins: [-75, -17, 40].map((a) => [at(1.33, a), 0.3, -0.12]), posts }),
   fixture(2, 1, wideBoth, jawPin, { dowel: 0.2, holes: round([...head, ...grip], 0.13), pads: [[innerGrip, 0.091, round(neck, 0.14)]], pins: [[[0, 0], 0.42, -0.14], [onOuter(-4.1, 1.34), 0.16, -0.14], [onOuter(-4.7, 0.4), 0.16, -0.14], [onInner(-4.7, 2.07), 0.16, -0.14], [onInner(-4.4, 1.18), 0.16, -0.14]] }),
   {
     side: 1, end: 0.6, dowels: [],
-    blocks: [...cut((x, y) => both(x, y) + 0.06, [0.092, 0.6], [...round(neck, 0.14), ...round([...head, ...grip], 0.075), [CENTRE, 0.15]]), ...cut(outerGrip, [-0.094, 0.092], round(grip, 0.075))],
+    blocks: () => [...cut((x, y) => both(x, y) + 0.06, [0.092, 0.6], [...round(neck, 0.14), ...round([...head, ...grip], 0.075), [CENTRE, 0.15]]), ...cut(outerGrip, [-0.094, 0.092], round(grip, 0.075))],
     pins: [{ at: [0, 0], r: 0.38, z: [-0.14, 0.12] }, { at: onInner(-2.09, 0.99), r: 0.34, z: [-0.06, 0.12] }],
   },
 ];
-// The outer arm fixture also has long posts that hold the two handles from both sides.
-TOOLS[1].blocks.push(...[[onOuter, [-5.9, 1.38], -4.8], [onOuter, [-5.5, 0.36], -4.3], [onInner, [-5.4, 2.1], -4.4], [onInner, [-5.6, 1.14], -4.4]].map(([f, p, x]) => ({ ...bean(f, p, x, 0.2), z: [-0.6, 0.12] })));
 
 // ---- The timetable, in beats that follow one another. `gap` moves a beat against the one before.
 const beats = {}; let clock = 0;

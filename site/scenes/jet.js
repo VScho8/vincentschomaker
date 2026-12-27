@@ -16,7 +16,7 @@ const SAND = '#a3a8ab';
 
 // The title's four words, each stretched to the full width of the powder bed with the font's own
 // width axis. Returns the letters as solid shapes and as a picture of the binder on the powder.
-function title() {
+async function title() {
   const U = 260, w = Math.round(BED[0] * U), h = Math.round(BED[1] * U), edge = 0.17 * U, words = byId['cyclone-separator'].title.toUpperCase().split(' ');
   const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = w; c.height = h;
   const widths = ['ultra-condensed', 'extra-condensed', 'condensed', 'semi-condensed', 'normal', 'semi-expanded', 'expanded', 'extra-expanded', 'ultra-expanded'], line = (h - edge * 2) / words.length;
@@ -29,6 +29,7 @@ function title() {
   // Softened a little, so that the outlines run smoothly between the points of the grid.
   const soften = (src, step, across, n, m, r) => { const to = new Float32Array(src.length); for (let q = 0; q < m; q++) { let sum = 0; for (let i = -r; i < n; i++) { if (i + r < n) sum += src[q * across + (i + r) * step]; if (i - r - 1 >= 0) sum -= src[q * across + (i - r - 1) * step]; if (i >= 0 && i < n) to[q * across + i * step] = sum / (2 * r + 1); } } return to; };
   for (const r of [3, 3]) { ink = soften(ink, 1, w, w, h, r); ink = soften(ink, w, 1, h, w, r); }
+  await pause();
   const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : ink[y * w + x]);
   const field = (x, y) => { const u = (x + BED[0] / 2) * U - 0.5, v = (BED[1] / 2 - y) * U - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; return 0.5 - lerp(lerp(at(i, j), at(i + 1, j), a), lerp(at(i, j + 1), at(i + 1, j + 1), a), b); };
   const shapes = contour(field, [-BED[0] / 2, BED[0] / 2], [-BED[1] / 2, BED[1] / 2], 0.018).map(({ outer, holes }) => bar(outer, -DEEP + 0.03, 0, { holes, bevel: 0.012 }));
@@ -37,7 +38,8 @@ function title() {
 
 export default async function jet(ctx) {
   const { scene, camera, sun } = stage(ctx, { wall: '#1a1d20', glow: '#4d545a', mirror: '#8f989f', floor: FLOOR, lamp: [-4, 9, 5], reach: 4.6, shade: 0.5, power: 2.6, map: 1536 });
-  const rand = seeded(5), { letters, picture } = title(), rig = new THREE.Group(); scene.add(rig);
+  await pause();
+  const rand = seeded(5), { letters, picture } = await title(), rig = new THREE.Group(); scene.add(rig);
   const dark = paint('#2d3338', 0.42, 0.55), mid = paint('#59636a', 0.36, 0.7), steel = paint('#dfe4e7', 0.16, 1), orange = paint('#c23a00', 0.45, 0, { envMapIntensity: 0.5 });
 
   await pause();
@@ -88,7 +90,7 @@ export default async function jet(ctx) {
   const pour = dusty(spots(1300, () => { const q = rand() * TAU, r = lerp(0.35, 1.75, Math.sqrt(rand())); return [r * Math.sin(q), rand(), r * Math.cos(q)]; }), 'float l = fract(p.y + time * 0.9); a = k * (1.0 - l) * step(base, base + 3.0 * (1.0 - l * l) * p.y) * 0.9; p.y = base + 2.6 * fract(p.y * 7.31) * k * (1.0 - l * l);');
 
   await pause();
-  const part = cyclone(); scene.add(part.group);
+  const part = await cyclone(); scene.add(part.group);
   const path = track([
     [0, { at: [0, -0.1, 0.05], az: -13, el: 55, w: 5.7, h: 4.9 }],
     [0.08, { at: [0, -0.1, 0.05], az: -24, el: 42, w: 5.5, h: 4.4 }],

@@ -21,24 +21,37 @@ export function seeded(seed = 1) {
   };
 }
 
-// Lowers the drawing resolution when frames run long, and raises it again when there is room. A
-// resolution that was too much is not tried again for a while, so the picture does not pump. Calls
-// `fail` when the computer cannot keep up even at the lowest one.
+// Lowers the drawing resolution when the computer cannot keep up, and raises it again when there is
+// room. Few frames a second prove nothing: browsers also draw less often to save energy, or while
+// another window covers the page. So whenever there is something to decide, `ask` says for how many
+// frames the time it takes to draw them has to be measured and handed to `judge`. A resolution that
+// was too much is not tried again for a while, so the picture does not pump. Calls `fail` when the
+// computer cannot keep up even at the lowest one.
 export class Quality {
   constructor(apply, fail, { max = Math.min(devicePixelRatio, 1.75), min = 0.6 } = {}) {
-    Object.assign(this, { apply, fail, max, min, ratio: Math.min(max, 1.25), cap: max, rest: 0, frames: 0, time: 0, bad: 0 });
+    Object.assign(this, { apply, fail, max, min, ratio: Math.min(max, 1.25), cap: max, rest: 0, frames: 0, time: 0, slow: false, ask: 0, cost: 0, bad: 0 });
     apply(this.ratio);
   }
   tick(dt) {
-    this.time += dt; this.rest -= dt;
+    this.rest -= dt;
+    if (this.ask) return;
+    this.time += dt;
     if (++this.frames < 40 && this.time < 1.5) return;
-    const mean = this.time / this.frames;
+    this.slow = this.time / this.frames > 1 / 42;
+    if (this.slow || this.ratio < this.top - 0.02) { this.ask = 3; this.cost = 0; }
     this.frames = this.time = 0;
-    this.bad = mean > 1 / 10 && this.ratio <= this.min ? this.bad + 1 : 0;
-    if (this.bad > 3) return this.fail();
+  }
+  get top() { return this.rest > 0 ? this.cap : this.max; }
+  // `cost` is in seconds.
+  judge(cost) {
+    this.cost += cost / 3;
+    if (--this.ask) return;
+    const hopeless = this.slow && this.cost > 0.1;
+    this.bad = hopeless && this.ratio <= this.min ? this.bad + 1 : 0;
+    if (this.bad > 1) return this.fail();
     let next = this.ratio;
-    if (mean > 1 / 42) { this.cap = this.ratio * 0.9; this.rest = 20; next = Math.max(this.min, this.ratio * (mean > 1 / 20 ? 0.6 : 0.82)); }
-    else if (mean < 1 / 57) next = Math.max(this.ratio, Math.min(this.rest > 0 ? this.cap : this.max, this.ratio * 1.08));
+    if (this.slow && this.cost > 0.013) { this.cap = this.ratio * 0.9; this.rest = 20; next = hopeless ? this.min : Math.max(this.min, this.ratio * (this.cost > 0.04 ? 0.6 : 0.82)); }
+    else if (this.cost < 0.0105) next = Math.max(this.ratio, Math.min(this.top, this.ratio * 1.08));
     if (Math.abs(next - this.ratio) > 0.02) this.apply((this.ratio = next));
   }
 }

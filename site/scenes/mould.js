@@ -44,8 +44,9 @@ function plastic() {
 
 export default async function mould(ctx) {
   const { scene, camera, sun } = stage(ctx, { wall: '#eba924', glow: '#ffdf80', base: '#d98f16', mirror: '#ffeccb', floor: FLOOR, lamp: [-4, 9, 5], power: 2.5, reach: 5, shade: 0.24, map: 1536 });
+  await pause();
   const { m: skin, fill } = plastic(), body = moulded(); await pause();
-  const low = roofHalf(body); scene.add(low.group); await pause();
+  const low = await roofHalf(body); scene.add(low.group); await pause();
   const car = new THREE.Group(); car.rotation.order = 'YXZ'; scene.add(car);
   const shell = solid(body, skin, car), gate = solid(channels(), skin, car);
   const flat = (f, thick) => join(contour(f, [-2.1, 2.1], [-1.4, 1.4], 0.024).map(({ outer, holes }) => bar(outer, -thick, thick, { holes }))).rotateX(-Math.PI / 2);

@@ -91,17 +91,17 @@ function homePose(y) {
   if (!wide) p.sy = lerp(p.sy, at.sy + (at.over - y) / H, smooth(at.over - V * 0.85, at.over - V * 0.4, y) - smooth(at.over + V * 0.3, at.over + V * 0.75, y));
   return p;
 }
-// Close to one cylinder. Whoever comes in by a project's own link has its text there already, so
-// the flame burns beside it.
-const nearPose = (q, push = 0) => ({ x: q.c.side * lerp(1.5, 1.95, push), y: 0, z: q.c.z, az: 0, el: 80, frame: Math.max(2.1, ((wide ? 3.5 : 2.7) * H) / W) * lerp(1, 0.6, push), fov: 15, sx: trip.aside && split ? (room.x + room.w / 2) / W - 0.5 : 0, sy: 0, lift: 1, cut: 1 });
+// Close to one cylinder. Where the text of the project is there before its scene, the flame burns
+// beside it.
+const nearPose = (q, push = 0) => ({ x: q.c.side * lerp(1.5, 1.95, push), y: 0, z: q.c.z, az: 0, el: 80, frame: Math.max(2.1, ((wide ? 3.5 : 2.7) * H) / W) * lerp(1, 0.6, push), fov: 15, sx: trip.aside && split ? trip.aside * ((room.x + room.w / 2) / W - 0.5) : 0, sy: 0, lift: 1, cut: 1 });
 // Degrees of crank angle per second. Among the projects the engine runs in slow motion.
 const pace = (y) => between([[0, 560], [at.about, 420], [at.over, 120], [at.overEnd, 120], [at.contact, 560], [1e9, 560]], y, lerp);
 
 // ---- One frame
-let y = 0, crank = 0, rate = 120, last = 0, tick = 0, running = false, intro = 0, warm = -1, loose = 1, blind = 0, noted = '', cards = 0;
+let y = 0, crank = 0, rate = 120, last = 0, tick = 0, running = false, intro = 0, warm = -1, loose = 1, blind = 0, noted = '', cards = 0, still = 0, calm = 0;
 const cam = {}, mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 // Where the visitor is: 'home', on the way 'in' to project q, in it ('open'), or on the way 'out'.
-const trip = { phase: 'home', q: null, next: null, clock: 0, hole: 0, hurry: 1, from: null, aside: false };
+const trip = { phase: 'home', q: null, next: null, clock: 0, hole: 0, hurry: 1, from: null, aside: 0, late: 0 };
 
 function frame(now) {
   if (!running) return;
@@ -112,18 +112,28 @@ function frame(now) {
   if (!running) return;
   intro = Math.min(1, intro + dt / 1.9);
   mouse.x = damp(mouse.x, mouse.tx, 4, dt); mouse.y = damp(mouse.y, mouse.ty, 4, dt);
+  if (scrollY !== still) { still = scrollY; calm = now; }
+  ahead(now);
+  rehearse(now);
+  const measured = quality.ask > 0, from = measured && finished();
   y = damp(y, scrollY, 10, dt);
   travel(dt);
   turn(dt);
-  ahead(now);
   const { q, phase, hole } = trip, open = phase === 'open' && !!q.scene, t = inv(0, span, y);
   // How much of the show the engine has, for the throttle and the sound.
   const stage = phase === 'open' ? 0 : (1 - hole) * (phase === 'home' ? inv(120, 560, pace(y)) : 0);
+  // On the way in and out the engine is drawn over the scene, of which a picture is left for the flame.
+  const shown = hole > 0 && !!q.scene;
+  if (shown) drawScene(q, t, time, dt);
   if (!open) drawEngine(time, dt);
-  if (hole > 0 && q.scene) drawScene(q, t, time, dt);
+  if (shown && !open) drawFlame(q, time);
   extras.update(dt, open ? { made: q.scene, t } : null, stage, phase === 'open' ? 0 : 0.4 + 0.6 * stage);
   words(open, t);
+  if (measured) quality.judge((finished() - from) / 1000);
 }
+// Waits until the graphics card has drawn everything, and gives the time.
+const speck = new Uint8Array(4);
+function finished() { const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, speck); return performance.now(); }
 
 // Called when the address names another page.
 function go(id) {
@@ -131,10 +141,10 @@ function go(id) {
   if (trip.phase === 'home') enter(q); else { trip.next = q; if (trip.phase !== 'out') leave(); }
 }
 function enter(q, clock = 0) {
-  q.loading ??= prepare(q); trip.aside = clock > 0;
+  q.loading ??= prepare(q); trip.aside = clock ? 1 : 0;
   // The crank carries on and comes to the top of this cylinder's stroke when the plug has to fire.
   const start = clock ? q.c.at - 240 : crank, to = start + 180 + since(q.c.at - start - 180);
-  Object.assign(trip, { phase: 'in', q, next: null, clock, hole: 0, hurry: 1, from: clock ? nearPose(q) : { ...cam }, turn: [start, Math.min(rate, 700), to] });
+  Object.assign(trip, { phase: 'in', q, next: null, clock, hole: 0, hurry: 1, late: 0, from: clock ? nearPose(q) : { ...cam }, turn: [start, Math.min(rate, 700), to] });
 }
 function leave() { html.classList.remove('arrived'); Object.assign(trip, { phase: 'out', clock: SHUT * (1 - trip.hole ** (1 / 1.5)), hurry: 1, swapped: false, from: { ...cam } }); }
 function swap(id) { show(id); layout(); y = scrollY; }
@@ -144,9 +154,11 @@ function travel(dt) {
   if (phase === 'home' || phase === 'open') return;
   trip.clock += dt * trip.hurry;
   if (phase === 'in') {
-    if (!q.scene && !q.failed) trip.clock = Math.min(trip.clock, SPARK + 0.3); // it burns until the scene is there
+    // It burns until the scene is there. The text does not wait for that.
+    if (!q.scene && !q.failed && trip.clock > SPARK + 0.3) { trip.clock = SPARK + 0.3; trip.late += dt; }
     if (route.id !== q.id && trip.clock > 0.3) swap(q.id);
-    if (trip.clock > SPARK + 0.5) html.classList.add('arrived');
+    if (trip.clock > SPARK + 0.5 || trip.late > 0.2) html.classList.add('arrived');
+    if (trip.late > 0.2) trip.aside = damp(trip.aside, 1, 5, dt);
     trip.hole = q.failed ? 0 : inv(SPARK + 0.12, OPEN, trip.clock) ** 1.6;
     if (trip.clock >= OPEN) Object.assign(trip, { phase: 'open', hole: q.failed ? 0 : 1 });
   } else {
@@ -223,20 +235,21 @@ function drawEngine(time, dt) {
 }
 
 function drawScene(q, t, time, dt) {
-  const { hole, phase } = trip, full = phase === 'open', { scene, camera: eye, update } = q.scene, { shot, note = '' } = update({ t, time, dt, mouse, wide: split, open: hole, spin: extras.spin });
+  const { scene, camera: eye, update } = q.scene, full = trip.phase === 'open', { shot, note = '' } = update({ t, time, dt, mouse, wide: split, open: trip.hole, spin: extras.spin });
+  q.note = note;
   shoot(eye, W, H, room, shot);
   if (quality.ratio > 0.8 || tick % 2 === 0) renderer.shadowMap.needsUpdate = true;
-  // In narrow windows a blind goes up once the scene is open and shows the text below it.
   blind = split ? 0 : damp(blind, full ? 1 : 0, full ? 6 : 20, dt);
+  if (full) behindBlind(() => renderer.render(scene, eye)); else flame.take(renderer, scene, eye, W, H);
+}
+function drawFlame(q, time) {
+  const { hole, phase } = trip, [x, up] = onScreen(q.c.side * 2.15, 0, q.c.z), k = Math.min(1, hole * 1.25);
+  behindBlind(() => flame.draw(renderer, { x: lerp(x, W / 2, k), y: lerp(up, H / 2, k), r: hole * way, w: W, h: H, time, smoke: phase === 'out' }));
+}
+// In narrow windows a blind goes up once the scene is open and shows the text below it.
+function behindBlind(draw) {
   if (blind > 0.004) { const h = Math.round(lerp(H, room.cut, blind)); renderer.setScissor(0, H - h, W, h); renderer.setScissorTest(true); }
-  if (full) renderer.render(scene, eye);
-  else {
-    renderer.setRenderTarget(flame.target); renderer.render(scene, eye); renderer.setRenderTarget(null);
-    const [x, up] = onScreen(q.c.side * 2.15, 0, q.c.z), k = Math.min(1, hole * 1.25);
-    flame.draw(renderer, { x: lerp(x, W / 2, k), y: lerp(up, H / 2, k), r: hole * way, w: W, h: H, time, smoke: phase === 'out' });
-  }
-  renderer.setScissorTest(false);
-  q.note = note;
+  draw(); renderer.setScissorTest(false);
 }
 
 // ---- Everything on the page that follows the engine
@@ -277,10 +290,9 @@ function words(open, t) {
 
 // ---- Loading. A scene is built when its project is picked or pointed at, and on computers also
 // while the page stands still, one after the other.
-let still = 0, calm = 0, fetched = false;
+let fetched = false;
 function ahead(now) {
   if (trip.phase !== 'home' || intro < 1) return;
-  if (scrollY !== still) { still = scrollY; calm = now; }
   if (!fetched && y > at.over - V * 1.5) { fetched = true; for (const s of stops) SCENES[s.id]().catch(() => {}); }
   if (coarse.matches || y < V * 0.5 || now - calm < 700 || stops.some((s) => s.loading && !s.scene && !s.failed)) return;
   const s = stops.find((s) => !s.loading);
@@ -290,13 +302,44 @@ async function prepare(q) {
   try {
     const made = await (await SCENES[q.id]()).default({ renderer, env: home.environment }), { scene, camera: eye } = made;
     shoot(eye, W, H, { x: 0, y: 0, w: W, h: H }, made.update({ t: 0, time: 0, dt: 0.016, mouse, wide: split, open: 0, spin: 0 }).shot);
-    // Shaders differ between the off-screen picture and the window, so both are compiled now.
-    renderer.setRenderTarget(flame.target); const off = renderer.compileAsync(scene, eye);
-    renderer.setRenderTarget(null); await Promise.all([off, renderer.compileAsync(scene, eye)]);
-    renderer.shadowMap.needsUpdate = true;
-    renderer.setRenderTarget(flame.target); renderer.render(scene, eye); renderer.setRenderTarget(null);
+    await compiled(scene, eye);
+    await new Promise((done) => rehearsals.push({ q, parts: kinds(scene, eye), done }));
     q.scene = made;
   } catch (e) { q.failed = true; console.error(q.id, e); }
+}
+// Lets the graphics card prepare the materials of a scene in the background.
+const compiled = (scene, eye) => Promise.race([renderer.compileAsync(scene, eye), new Promise((go) => setTimeout(go, 8000))]);
+
+// Drawing a kind of part for the first time still takes the graphics card up to a tenth of a second.
+// So a scene is rehearsed before it is shown: one kind per frame, as a speck that the engine covers.
+// This returns a function for each kind.
+function kinds(scene, eye) {
+  const list = new Map(), hidden = [];
+  scene.traverse((o) => {
+    if (o.isLight) return o.layers.enable(1);
+    if (!o.visible) hidden.push(o);
+    if (!o.material) return;
+    const m = o.material, kind = [renderer.properties.get(m).currentProgram?.id, m.transparent, m.blending, o.type, !!o.isInstancedMesh, o.castShadow, ...Object.keys(o.geometry.attributes)].join();
+    if (list.has(kind)) list.get(kind).push(o); else list.set(kind, [o]);
+  });
+  return [...list.values()].map((parts) => () => {
+    const culled = parts.filter((o) => o.frustumCulled);
+    for (const o of hidden) o.visible = true;
+    for (const o of parts) { o.layers.enable(1); o.frustumCulled = false; }
+    eye.layers.set(1); renderer.setViewport(0, 0, 8, 8); renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, eye);
+    eye.layers.set(0); renderer.setViewport(0, 0, W, H);
+    for (const o of parts) o.layers.disable(1);
+    for (const o of culled) o.frustumCulled = true;
+    for (const o of hidden) o.visible = false;
+  });
+}
+const rehearsals = [];
+function rehearse(now) {
+  const { phase, q } = trip, job = phase === 'in' ? rehearsals.find((r) => !r.q || r.q === q) : phase === 'home' && intro === 1 && now - calm > 250 && rehearsals[0];
+  if (!job) return;
+  job.parts.shift()?.();
+  if (!job.parts.length) { rehearsals.splice(rehearsals.indexOf(job), 1); job.done?.(); }
 }
 
 // ---- Start. `fail` is called if the 3D has to be given up later on.
@@ -313,6 +356,8 @@ export async function start(fail) {
   await Promise.race([document.fonts.load('800 100px Anybody', 'VINCENT').catch(() => {}), new Promise((go) => setTimeout(go, 3000))]);
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.localClippingEnabled = true;
+  renderer.debug.checkShaderErrors = false; // asking for errors would make the page wait for every material
+  canvas.addEventListener('webglcontextlost', stop);
   home = new THREE.Scene(); camera = new THREE.PerspectiveCamera(26, 1, 1, 120);
   engine = buildEngine(); slice = new THREE.Plane(new THREE.Vector3(0, -1, 0), 4.6);
   for (const m of Object.values(engine.materials)) m.clippingPlanes = [slice];
@@ -322,13 +367,19 @@ export async function start(fail) {
   home.add(engine.root, section.root, lamp);
   measure(stops.flatMap((s) => s.charge.words.map((w) => w.text)));
   layout();
-  const size = () => { renderer.setSize(W, H, false); const p = renderer.getPixelRatio(); flame.resize(Math.round(W * p * 0.8), Math.round(H * p * 0.8)); };
+  const size = () => { renderer.setSize(W, H, false); flame.resize(W, H, renderer.getPixelRatio()); };
   quality = new Quality((ratio) => { renderer.setPixelRatio(ratio); size(); }, stop);
   let seen = `${W}x${H}`;
   const again = () => { layout(); if (seen !== `${W}x${H}`) { seen = `${W}x${H}`; size(); } };
   addEventListener('resize', again);
   new ResizeObserver(again).observe(document.body);
+  // The page stays as it is until the engine can run without a hitch.
+  look(camera, W, H, { x: 0, y: 0, z: 0, az: 24, el: 24, frame: 8, fov: 24 });
+  await compiled(home, camera);
+  for (const show of kinds(home, camera)) { if (over) break; show(); renderer.clear(); await new Promise((go) => setTimeout(go)); }
+  if (over) return { go };
   html.classList.add('alive');
+  compiled(flame.scene, flame.camera).then(() => rehearsals.push({ parts: kinds(flame.scene, flame.camera) }));
 
   y = scrollY;
   if (route.id) { intro = 1; enter(stops.find((s) => s.id === route.id), 0.8); } else if (y > V) intro = 1;
@@ -343,7 +394,6 @@ export async function start(fail) {
   // Whoever is in a hurry gets there faster.
   for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(type, () => { if (trip.phase !== 'home' && trip.clock > 0.25) trip.hurry = 2.4; }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) running = false; else play(); });
-  canvas.addEventListener('webglcontextlost', stop);
   play();
   return { go };
 }

@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { revolve, rounded, face, bar, arc, RAD, TAU } from '../geometry.js';
 import { lathe, cyl } from '../toy.js';
 import { lerp, inv, clamp, smooth, seeded } from '../kit.js';
-import { paint, solid, join, lined } from './stage.js';
+import { paint, solid, join, lined, pause } from './stage.js';
 
 export const WIDE = 70 * RAD;                            // the slice taken out is twice this
 const WALL = 0.84, RIM = 2.376, SKIRT = 2.147, PLATE = 0.17;
@@ -136,17 +136,19 @@ function whereabouts(d, age, o) {
   return o;
 }
 
-export function cyclone() {
+export async function cyclone() {
   const rand = seeded(11), part = new THREE.Group(), steel = () => lined(paint('#b3babf', 0.42, 0.82, { side: THREE.DoubleSide }), { axis: 'y', pitch: 0.024, strength: 0.075 });
   const shell = sliced(steel()), whole = steel(), shade = sliced(new THREE.MeshDepthMaterial({ side: THREE.DoubleSide })), section = paint('#ff7a26', 0.62, 0, { side: THREE.DoubleSide });
   const struts = [45, 135, 225, 315].flatMap((d) => { const from = (d - 25 + 90) * RAD, ends = [0, 50].map((e) => face(STRUT.map(([h, r]) => [h, r]), 0).rotateX(from + e * RAD).rotateZ(Math.PI / 2)); return [turn(STRUT, { from, sweep: 50 * RAD, seg: 14, smooth: false }), ...ends]; });
   const rib = [0, 1, 2, 3].map((q) => bar(rounded([[0.97, 0.1, 0], [1.6, 0.1, 0], [1.6, 0.2, 0.02], [1.06, 1.06, 0.05], [0.97, 1.08, 0]], 0), -0.05, 0.05, { bevel: 0.014 }).rotateY(q * Math.PI / 2));
+  await pause();
   const outer = solid(join([turn(BODY), turn(RING), ...struts, ...rib]), shell, part); outer.customDepthMaterial = shade;
   const hole = arc(0, 0, WALL, 0, TAU, 72).slice(0, -1).reverse();
   solid(bar(rounded([[-1.286, -1.286, 0.18], [1.286, -1.286, 0.18], [1.286, 1.286, 0.18], [-1.286, 1.286, 0.18]], 0, true, 6), 0, PLATE, { bevel: 0.018, holes: [hole] }).rotateX(-Math.PI / 2).rotateY(Math.PI / 4), whole, part);
   solid(join([lathe([[0.001, 0.2], [0.1, 0.22], [0.19, 0.3], [0.25, 0.44], [0.26, 0.6], [0.25, 0.92], [0.2, 0.97], [0.001, 0.97]], 40), cyl(0.2, 0.16, { seg: 6, b: 0.015 }).translate(0, 1.03, 0), ...Array.from({ length: 6 }, (_, i) => vane((i / 6) * TAU))]), whole, part);
   const caps = [1, -1].map((s) => { const g = new THREE.Group(); g.userData.s = s; const all = solid(flat([BODY, RING, STRUT]), section, g), open = solid(flat([BODY, RING]), section, g); all.castShadow = open.castShadow = false; Object.assign(g.userData, { all, open }); part.add(g); return g; });
 
+  await pause();
   const film = wetness(), wet = new THREE.Mesh(skin(), film.m); wet.renderOrder = 2; part.add(wet);
   const gas = lines(rand); part.add(gas.mesh);
   const list = droplets(rand), drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.029, 1), paint('#46b4f5', 0.05, 0, { emissive: '#0d5f9c', emissiveIntensity: 0.35, envMapIntensity: 1.6 }), DROPS);

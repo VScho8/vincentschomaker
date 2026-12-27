@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { bar, rounded } from '../geometry.js';
 import { box, cyl, ball, lathe, hose } from '../toy.js';
 import { lerp, inv, clamp, smooth, damp, seeded } from '../kit.js';
-import { stage, paint, solid, join, drawn, track } from './stage.js';
+import { stage, paint, solid, join, drawn, track, pause } from './stage.js';
 
 const W = 12, D = 7.8, METRES = 3, NEW = 4;              // size of the hall; one unit is three metres
 // Where each machine stands, [x, z, quarter turns]: in the tangle, in the U, and with the new one in it.
@@ -66,8 +66,9 @@ const MACHINES = [
   { white: [B(1.3, 0.24, 1, 0, 0.16, 0, 0.04), B(0.12, 0.95, 0.12, 0, 0.7, 0.42, 0.03), B(0.12, 0.95, 0.12, 0, 0.7, -0.42, 0.03), B(0.2, 0.14, 1.02, 0, 1.2, 0, 0.04)], dark: [...feet()], moves: [[{ dark: [B(0.2, 0.26, 0.2, 0, 0, 0, 0.03)], glow: [B(0.05, 0.015, 0.05, 0, -0.135, 0, 0.005)] }, (g, s) => g.position.set(0, 1.0, 0.26 * Math.sin(s * 1.9))]] }, // inspection
 ];
 
-export default function floor(ctx) {
+export default async function floor(ctx) {
   const { scene, camera, sun } = stage(ctx, { wall: '#1d3f97', glow: '#5f86e6', base: '#16307a', mirror: '#b9cdf5', floor: -0.24, lamp: [-6, 11, 5], reach: 7.6, shade: 0.34, power: 2.5, share: 0.7, map: 1536 });
+  await pause();
   sun.shadow.radius = 4;
   const tone = { white: paint('#c4cde0', 0.4), dark: paint('#17254d', 0.35, 0.3), steel: paint('#c3ccd8', 0.25, 0.9), accent: paint('#d98400', 0.42, 0, { envMapIntensity: 0.5 }), glow: new THREE.MeshBasicMaterial({ color: '#ffb347' }), glass: paint('#a8c4ff', 0.05, 0, { transparent: true, opacity: 0.28 }) };
 
@@ -88,6 +89,7 @@ export default function floor(ctx) {
     solid(join([-7.6, -8.1, -9.9].flatMap((x) => [-0.45, 0.45].map((s) => C(0.19, 0.14, x, -0.05, z + s, 'z')))), tone.dark, scene); solid(B(0.1, 0.34, 0.86, -10.43, 0.72, z, 0.03), tone.dark, scene);
   }
 
+  await pause();
   // ---- Machines, numbered in the order the part visits them, each with a signal light on top.
   const stand = (shapes, parent) => { for (const [k, list] of Object.entries(shapes)) if (tone[k] && list.length) { const m = solid(join(list), tone[k], parent); if (k === 'glow' || k === 'glass') m.castShadow = false; } };
   const machines = MACHINES.map((m, i) => {

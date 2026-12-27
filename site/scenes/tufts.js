@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { bar, rounded } from '../geometry.js';
 import { box, cyl } from '../toy.js';
 import { lerp, inv, smooth, damp, seeded, clamp } from '../kit.js';
-import { stage, paint, solid, drawn, track, contact } from './stage.js';
+import { stage, paint, solid, drawn, track, contact, pause } from './stage.js';
 
 const NEAR = 1.75, FAR = -1.95, WALL = -2.35;            // the wing reaches from FAR to NEAR, the wall is behind it
 // Main plane and two flaps: chord, camber, thickness, angle, leading edge. The wing turns about 0, 0.
@@ -54,8 +54,9 @@ const WOOL = /* glsl */`varying float s, side, speed; uniform float dark;
     #include <colorspace_fragment>
   }`;
 
-export default function tufts(ctx) {
+export default async function tufts(ctx) {
   const { scene, camera, sun, ground } = stage(ctx, { wall: '#cfd8dd', glow: '#f4f8f9', base: '#bccad1', mirror: '#e8eef1', floor: -3.2, lamp: [-3.5, 6.5, 8], reach: 5, shade: 0.16, power: 2.7 });
+  await pause();
   ground.visible = false;
   const wing = new THREE.Group(), rand = seeded(11); scene.add(wing);
   const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.ShadowMaterial({ opacity: 0.2 })); back.position.z = WALL; back.receiveShadow = true; scene.add(back);
@@ -86,6 +87,7 @@ export default function tufts(ctx) {
   dial((g) => { g.beginPath(); g.arc(0, 0, 432, 0, 7); g.stroke(); for (let d = -30; d <= 30; d += 2) { const a = (d * Math.PI) / 180, l = d % 10 ? 18 : 40; for (const w of [0, Math.PI]) { g.save(); g.rotate(w - a); g.fillRect(436, -1.5, l, 3); g.restore(); } } });
   const needle = dial((g) => { g.beginPath(); g.arc(0, 0, 422, 0, 7); g.stroke(); g.fillStyle = '#d8255c'; for (const w of [0, Math.PI]) { g.save(); g.rotate(w); g.beginPath(); g.moveTo(420, 0); g.lineTo(384, -14); g.lineTo(384, 14); g.fill(); g.restore(); } });
 
+  await pause();
   // ---- Yarn
   const swirl = Array.from({ length: COUNT }, () => new THREE.Vector3()), flow = solveFlow();
   const u = { time: { value: 0 }, air: { value: 0 }, loose: { value: 0 }, turn: { value: 0 }, swirl: { value: swirl }, eye: { value: new THREE.Vector3() }, ray: { value: new THREE.Vector3(0, 0, -1) }, push: { value: new THREE.Vector2() }, gust: { value: 0 }, dark: { value: 0 } };

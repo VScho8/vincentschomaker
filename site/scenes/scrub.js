@@ -7,7 +7,7 @@ import * as E from '../engine.js';
 import { Bin, revolve, face } from '../geometry.js';
 import { cyl, box, lathe, pipe, slab, hose, ball } from '../toy.js';
 import { lerp, inv, clamp, smooth, seeded } from '../kit.js';
-import { stage, paint, solid, drawn, lined, join, contact, track } from './stage.js';
+import { stage, paint, solid, drawn, lined, join, contact, track, pause } from './stage.js';
 
 const { BORE, DECK } = E, K = 2.4, LOW = 0.62, R = BORE * K, H = (DECK - LOW) * K, FLOOR = -1.5, TRAY = FLOOR + 0.12;
 const TALL = 1.95, FELT = 0.075, CLOSED = 0.09; // the mandrel, its Scotch-Brite, and how far it closes to get in
@@ -77,10 +77,12 @@ function drill(tool, y) {
   solid(box(0.62, 1.2, 0.86, 0.1), body, at, [2.42, 1.66, 0]); solid(box(0.1, 0.9, 0.7, 0.03), trim, at, [2.75, 1.66, 0]);
 }
 
-export default function scrub(ctx) {
+export default async function scrub(ctx) {
   const { scene, camera } = stage(ctx, { wall: '#8f9ba2', glow: '#eef1f2', base: '#b4bdc2', floor: FLOOR, lamp: [3.6, 8, 6], at: [0, 1.4, 0], reach: 5.6, shade: 0.34 });
+  await pause();
   const below = bore(scene);
 
+  await pause();
   const tool = new THREE.Group(), turning = new THREE.Group(); scene.add(tool); tool.add(turning);
   const steel = lined(paint('#d9dee1', 0.24, 1), { pitch: 0.012, strength: 0.12, turned: true }), bright = paint('#e9edef', 0.16, 1), black = paint('#101214', 0.38, 0.35), rubber = paint('#0c0d0e', 0.75), brass = paint('#d2a03c', 0.24, 1);
   const print = lined(paint('#191b1e', 0.46, 0.0), { pitch: 0.0145, strength: 0.26 });
@@ -99,6 +101,7 @@ export default function scrub(ctx) {
     solid(cyl(0.032, 0.24, { seg: 12 }).rotateZ(Math.PI / 2), bright, arm); solid(cyl(0.036, 0.3, { seg: 12 }).rotateZ(Math.PI / 2), bright, arm, [0, -reach, 0]);
     arms.push({ shoe, arm, reach });
   }
+  await pause();
   // Castellated hub: slots for the arms, brass in between.
   solid(join([cyl(0.13, 0.42, { seg: 24 }).translate(0, HUB, 0), ...Array.from({ length: 6 }, (_, i) => { const s = new THREE.Shape(), a = ((i % 2 ? 0.52 : 0.52) * Math.PI) / 3; s.absarc(0, 0, 0.29, -a / 1.35, a / 1.35, false); s.absarc(0, 0, 0.1, a / 1.6, -a / 1.6, true); return new THREE.ExtrudeGeometry(s, { depth: 0.34, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1, curveSegments: 6 }).rotateX(-Math.PI / 2).rotateY(Math.PI / 2 + 0.35 + Math.PI / 6 + (i * Math.PI) / 3).translate(0, HUB - 0.16, 0); })]), brass, turning);
   const bell = solid(lathe([[0.32, 0], [0.4, 0.0], [0.41, 0.04], [0.4, 0.12], [0.3, 0.3], [0.24, 0.4], [0.2, 0.44], [0.12, 0.45], [0.09, 0.45]], 40), black, turning);
@@ -111,11 +114,13 @@ export default function scrub(ctx) {
   const FLEX = NUT + 1.2; // the flexible middle: a ribbed black sleeve
   solid(lathe(Array.from({ length: 45 }, (_, i) => [0.085 + 0.012 * Math.sin((i / 44) * Math.PI * 22), i * 0.0125 - 0.27]), 20), rubber, turning, [0, FLEX, 0]);
   solid(join([cyl(0.12, 0.09, { seg: 24 }).translate(0, FLEX + 0.3, 0), cyl(0.1, 0.62, { seg: 24 }).translate(0, FLEX + 0.62, 0), cyl(0.062, 0.6, { seg: 6 }).translate(0, FLEX + 1.1, 0)]), steel, turning);
+  await pause();
   const CHUCK = FLEX + 1.0;
   solid(lathe([[0.1, 0], [0.17, 0.0], [0.3, 0.24], [0.34, 0.32], [0.35, 0.72], [0.32, 0.8], [0, 0.82]], 40), black, turning, [0, CHUCK, 0]);
   solid(join(Array.from({ length: 16 }, (_, i) => box(0.02, 0.34, 0.035, 0.006).translate(0.35, CHUCK + 0.52, 0).rotateY((i * Math.PI) / 8))), rubber, turning);
   drill(tool, CHUCK - 0.02);
 
+  await pause();
   // Red Scotch-Brite: a cylinder with a seam, and thin shells of fibre on it.
   const fluff = drawn(512, 512, (g) => {
     const rand = seeded(3); g.clearRect(0, 0, 512, 512); g.fillStyle = 'rgba(92,16,28,0.12)'; g.fillRect(0, 0, 512, 512);

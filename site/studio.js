@@ -4,6 +4,10 @@ import * as THREE from 'three';
 
 const FLOOR = -1.95;
 
+// Turns a room into what metal of any roughness reflects. The tool for it is kept for the next room.
+let pmrem;
+const bake = (renderer, scene, soft) => (pmrem ??= new THREE.PMREMGenerator(renderer)).fromScene(scene, soft, 0.1, 100).texture;
+
 // `tint` is the colour of the walls, `dim` the strength of the lamps.
 function room(tint = [0.52, 0.76, 0.9], dim = 1) {
   const scene = new THREE.Scene();
@@ -40,10 +44,8 @@ function room(tint = [0.52, 0.76, 0.9], dim = 1) {
 
 // What the metal in a project scene reflects: the same softboxes in a room of that scene's colour.
 export function reflections(renderer, color, dim = 1) {
-  const pmrem = new THREE.PMREMGenerator(renderer), { r, g, b } = new THREE.Color(color), top = Math.max(r, g, b, 0.25);
-  const map = pmrem.fromScene(room([(0.9 * r) / top, (0.9 * g) / top, (0.9 * b) / top].map((v) => v * Math.min(1, top + 0.15)), dim), 0.015, 0.1, 100).texture;
-  pmrem.dispose();
-  return map;
+  const { r, g, b } = new THREE.Color(color), top = Math.max(r, g, b, 0.25);
+  return bake(renderer, room([(0.9 * r) / top, (0.9 * g) / top, (0.9 * b) / top].map((v) => v * Math.min(1, top + 0.15)), dim), 0.015);
 }
 
 export function light(renderer, scene) {
@@ -53,10 +55,8 @@ export function light(renderer, scene) {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
 
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(room(), 0.012, 0.1, 100).texture;
+  scene.environment = bake(renderer, room(), 0.012);
   scene.environmentIntensity = 1;
-  pmrem.dispose();
 
   const key = new THREE.DirectionalLight('#fff4ea', 2.6);
   key.position.set(5.5, 9.5, 7);

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { bar, rounded } from '../geometry.js';
 import { lathe } from '../toy.js';
 import { lerp, clamp } from '../kit.js';
-import { paint, solid, join } from './stage.js';
+import { paint, solid, join, pause } from './stage.js';
 
 export const SIDE = 4.3, PART = 0.25;                    // side of the block; height of the parting line on the car
 export const SPRUE = [0.02, -1.26], RUNNER = 0.075;      // where the plastic comes in, and the channel's radius
@@ -100,8 +100,11 @@ function sheet(half) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pos.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(w * zs.length * 2), 2)); g.setIndex(idx); return g;
 }
 
-export function roofHalf(car) {
-  const { d, stage, mask } = depths(car), rough = reachable(d, ROUGH), fine = reachable(d, FINE), data = new Uint16Array(N * N * 4), half = THREE.DataUtils.toHalfFloat, M = N / 2;
+export async function roofHalf(car) {
+  const { d, stage, mask } = depths(car); await pause();
+  const rough = reachable(d, ROUGH); await pause();
+  const fine = reachable(d, FINE); await pause();
+  const data = new Uint16Array(N * N * 4), half = THREE.DataUtils.toHalfFloat, M = N / 2;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; data[k * 4] = half(d[k]); data[k * 4 + 1] = half(Math.min(d[k] || 9, rough.left[(j >> 1) * M + (i >> 1)])); data[k * 4 + 2] = half(stage[k]); }
   const cuts = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.HalfFloatType);
   cuts.magFilter = cuts.minFilter = THREE.LinearFilter; cuts.needsUpdate = true;

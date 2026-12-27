@@ -61,6 +61,7 @@ const STATIONS = [['inner', 'off1', 35, 'Inner arms'], ['stand', 'off2', 119, 'O
 
 export default async function wrench(ctx) {
   const { scene, camera } = stage(ctx, { wall: '#6d9482', glow: '#dfece5', base: '#567a69', lamp: [-5, 11, 5], power: 2.7, reach: 8.6, shade: 0.24, map: 2048 });
+  await pause();
   const mat = drawn(2048, 2048, (g, w) => {
     g.fillStyle = '#1f4d3d'; g.fillRect(0, 0, w, w);
     for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${i % 2 ? '255,255,255' : '0,0,0'},0.03)`; g.fillRect((i * 733.7) % w, (i * 1291.3) % w, 2 + (i % 5), 1.5); }
@@ -72,6 +73,7 @@ export default async function wrench(ctx) {
   solid(new THREE.PlaneGeometry(14.6, 14.6).rotateX(-UP), paint('#ffffff', 0.9, 0, { map: mat, envMapIntensity: 0.7 }), scene, [0, 0, 0]).castShadow = false;
   scene.children.find((o) => o.material?.isShadowMaterial).position.y = -0.1;
 
+  await pause();
   // Everything below is drawn flat and laid on the bench: x to the right, y away, z up.
   const bench = new THREE.Group(); bench.rotation.x = -UP; scene.add(bench);
   const outerSteel = paint('#272d32', 0.36, 0.82), innerSteel = paint('#4b565e', 0.34, 0.85), glass = paint('#272d32', 0.36, 0.82), bright = paint('#e4e8ea', 0.24, 1), dark = paint('#3a4147', 0.35, 0.9), black = paint('#15191c', 0.5, 0.6), blade = paint('#f2f6f8', 0.34, 0.45);
@@ -89,13 +91,13 @@ export default async function wrench(ctx) {
   const spacers = many(tube(0.1, 0.052, 0.192).rotateX(UP), black, 2);
   const spring = strip(62), leaf = single(spring.g, blade); leaf.frustumCulled = false;
 
-  await pause();
-  const tools = TOOLS.map((T) => {
-    const g = new THREE.Group(); g.matrixAutoUpdate = false; bench.add(g);
-    solid(join([...T.blocks.map(({ line, holes, z }) => bar(line, ...z, { holes, bevel: 0.014 })), ...T.pins.map((p) => rod(p.r, p.z, ...p.at, 0.03))]), pla, g);
+  const tools = [];
+  for (const T of TOOLS) {
+    await pause();
+    const g = new THREE.Group(); g.matrixAutoUpdate = false; bench.add(g); tools.push(g);
+    solid(join([...T.blocks().map(({ line, holes, z }) => bar(line, ...z, { holes, bevel: 0.014 })), ...T.pins.map((p) => rod(p.r, p.z, ...p.at, 0.03))]), pla, g);
     if (T.dowels.length) solid(join(T.dowels.map((p) => rod(p.r, p.z, ...p.at, 0.02))), bright, g);
-    return g;
-  });
+  }
 
   await pause();
   // The riveter: a steel table with a pin that the fixtures run on, and the tool above it.
