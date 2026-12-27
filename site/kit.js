@@ -22,19 +22,22 @@ export function seeded(seed = 1) {
 }
 
 // Lowers the drawing resolution when frames run long, and raises it again when there is room. A
-// resolution that was too much is not tried again for a while, so the picture does not pump.
+// resolution that was too much is not tried again for a while, so the picture does not pump. Calls
+// `fail` when the computer cannot keep up even at the lowest one.
 export class Quality {
-  constructor(apply, { max = Math.min(devicePixelRatio, 1.75), min = 0.6 } = {}) {
-    Object.assign(this, { apply, max, min, ratio: Math.min(max, 1.25), cap: max, rest: 0, frames: 0, time: 0 });
+  constructor(apply, fail, { max = Math.min(devicePixelRatio, 1.75), min = 0.6 } = {}) {
+    Object.assign(this, { apply, fail, max, min, ratio: Math.min(max, 1.25), cap: max, rest: 0, frames: 0, time: 0, bad: 0 });
     apply(this.ratio);
   }
   tick(dt) {
     this.time += dt; this.rest -= dt;
-    if (++this.frames < 40) return;
+    if (++this.frames < 40 && this.time < 1.5) return;
     const mean = this.time / this.frames;
     this.frames = this.time = 0;
+    this.bad = mean > 1 / 10 && this.ratio <= this.min ? this.bad + 1 : 0;
+    if (this.bad > 3) return this.fail();
     let next = this.ratio;
-    if (mean > 1 / 42) { this.cap = this.ratio * 0.9; this.rest = 20; next = Math.max(this.min, this.ratio * 0.82); }
+    if (mean > 1 / 42) { this.cap = this.ratio * 0.9; this.rest = 20; next = Math.max(this.min, this.ratio * (mean > 1 / 20 ? 0.6 : 0.82)); }
     else if (mean < 1 / 57) next = Math.max(this.ratio, Math.min(this.rest > 0 ? this.cap : this.max, this.ratio * 1.08));
     if (Math.abs(next - this.ratio) > 0.02) this.apply((this.ratio = next));
   }

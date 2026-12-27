@@ -104,9 +104,10 @@ const trip = { phase: 'home', q: null, next: null, clock: 0, hole: 0, hurry: 1, 
 function frame(now) {
   if (!running) return;
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016), time = now / 1000;
+  const took = last ? (now - last) / 1000 : 0.016, dt = Math.min(0.05, took), time = now / 1000;
   last = now; tick++;
-  quality.tick(dt);
+  quality.tick(Math.min(took, 0.25));
+  if (!running) return;
   intro = Math.min(1, intro + dt / 1.9);
   mouse.x = damp(mouse.x, mouse.tx, 4, dt); mouse.y = damp(mouse.y, mouse.ty, 4, dt);
   y = damp(y, scrollY, 10, dt);
@@ -296,10 +297,17 @@ async function prepare(q) {
   } catch (e) { q.failed = true; console.error(q.id, e); }
 }
 
-// ---- Start
-function play() { if (running || html.classList.contains('flat')) return; running = true; last = 0; requestAnimationFrame(frame); }
+// ---- Start. `fail` is called if the 3D has to be given up later on.
+let over = false;
+function play() { if (running || over) return; running = true; last = 0; requestAnimationFrame(frame); }
 
-export async function start() {
+export async function start(fail) {
+  const stop = () => {
+    if (over) return;
+    over = true; running = false; html.classList.remove('alive', 'grabbable', 'holding');
+    for (const s of stops) { s.bore.removeAttribute('style'); s.card.classList.remove('firing', 'aimed'); s.sign.classList.remove('on'); }
+    fail();
+  };
   await Promise.race([document.fonts.load('800 100px Anybody', 'VINCENT').catch(() => {}), new Promise((go) => setTimeout(go, 3000))]);
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.localClippingEnabled = true;
@@ -313,7 +321,7 @@ export async function start() {
   measure(stops.flatMap((s) => s.charge.words.map((w) => w.text)));
   layout();
   const size = () => { renderer.setSize(W, H, false); const p = renderer.getPixelRatio(); flame.resize(Math.round(W * p * 0.8), Math.round(H * p * 0.8)); };
-  quality = new Quality((ratio) => { renderer.setPixelRatio(ratio); size(); });
+  quality = new Quality((ratio) => { renderer.setPixelRatio(ratio); size(); }, stop);
   let seen = `${W}x${H}`;
   const again = () => { layout(); if (seen !== `${W}x${H}`) { seen = `${W}x${H}`; size(); } };
   addEventListener('resize', again);
@@ -333,7 +341,7 @@ export async function start() {
   // Whoever is in a hurry gets there faster.
   for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(type, () => { if (trip.phase !== 'home' && trip.clock > 0.25) trip.hurry = 2.4; }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) running = false; else play(); });
-  canvas.addEventListener('webglcontextlost', () => { running = false; html.classList.add('flat', 'arrived'); });
+  canvas.addEventListener('webglcontextlost', stop);
   play();
   return { go };
 }

@@ -245,7 +245,7 @@ footer { font-size: 15px; color: var(--grey); }
 /* No 3D, or no motion wanted: the same pages with still pictures of the engine and of every scene. */
 .still { display: none; } .project > .still + * { margin-top: 0; }
 .flat { scroll-behavior: auto; }
-.flat #view, .flat .below, .flat .pedal, .flat .rev, .flat .sound, .flat .leads { display: none; }
+.flat #view, .flat .charges, .flat .below, .flat .pedal, .flat .rev, .flat .sound, .flat .leads { display: none; }
 .flat .mark rect[data-n="4"] { fill: var(--spark); }
 .flat .name::before { content: ""; position: absolute; z-index: 1; left: 50%; top: 54%; width: min(104vw, 78svh); height: 74%; transform: translate(-50%, -50%); background: url(media/engine.webp) center / contain no-repeat; }
 .flat .about { background: url(media/engine.webp) center 5svh / auto 38svh no-repeat; }

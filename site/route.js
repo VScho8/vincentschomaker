@@ -3,7 +3,7 @@
 import { site, byId } from './content.js';
 
 const html = document.documentElement, home = document.querySelector('.home');
-const named = () => { const id = decodeURIComponent(location.hash.slice(1)); return Object.hasOwn(byId, id) ? id : null; };
+export const named = () => { const id = decodeURIComponent(location.hash.slice(1)); return Object.hasOwn(byId, id) ? id : null; };
 export const route = { id: null, y: 0 };
 
 // Swaps the text on the page. Coming home, it goes to the place the address names, or back to

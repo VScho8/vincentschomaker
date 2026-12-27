@@ -1,7 +1,7 @@
 // Puts the page together. All text and links work on their own; the engine joins in once it has
 // loaded, and stays away where motion is not wanted or 3D is not available.
 import { buildPage } from './page.js';
-import { follow, route, show } from './route.js';
+import { follow, named, route, show } from './route.js';
 import { reduced } from './kit.js';
 
 const html = document.documentElement;
@@ -24,8 +24,7 @@ const seen = new IntersectionObserver((list) => {
 for (const el of document.querySelectorAll('.home > section, .project')) seen.observe(el);
 
 reduced.addEventListener('change', () => location.reload());
-if (reduced.matches) html.classList.add('flat');
-else import('./world.js').then((w) => w.start()).then((w) => { world = w; }).catch((e) => {
-  console.warn('No 3D here, so the page shows its plain version.', e);
-  html.classList.add('flat');
-});
+// The plain version: still pictures in place of the engine and the scenes.
+const plain = () => { world = null; html.classList.add('flat'); if (named() !== route.id) settle(named()); else html.classList.toggle('arrived', !!route.id); };
+if (reduced.matches) plain();
+else import('./world.js').then((w) => w.start(plain)).then((w) => { if (!html.classList.contains('flat')) world = w; }).catch((e) => { console.warn('No 3D here, so the page shows its plain version.', e); plain(); });
