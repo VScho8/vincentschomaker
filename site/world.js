@@ -52,35 +52,45 @@ function layout() {
   }
   const top = (el) => el.getBoundingClientRect().top + scrollY, fit = (w, h) => Math.max(h, (w * H) / W), phone = W < 560;
   const text = $('#about'), over = top(overview), overEnd = over + overview.offsetHeight - V, rest = html.scrollHeight - V;
-  at = { over, overEnd, rest, contact: wide ? rest : top($('.contact')) + V * 0.1, about: wide ? top(text) - Math.max(70, (V - text.offsetHeight) / 2) : top($('.about')) - V * 0.3 };
-  // Between the two rows of cards, or on narrow windows above them.
-  const head = wide ? pin.querySelector('.head').offsetHeight + 74 : 150, free = wide ? W - 2 * (stops[0].card.offsetWidth + stops[0].card.getBoundingClientRect().left % W) : W;
-  const cards = $('.cards').getBoundingClientRect(), box = wide ? { x: cards.left + stops[0].card.offsetWidth, w: cards.width - 2 * stops[0].card.offsetWidth, y: head, h: V - head - 84 } : { x: 0, w: W, y: head, h: cards.top + scrollY - over - head - 16 };
+  at = { over, overEnd, rest, contact: wide ? rest : top($('.contact')) + V * 0.1, about: wide ? top(text) - 84 : top($('.about')) - V * 0.3 };
+  // The opened engine lies between the two columns of cards, or on narrow windows above the cards.
+  const head = pin.querySelector('.head').offsetHeight, list = $('.cards').getBoundingClientRect(), left = stops[0].card.getBoundingClientRect().right;
+  const box = wide ? { x: left, w: W - 2 * left, y: head, h: V - head - 84 } : { x: 0, w: W, y: head, h: list.top + scrollY - over - head - 16 };
   const topFrame = Math.max((7.4 * H) / box.w, (4.7 * H) / box.h);
+  // On the title the blower rises to the middle of the first name and the open cylinder stands on
+  // the second one, so that both can be read.
+  const [one, two] = [...document.querySelectorAll('.name .word')].map((w) => ({ y: top(w), h: w.offsetHeight })), hi = one.y + one.h * (wide ? 0.44 : 0.8), lo = two.y + two.h * (wide ? 0.24 : -0.1);
+  const heroFrame = Math.max((3.97 * H) / (lo - hi), ((wide ? 7.6 : 6.5) * H) / W), heroShift = ((hi + lo) / 2 + (0.25 * H) / heroFrame) / H - 0.5;
   const P = wide ? {
-    hero: { x: 0.12, y: 0.5, z: 0.1, az: 31, el: 7, frame: fit(8.9, 6.6), fov: 27, sx: 0, sy: -0.06 },
+    hero: { x: 0.12, y: 0.5, z: 0.1, az: 24, el: 24, frame: heroFrame, fov: 24, sx: 0.025, sy: heroShift },
     about: { x: -0.1, y: 1.35, z: 0.9, az: -24, el: 34, frame: fit(6, 3.9), fov: 24, sx: 0.25, sy: 0.02 },
     aboutOut: { x: 0.1, y: 1.1, z: 0.6, az: -4, el: 46, frame: fit(7, 4.6), fov: 24, sx: 0.2, sy: 0.02 },
     contact: { x: 0.2, y: 0.5, z: 0, az: 27, el: 11, frame: fit(12.6, 7.4), fov: 27, sx: -0.24, sy: -0.03 },
   } : {
-    hero: { x: 0.1, y: 0.5, z: 0.1, az: 33, el: 8, frame: fit(phone ? 6.5 : 7.4, 6.4), fov: 27, sx: 0, sy: -0.09 },
+    hero: { x: 0.12, y: 0.5, z: 0.1, az: 26, el: 20, frame: heroFrame, fov: 24, sx: 0.02, sy: heroShift },
     about: { x: 0, y: 1.4, z: 0.9, az: -18, el: 30, frame: fit(4.6, 7.4), fov: 24, sx: 0, sy: -0.24 },
     aboutOut: { x: 0.1, y: 1.2, z: 0.6, az: 0, el: 46, frame: fit(5.4, 7.6), fov: 24, sx: 0, sy: -0.22 },
     contact: { x: 0, y: 0.6, z: 0, az: 30, el: 11, frame: fit(phone ? 7 : 7.6, 9.6), fov: 27, sx: 0, sy: -0.24 },
   };
   P.top = { x: 0, y: 0, z: -0.05, az: 0, el: 78, frame: topFrame, fov: 17, sx: (box.x + box.w / 2) / W - 0.5, sy: (box.y + box.h / 2) / H - 0.5 };
+  at.sy = P.top.sy;
   beats = [[0, P.hero], [at.about, P.about], [Math.max(at.about + 1, over - V * 0.85), P.aboutOut], [over, P.top], [overEnd, P.top], [at.contact, P.contact], [1e9, P.contact]];
-  for (const s of stops) { const r = s.card.getBoundingClientRect(), up = pin.getBoundingClientRect().top; s.end = [s.c.side < 0 ? r.right : r.left, r.top - up + r.height / 2]; }
+  // Every lead ends at the number of its card.
+  for (const s of stops) { const r = s.card.lastElementChild.getBoundingClientRect(); s.end = [s.c.side < 0 ? r.right : r.left, r.top - pin.getBoundingClientRect().top + r.height / 2]; }
 }
 
 const between = (list, y, mix) => { const i = Math.max(1, list.findIndex(([at]) => at > y)), [y0, a] = list[i - 1], [y1, b] = list[i]; return mix(a, b, inv(y0, y1, y)); };
 const blend = (a, b, t) => { const p = {}; for (const k in a) p[k] = k === 'frame' || k === 'fov' ? a[k] * (b[k] / a[k]) ** t : lerp(a[k], b[k], t); return p; };
 // `lift` takes away what sits on top of the engine, `cut` sinks a plane through it and leaves the
 // opened engine below.
-const homePose = (y) => Object.assign(between(beats, y, (a, b, t) => blend(a, b, t * t * (3 - 2 * t))), {
-  lift: smooth(at.over - V * 0.95, at.over - V * 0.35, y) - smooth(at.overEnd + V * 0.3, at.overEnd + V * 0.85, y),
-  cut: smooth(at.over - V * 0.6, at.over - V * 0.06, y) - smooth(at.overEnd + V * 0.06, at.overEnd + V * 0.55, y),
-});
+function homePose(y) {
+  const p = between(beats, y, (a, b, t) => blend(a, b, t * t * (3 - 2 * t)));
+  p.lift = smooth(at.over - V * 0.95, at.over - V * 0.35, y) - smooth(at.overEnd + V * 0.3, at.overEnd + V * 0.85, y);
+  p.cut = smooth(at.over - V * 0.6, at.over - V * 0.06, y) - smooth(at.overEnd + V * 0.06, at.overEnd + V * 0.55, y);
+  // In narrow windows the opened engine scrolls with its headline instead of standing still.
+  if (!wide) p.sy = lerp(p.sy, at.sy + (at.over - y) / H, smooth(at.over - V * 0.85, at.over - V * 0.4, y) - smooth(at.over + V * 0.3, at.over + V * 0.75, y));
+  return p;
+}
 const nearPose = (q, push = 0) => ({ x: q.c.side * lerp(1.5, 1.95, push), y: 0, z: q.c.z, az: 0, el: 80, frame: Math.max(2.1, ((wide ? 3.5 : 2.7) * H) / W) * lerp(1, 0.6, push), fov: 15, sx: 0, sy: 0, lift: 1, cut: 1 });
 // Degrees of crank angle per second. Among the projects the engine runs in slow motion.
 const pace = (y) => between([[0, 560], [at.about, 420], [at.over, 120], [at.overEnd, 120], [at.contact, 560], [1e9, 560]], y, lerp);
@@ -233,7 +243,7 @@ function words(open, t) {
   const hold = scrollY < at?.over ? at.over - scrollY : scrollY > at?.overEnd ? at.overEnd - scrollY : 0;
   cards = phase === 'home' && at ? (wide ? smooth(at.over - V * 0.2, at.over - V * 0.03, y) * (1 - smooth(at.overEnd + V * 0.02, at.overEnd + V * 0.2, y)) : 1) : phase === 'in' ? 1 - smooth(0.05, 0.3, clock) : phase === 'out' && !q.next ? smooth(SHUT + 0.1, BACK, clock) : 0;
   if (!route.id) {
-    overview.style.setProperty('--show', cards.toFixed(2));
+    overview.style.setProperty('--show', cards.toFixed(2)); overview.style.setProperty('--open', (cards * smooth(0.9, 1, cam.cut)).toFixed(2));
     if (cards > 0.01) for (const s of stops) {
       const { side, z } = s.c, [x0, y0] = onScreen(side * (wide ? 0.75 : 1.9), 0, z - 0.5), [x1, y1] = onScreen(side * (wide ? 3.05 : 2.6), 0, z + 0.5), l = Math.min(x0, x1);
       s.bore.style.cssText = `width:${Math.abs(x1 - x0).toFixed(1)}px;height:${(y1 - y0).toFixed(1)}px;transform:translate(${l.toFixed(1)}px,${(y0 - hold).toFixed(1)}px)`;
@@ -259,7 +269,7 @@ function words(open, t) {
   const note = open ? q.note ?? '' : '';
   if (note !== noted) { if (note) caption.lastElementChild.textContent = note; caption.classList.toggle('on', !!note); noted = note; }
   if (open) caption.style.setProperty('--t', t.toFixed(3));
-  pedal.classList.toggle('on', phase === 'home' && y > at.contact - V * 0.35);
+  pedal.classList.toggle('on', wide && phase === 'home' && y > at.contact - V * 0.35);
 }
 
 // ---- Loading. A scene is built when its project is picked or pointed at, and on computers also

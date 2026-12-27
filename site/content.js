@@ -118,8 +118,7 @@ export const projects = [
       img('mould-car.jpg', 604, 416, 'One finished toy race car in dark swirled plastic'),
     ],
   },
-  // The two class projects. Their text is a first draft for Vincent to correct; every
-  // { type: 'draft' } line shows that on the page and has to go before the site is live.
+  // The two class projects.
   {
     id: 'cyclone-separator',
     tag: 'Advanced Manufacturing',
@@ -128,7 +127,6 @@ export const projects = [
     cover: { src: 'cyclone-section.webp', w: 1307, h: 1359, alt: 'CAD section through the redesigned separator, showing the swirl vanes and the rounded ring' },
     meta: { 'Tech Stack': 'Metal Binder Jetting · DFAM · CAD · FEA · Cost Modelling', 'My Role': 'Engineer, team of six', Duration: '1 Quarter', Status: 'Completed' },
     body: [
-      { type: 'draft', text: 'Draft text based on the ME 495 slides. Please correct it.' },
       p('An axial-flow cyclone separator takes liquid out of a gas stream without any moving parts. Fixed vanes make the gas spin, the droplets are thrown against the wall and drain away, and the clean gas carries straight on.'),
       h('Why print it'),
       p('The curved vanes and rounded channels inside are hard to cast or weld. Binder jetting builds them in stainless steel without any tooling, so the geometry can be tuned for each customer.'),
@@ -151,7 +149,6 @@ export const projects = [
     cover: { src: 'wrench-fixture-jaw.webp', w: 1400, h: 1219, alt: 'CAD model of the fixture that holds the six jaws for riveting' },
     meta: { 'Tech Stack': 'CAD · 3D Printing · Machining · Metrology · Lean', 'My Role': 'Engineer, team of two', Duration: '10 weeks', Status: 'Completed' },
     body: [
-      { type: 'draft', text: 'Draft text based on the DSGN 386 report. Please correct it.' },
       p('We took a LoggerHead Tools Bionic Wrench apart and worked out how one person could put it together again, quickly and the same way every time. It is held together by rivets: two inner plates, two outer plates, six jaws, two spacers and a spring.'),
       h('Reverse engineering'),
       p('We measured every part with an optical comparator, a micrometer, callipers and gauge blocks, and marked each dimension green, yellow or red by how tightly it has to be held. Laser-cut arms let us check the shapes before anything else was made.'),

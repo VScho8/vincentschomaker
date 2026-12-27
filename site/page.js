@@ -7,7 +7,7 @@ import { make, picture, block, metaList, icon } from './kit.js';
 export const order = firing.map((n, k) => ({ n, k, project: byId[cylinders[n - 1]] }));
 
 const html = (text) => { const t = document.createElement('template'); t.innerHTML = text; return t.content.firstElementChild; };
-const button = (href, text, sign, className = 'button') => make('a', { href, className }, text, html(icon(sign)));
+const button = (href, text, sign, className = 'button') => { const a = make('a', { href, className }, text); a[sign === 'left' ? 'prepend' : 'append'](html(icon(sign))); return a; };
 const still = (p, props) => picture({ src: `scene-${p.id}.webp`, w: 960, h: 720, alt: '' }, { loading: 'lazy', ...props });
 
 // The six cylinders in their two banks, as the sign of the site. Each lights up when it fires.
@@ -41,7 +41,7 @@ const overview = () => make('section', { id: 'projects', className: 'overview' }
     a.dataset.n = n;
     return make('li', {}, a);
   })),
-  button('#contact', contact.title.replace('.', ''), 'down', 'button light on')));
+  button('#contact', contact.title.replace('.', ''), 'down', 'button light past')));
 
 function reach() {
   const { photo, linkedin } = contact, row = (sign, label, a) => { a.prepend(html(icon(sign)), make('span', {}, make('small', { textContent: label }), make('b', { textContent: a.title }))); a.title = ''; a.className = 'way'; return a; };

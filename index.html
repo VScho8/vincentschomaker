@@ -50,7 +50,7 @@
     var name = document.querySelector('.name'), width = name.clientWidth, height = view.clientHeight || innerHeight;
     if (!width || was === width + 'x' + height) return;
     was = width + 'x' + height;
-    var tall = height * (width > 860 ? 0.2 : 0.135);
+    var tall = height * (width > 860 ? 0.178 : 0.135);
     words.forEach(function (word, i) {
       var axis = Math.min(140, Math.max(60, 50 + ((0.675 * width) / tall - widths[i][0]) / widths[i][1]));
       word.style.fontVariationSettings = '"wdth" ' + axis.toFixed(1) + ', "wght" 820';
