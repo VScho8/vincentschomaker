@@ -98,7 +98,7 @@ export default async function wrench(ctx) {
   const headed = (z, deep, dir) => join([lathe([[0.001, deep], [0.1, deep], [0.087, deep + 0.03], [0.05, deep + 0.05], [0.001, deep + 0.055]], 28).rotateX(dir > 0 ? UP : -UP), rod(0.046, z)]);
   const longs = many(headed([-0.183, 0.183], 0.183, -1), bright, 5), shorts = many(headed([-0.088, 0.088], 0.088, 1), bright, 2), tails = many(lathe([[0.001, 0], [1, 0], [0.9, 0.6], [0.6, 0.94], [0.001, 1]], 28).rotateX(UP), bright, 7);
   const spacers = many(tube(0.1, 0.052, 0.192).rotateX(UP), black, 2);
-  const spring = strip(62), leaf = single(spring.g, blade); leaf.frustumCulled = false;
+  const spring = strip(80), leaf = single(spring.g, blade); leaf.frustumCulled = false;
 
   const tools = [];
   for (const T of TOOLS) {
@@ -139,7 +139,7 @@ export default async function wrench(ctx) {
     [T('ram2', 0.25), { at: [1.3, 1.9, 0], az: -18, el: 40, w: 7.6, h: 5.2 }],
     [T('ram2', 0.9), { at: [-0.9, 1.9, 0], az: -27, el: 37, w: 8.2, h: 5 }],
     [T('off2'), { at: [0, 2.3, 0], az: -24, el: 34, w: 9.4, h: 6 }],
-    [T('flip3'), { at: [-1.7, 2.2, 0.1], az: -12, el: 32, w: 9.8, h: 6.4 }],
+    [T('flip3'), { at: [-2.7, 2.2, 0.1], az: -12, el: 34, w: 10.6, h: 6.6 }],
     [T('ram3', 0.5), { at: [-0.4, 1.9, 0], az: 12, el: 40, w: 5.6, h: 4.4 }],
     [T('off3'), { at: [0, 2.4, 0], az: -20, el: 38, w: 9.4, h: 6 }],
     [T('spring', 0.5), { at: [-2.6, 2.8, -1], az: -48, el: 38, w: 7.8, h: 4.8 }],

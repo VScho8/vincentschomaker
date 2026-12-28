@@ -69,7 +69,7 @@ const relaxed = {
   short: [[0, -0.018], [0.4, -0.11], [1.4, -0.31], [2.5, -0.55], [2.6, -0.57], [2.66, -0.63], [2.68, -0.72]],
 };
 const seated = (deg) => {
-  const [x, y] = corner(deg), from = [A[0], A[1] + 0.168], slope = (y - 0.026 - from[1]) / (x - from[0]), hook = (a) => [A[0] + 0.12 * Math.cos(a * RAD), A[1] + 0.12 * Math.sin(a * RAD)];
+  const [x, y] = corner(deg), from = [A[0], A[1] + 0.168], slope = (y - 0.026 - from[1]) / (x - from[0]), hook = (a) => [A[0] + 0.125 * Math.cos(a * RAD), A[1] + 0.125 * Math.sin(a * RAD)];
   return {
     long: [START, [B[0], B[1] - 0.12], [B[0] + 0.7, lerp(B[1] - 0.12, from[1], 0.3)], [A[0] - 0.7, lerp(B[1] - 0.12, from[1], 0.78)], from, [lerp(from[0], x, 0.5), lerp(from[1], y - 0.026, 0.5) + (0.09 - slope) * 0.12], [x, y - 0.03], [x + 0.6, y - 0.03 + 0.6 * Math.min(slope - 0.12, -Math.tan(deg * RAD))]],
     short: [[START[0], START[1] - 0.034], [B[0], B[1] - 0.156], [B[0] + 0.7, lerp(B[1] - 0.156, A[1] + 0.12, 0.3)], [A[0] - 0.7, lerp(B[1] - 0.156, A[1] + 0.12, 0.8)], hook(95), hook(65), hook(35), hook(5)],
@@ -94,7 +94,7 @@ export function springLine(deg, free = 0, out = 0) {
     const path = ruler(now[name]), rest = ruler(relaxed[name]);
     return Array.from({ length: n + 1 }, (_, i) => { const l = (length * i) / n, p = path.at(l - out), q = rest.at((l / length) * rest.length); return [lerp(p[0], q[0] + START[0] - out, free), lerp(p[1], q[1] + START[1] - 0.017, free)]; });
   };
-  return [...leg('short', 26, SHORT).reverse(), ...leg('long', 34, LONG)];
+  return [...leg('short', 44, SHORT).reverse(), ...leg('long', 34, LONG)];
 }
 
 // ---- The tooling, drawn around the open wrench: three printed fixtures and the standoff. Every
@@ -106,7 +106,7 @@ const neck = NECK.map((p) => onInner(...p)), grip = GRIP.map((p) => onOuter(...p
 const local = (f, a) => (x, y) => f(x * Math.cos(a) + y * Math.sin(a), y * Math.cos(a) - x * Math.sin(a));
 const innerArm = local((x, y) => blend(blend(disc(x, y, 0, 0, 1.01), link(x, y, -1.95, 1.5, -0.2, 0.1, 0.38, 0.9), 0.1), box(x, y, -6.38, -1.7, 1.34, 1.91, 0.18), 0.12), IN);
 const outerArm = local((x, y) => blend(blend(disc(x, y, 0, 0, 1.01), link(x, y, -2.2, 0.87, -0.1, 0, 0.3, 0.95), 0.1), box(x, y, -6.6, -1.9, 0.56, 1.18, 0.22), 0.12), OUT);
-const innerGrip = local((x, y) => box(x, y, -6.28, -2.3, 1.42, 1.83, 0.12), IN), outerGrip = local((x, y) => box(x, y, -6.42, -3.1, 0.66, 1.08, 0.12), OUT);
+const innerGrip = local((x, y) => box(x, y, -6.28, -2.3, 1.42, 1.83, 0.12), IN), outerGrip = local((x, y) => box(x, y, -6.42, -3.1, 0.6, 1.08, 0.12), OUT);
 const both = (x, y) => Math.min(innerArm(x, y), outerArm(x, y)), wideBoth = (x, y) => Math.min(both(x, y) - 0.08, disc(x, y, 0, 0, 1.15));
 const cut = (f, z, holes = []) => contour(f, [-7, 1.6], [-3.6, 2.6], 0.04).map(({ outer: line, holes: inside }) => ({ line, z, holes: [...inside, ...holes.map(([p, r]) => hole(p, r))] }));
 const round = (list, r) => list.map((p) => [p, r]);
@@ -161,12 +161,12 @@ const run = (name, c) => inv(...beats[name], c), ease = (name, c) => smooth(...b
 // ---- The stack: the wrench as far as it is built, with whatever holds it. `at` is the point of the
 // wrench that is right under the riveter.
 export const TABLE = 0.9;
-const seatOf = (k) => TABLE + TOOLS[k].end, ALOFT = 3.75;
+const seatOf = (k) => TABLE + TOOLS[k].end, ALOFT = 3.75, brisk = (u) => smooth(0, 0.55, u);
 const MOVES = [
   ['lift', { z: 3.5 }], ['spread', { z: 2.5 }, (u) => (u >= 1 ? 1 : 0)],
-  ['flip1', { z: seatOf(0), flip: Math.PI, at: rides[0](LAND[0]) }], ['ram1', {}], ['off1', { z: 3.3, at: CENTRE }], ['seat', { z: seatOf(3) }],
-  ['flip2', { z: seatOf(1), flip: Math.PI * 2, at: rides[1](LAND[1]) }], ['ram2', {}], ['off2', { z: 2.9, at: CENTRE }],
-  ['flip3', { z: seatOf(2), flip: Math.PI * 3, at: rides[2](LAND[2]) }], ['ram3', {}], ['off3', { z: 2.9, at: CENTRE }],
+  ['flip1', { z: seatOf(0), flip: Math.PI, at: rides[0](LAND[0]) }], ['ram1', {}], ['off1', { z: 3.3, at: CENTRE }, brisk], ['seat', { z: seatOf(3) }],
+  ['flip2', { z: seatOf(1), flip: Math.PI * 2, at: rides[1](LAND[1]) }], ['ram2', {}], ['off2', { z: 2.9, at: CENTRE }, brisk],
+  ['flip3', { z: seatOf(2), flip: Math.PI * 3, at: rides[2](LAND[2]) }], ['ram3', {}], ['off3', { z: 2.9, at: CENTRE }, brisk],
   ['over', { z: 2.7, at: [0, 0] }], ['down', { z: TABLE + 0.36 }],
 ];
 const HITS = { ram1: 2, ram2: 5, ram3: 6 }, ORDER = { ram1: [0, 1], ram2: [4, 3, 1, 2, 0], ram3: [0, 1, 2, 3, 4, 5] };
@@ -260,7 +260,7 @@ for (let i = 0; i < 6; i++) { const a = start('jaw', i, 0.74); fetch(`jaw${i}`, 
 // The tools come from outside the picture and leave it again.
 const withStack = (c) => onStack(c, [0, 0], 0, 0), held = (c0) => { const p = withStack(c0); return () => p; }, off = (x, z, flip) => () => ({ x, y: 0.5, z, yaw: 0, flip, turn: 0 });
 const slide = (p, q, u) => ({ ...blendPose(p, q, smooth(0.2, 1, u)), z: p.z + 0.35 * smooth(0, 0.3, u) });
-const tool = (k, arrive, flip, last, leave) => { const id = `tool${k}`; go(id, -1, -1, off(14, 5.5, flip)); go(id, ...beats[arrive], withStack, over(1.6)); go(id, beats[last][1], beats[last][1], held(beats[last][1])); go(id, beats[leave][0] + 0.4, beats[leave][1], off(14, 1.2, flip + Math.PI), slide); };
+const tool = (k, arrive, flip, last, leave) => { const id = `tool${k}`; go(id, -1, -1, off(14, 5.5, flip)); go(id, ...beats[arrive], withStack, over(1.6)); go(id, beats[last][1], beats[last][1], held(beats[last][1])); go(id, beats[leave][0] + 0.5, beats[leave][1], off(14, 1.2, flip + Math.PI), slide); };
 tool(0, 'on1', 0, 'ram1', 'off1'); tool(1, 'on2', Math.PI, 'ram2', 'off2'); tool(2, 'on3', Math.PI * 2, 'ram3', 'off3');
 go('tool3', -1, -1, off(-14, 1.6, Math.PI)); go('tool3', ...beats.stand, held(beats.seat[1]), (p, q, u) => ({ ...blendPose(p, q, smooth(0, 0.86, u)), z: q.z + 0.3 * (1 - smooth(0.8, 1, u)) }));
 go('tool3', beats.seat[1], beats.seat[1], withStack); go('tool3', ...beats.unstand, off(-14, 5, Math.PI * 2), over(0));

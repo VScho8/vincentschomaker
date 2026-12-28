@@ -25,7 +25,8 @@ export function keep(article, split, change) {
   const line = split ? innerHeight * 0.3 : parseFloat(getComputedStyle(article).paddingTop) + 60, top = (el) => el.getBoundingClientRect().top, by = (y) => scrollBy({ top: y, behavior: 'instant' });
   const parts = [...article.querySelectorAll('.part')], part = parts.findLast((p) => top(p) <= line) ?? parts[0], hold = part.firstElementChild, slack = () => part.offsetHeight - hold.offsetHeight;
   // Text that stands still while the animation runs keeps its place in that stretch.
-  if (slack() > 1 && hold.offsetTop > 1) { const done = hold.offsetTop / slack(); change(); return by(top(part) + done * slack() - (parseFloat(hold.style.top) || 0)); }
+  const shift = top(hold) - top(part);
+  if (shift > 1) { const done = shift / slack(); change(); return by(top(part) + done * slack() - (parseFloat(hold.style.top) || line - 60)); }
   const el = [...hold.children].findLast((e) => top(e) <= line) ?? hold.firstElementChild, done = Math.min(1, (line - top(el)) / el.offsetHeight);
   change(); by(top(el) + done * el.offsetHeight - line);
 }
