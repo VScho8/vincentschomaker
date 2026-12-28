@@ -80,7 +80,7 @@ const charge = ({ project: p }) => make('p', { className: 'charge' }, ...p.title
 export function buildPage() {
   const $ = (s) => document.querySelector(s);
   $('.name .word').textContent = site.first; $('.name .word:last-child').textContent = site.last; $('.tagline').textContent = site.tagline;
-  $('.base').append(make('div', { className: 'go' }, button('#projects', 'See my projects', 'down', 'button light'), throttle()));
+  $('.base').append(make('div', { className: 'go' }, button('#projects', 'See my projects', 'down'), throttle()));
   $('.hero').append(wait());
   $('.home').append(person(), overview(), reach());
   $('main').append(...order.map(project));

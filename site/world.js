@@ -27,6 +27,9 @@ const SCENES = {
 const WIDE = matchMedia('(min-width: 900px) and (min-height: 560px)'), SPLIT = matchMedia('(min-width: 900px), (min-width: 640px) and (max-height: 520px)');
 // A journey into a project in seconds: the plug fires, the scene is open; and out of it: the text
 // has slid away, the scene is gone, the camera is back.
+// How the engine stands on the title: the direction it is seen from, and the room it takes from there
+// in its own units: width, height, and how far it reaches below the crankshaft.
+const HERO = { wide: { az: 25, el: 17, w: 7.4, h: 5.1, low: 2.04 }, narrow: { az: 21, el: 30, w: 7.3, h: 5.1, low: 2.04 } };
 const SPARK = 1.25, OPEN = 2.2, LET = 0.34, SHUT = 0.85, BACK = 1.55;
 const BURN = { mist: 0, arc: 0, grow: 1, ash: 0, fade: 1 }, FRESH = { mist: 0.85, arc: 0, grow: 0, ash: 0, fade: 1 }, SMOKE = { mist: 0, arc: 0, grow: 1, ash: 1, fade: 1 };
 
@@ -57,17 +60,18 @@ function layout() {
   const head = pin.querySelector('.head').offsetHeight, list = $('.cards').getBoundingClientRect(), left = stops[0].card.getBoundingClientRect().right;
   const box = wide ? { x: left, w: W - 2 * left, y: head, h: V - head - 84 } : { x: 0, w: W, y: head, h: list.top + scrollY - over - head - 16 };
   const topFrame = Math.max((7.4 * H) / box.w, (4.7 * H) / box.h);
-  // On the title the blower rises to the middle of the first name and the open cylinder stands on
-  // the second one, so that both can be read.
-  const [one, two] = [...document.querySelectorAll('.name .word')].map((w) => ({ y: top(w), h: w.offsetHeight })), hi = one.y + one.h * (wide ? 0.44 : 0.8), lo = two.y + two.h * (wide ? 0.24 : -0.1);
-  const heroFrame = Math.max((3.97 * H) / (lo - hi), ((wide ? 7.6 : 6.5) * H) / W), heroShift = ((hi + lo) / 2 + (0.25 * H) / heroFrame) / H - 0.5;
+  // On the title the engine stands on the last name. Its blower rises in front of the first one, and
+  // it stays clear of the line and the buttons where those are beside it.
+  const [one, two] = [...document.querySelectorAll('.name .word')].map((w) => ({ y: top(w), h: w.offsetHeight })), line = $('.tagline').getBoundingClientRect(), beside = line.top + scrollY < two.y;
+  const see = HERO[wide ? 'wide' : 'narrow'], hi = one.y + one.h * (wide ? 0.2 : 0.75), lo = two.y - 10, x0 = beside ? line.right + 16 : 0, x1 = beside ? $('.base .go').getBoundingClientRect().left - 16 : W;
+  const heroFrame = Math.max((see.h * H) / (lo - hi), (see.w * H) / (x1 - x0)), hero = { x: 0, y: 0, z: 0, az: see.az, el: see.el, frame: heroFrame, fov: 24, sx: (x0 + x1) / 2 / W - 0.5, sy: (lo - (see.low * H) / heroFrame) / H - 0.5 };
   const P = wide ? {
-    hero: { x: 0.12, y: 0.5, z: 0.1, az: 24, el: 24, frame: heroFrame, fov: 24, sx: 0.025, sy: heroShift },
+    hero,
     about: { x: -0.1, y: 1.35, z: 0.9, az: -24, el: 34, frame: fit(6, 3.9), fov: 24, sx: 0.25, sy: 0.02 },
     aboutOut: { x: 0.1, y: 1.1, z: 0.6, az: -4, el: 46, frame: fit(7, 4.6), fov: 24, sx: 0.2, sy: 0.02 },
     contact: { x: 0.2, y: 0.5, z: 0, az: 27, el: 11, frame: fit(12.6, 7.4), fov: 27, sx: -0.24, sy: -0.03 },
   } : {
-    hero: { x: 0.12, y: 0.5, z: 0.1, az: 26, el: 20, frame: heroFrame, fov: 24, sx: 0.02, sy: heroShift },
+    hero,
     about: { x: 0, y: 1.4, z: 0.9, az: -18, el: 30, frame: fit(4.6, 7.4), fov: 24, sx: 0, sy: -0.24 },
     aboutOut: { x: 0.1, y: 1.2, z: 0.6, az: 0, el: 46, frame: fit(5.4, 7.6), fov: 24, sx: 0, sy: -0.22 },
     contact: { x: 0, y: 0.6, z: 0, az: 30, el: 11, frame: fit(phone ? 7 : 7.6, 9.6), fov: 27, sx: 0, sy: -0.24 },

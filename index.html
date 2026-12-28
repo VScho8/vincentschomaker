@@ -49,18 +49,21 @@
 </main>
 <script>
 // Makes both lines of the name as wide as the window, before anything is painted. The typeface has a
-// width axis from 50 to 150; per word: its width in ems at 50, and what every step adds.
+// width axis from 50 to 150; per word: its width in ems at 50, and what every step adds. Narrow windows
+// get a lighter weight, which keeps the letters open.
 (function () {
-  var words = document.querySelectorAll('.name .word'), widths = [[2.283, 0.04876], [3.223, 0.06761]], view = document.getElementById('view'), was = 0;
+  var words = document.querySelectorAll('.name .word'), view = document.getElementById('view'), was = 0;
   function fit() {
     var name = document.querySelector('.name'), width = name.clientWidth, height = view.clientHeight || innerHeight;
     if (!width || was === width + 'x' + height) return;
     was = width + 'x' + height;
-    var tall = height * (width > 860 ? 0.178 : 0.135);
+    var wide = width > 860, tall = height * (wide ? 0.178 : 0.118), widths = wide ? [[2.283, 0.04876], [3.223, 0.06761]] : [[1.913, 0.0504], [2.7, 0.07035]];
     words.forEach(function (word, i) {
-      var axis = Math.min(140, Math.max(60, 50 + ((0.675 * width) / tall - widths[i][0]) / widths[i][1]));
-      word.style.fontVariationSettings = '"wdth" ' + axis.toFixed(1) + ', "wght" 820';
-      word.style.fontSize = (width / (widths[i][0] + widths[i][1] * (axis - 50))).toFixed(2) + 'px';
+      var axis = Math.min(140, Math.max(58, 50 + ((0.675 * width) / tall - widths[i][0]) / widths[i][1]));
+      word.style.fontVariationSettings = '"wdth" ' + axis.toFixed(1) + ', "wght" ' + (wide ? 820 : 680);
+      var size = width / (widths[i][0] + widths[i][1] * (axis - 50));
+      word.style.fontSize = size.toFixed(2) + 'px';
+      name.parentNode.style.setProperty(i ? '--last' : '--first', (size * 0.7).toFixed(1) + 'px');
     });
   }
   fit();

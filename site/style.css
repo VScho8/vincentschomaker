@@ -62,18 +62,18 @@ main { touch-action: pan-y pinch-zoom; }
 /* Inside a project, "All projects" takes the place of "Projects". */
 .arrived .menu a[href="#projects"] { display: none; }
 
-/* ---- Title */
+/* ---- Title. All of it stands on the studio wall, and the engine stands in front of that wall, on top of the last name. */
 .hero { height: 100svh; min-height: 560px; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .hero > * { grid-column: 1; } .hero > .name { grid-row: 1; } .hero > .base { grid-row: 2; }
 .name { position: relative; margin: 0 var(--pad); text-transform: uppercase; user-select: none; -webkit-user-select: none; }
 .name .word { position: absolute; left: 0; white-space: nowrap; font-size: 20vw; line-height: .7; font-kerning: none; font-variation-settings: "wdth" 88, "wght" 820; }
-/* The first line stands behind the engine, the second one in front of it. */
-.name .word:first-child { z-index: 0; top: calc(max(12px, env(safe-area-inset-top)) + 64px); }
-.name .word:last-child { z-index: 2; bottom: 18px; }
-.base { position: relative; z-index: 2; display: grid; gap: 18px; padding: 20px var(--pad) max(20px, env(safe-area-inset-bottom)); background: var(--ink); color: #fff; }
-.tagline { font-weight: 600; font-size: clamp(20px, 1.8vw, 29px); line-height: 1.3; text-wrap: pretty; }
+/* In a tall window the first word stands half way between the bar and the engine. */
+.name .word:first-child { top: max(76px, calc(50% - var(--last, 11.2vw) / 2 - var(--first, 11.2vw) / 2 - 33.5vw + 31px)); }
+.name .word:last-child { bottom: 22px; }
+.base { display: grid; gap: 18px; padding: 0 var(--pad) max(22px, env(safe-area-inset-bottom)); }
+.tagline { font-weight: 600; font-size: clamp(22px, 1.8vw, 34px); line-height: 1.3; text-wrap: pretty; }
 .base .go { flex-wrap: nowrap; }
-.base .rev { background: #1d3a48; }
+.base .rev { background: var(--paper); box-shadow: var(--lift); }
 
 /* Where the engine will be, six small cylinders fire until it is ready: on the title, and beside a project
    that is opened by its address. Quick computers never get to see this. */
@@ -188,14 +188,16 @@ footer { font-size: 15px; color: var(--grey); }
 }
 @media (min-width: 440px) { .way { grid-template-columns: 48px minmax(0, 1fr) 20px; gap: 14px; padding-right: 20px; } .way > .icon:first-child { width: 48px; height: 48px; padding: 13px; } .way > .icon:last-child { display: block; } .way b { font-size: 18px; } }
 @media (max-width: 439px) { .shots:not(:has(img:nth-child(2):last-child)) { grid-template-columns: 1fr; } .who { grid-template-columns: 1fr; } .portrait { width: 128px; } .menu a { padding: 0 9px; } .base .button { padding: 0 15px; gap: 8px; font-size: 16px; } .base .rev { padding-right: 14px; gap: 8px; font-size: 16px; } }
+@media (max-width: 379px) { .bar { gap: 6px; } .menu a { padding: 0 7px; font-size: 15px; } .menu { padding-inline: 2px; } .base .go { gap: 8px; } .base .button { padding: 0 12px; } .base .button .icon { display: none; } .base .button, .base .rev { font-size: 15px; white-space: nowrap; } .tagline { font-size: 20px; } }
+@media (max-width: 339px) { .sound { display: none; } }
 @media (min-width: 700px) { html:not(.titled) .brand { padding-right: 18px; gap: 12px; } html:not(.titled) .brand span { display: block; } }
 
 /* ---- Wide windows: side by side */
 @media (min-width: 900px) and (min-height: 560px) {
   .bar { padding-top: 14px; }
   .menu a, .back { padding: 0 15px; }
-  .name .word:first-child { top: 84px; } .name .word:last-child { bottom: 24px; }
-  .base { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px 48px; padding-block: 22px; }
+  .name .word:first-child { top: 84px; } .name .word:last-child { bottom: 26px; }
+  .base { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px 48px; padding-bottom: 26px; }
   .tagline { max-width: 33em; text-wrap: balance; }
   .about { padding: 16svh 0 58svh; }
   #about { width: 47vw; margin-left: calc(var(--pad) * .8); border-radius: 20px; padding: clamp(32px, 3.4vw, 60px); }
@@ -217,6 +219,12 @@ footer { font-size: 15px; color: var(--grey); }
   .contact h2 { white-space: nowrap; }
   .contact footer { margin-top: 10px; }
   .pedal .dial { width: 124px; height: 124px; } .pedal .rev { flex-direction: column; gap: 10px; padding: 0; } .pedal span { padding: 8px 14px; border-radius: 12px; background: var(--paper); box-shadow: var(--lift); }
+}
+/* With room beside the engine, the rest of the title goes there: the line on its left, the buttons on its right. */
+@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 7/5) {
+  .hero > .base { grid-row: 1; align-self: end; align-items: end; justify-content: space-between; grid-template-columns: 23vw auto; padding-bottom: calc(var(--last, 11.2vw) + 26px + clamp(24px, 4.4svh, 48px)); }
+  .tagline { text-wrap: pretty; }
+  .base .go { flex-direction: column; align-items: flex-end; }
 }
 @media (min-width: 1700px) and (min-height: 860px) { body { font-size: 19px; } .button, .rev, .menu a, .back, .head p, .below > * { font-size: 19px; } .bar { padding-top: 20px; } }
 @keyframes arrive { from { transform: translateX(100%); } }
@@ -240,7 +248,7 @@ footer { font-size: 15px; color: var(--grey); }
   .button:hover, .button.light:hover { background: var(--spark); color: var(--ink); }
   .menu a:hover, .back:hover, .sound:hover { background: var(--ink); color: #fff; }
   .sound:hover .icon + .icon { color: inherit; }
-  .base .rev:hover { background: #28505f; }
+  .base .rev:hover { background: var(--ink); color: #fff; }
   .card:hover { background: var(--ink); color: #fff; }
   .card:hover small { color: #c3d3da; }
   .card:hover i { background: var(--spark); color: var(--ink); }
@@ -260,7 +268,7 @@ footer { font-size: 15px; color: var(--grey); }
 .flat { scroll-behavior: auto; }
 .flat #view, .flat .charges, .flat .below, .flat .pedal, .flat .rev, .flat .sound, .flat .leads { display: none; }
 .flat .mark rect[data-n="4"] { fill: var(--spark); }
-.flat .name::before { content: ""; position: absolute; z-index: 1; left: 50%; top: 54%; width: min(104vw, 78svh); height: 74%; transform: translate(-50%, -50%); background: url(media/engine.webp) center / contain no-repeat; }
+.flat .name::before { content: ""; position: absolute; z-index: 1; inset: calc(76px + var(--first, 11.2vw) * .75) 0 calc(var(--last, 11.2vw) + 28px); background: url(media/engine.webp) center bottom / contain no-repeat; }
 .flat .about { background: url(media/engine.webp) center 5svh / auto 38svh no-repeat; }
 .flat .contact { background: url(media/engine.webp) center 7svh / auto 40svh no-repeat; }
 .flat .bores { position: absolute; left: 50%; top: 150px; width: min(94vw, 41svh); aspect-ratio: 1022 / 750; transform: translateX(-50%); background: url(media/engine-open.webp) center / 100% 100% no-repeat; }
@@ -269,6 +277,7 @@ footer { font-size: 15px; color: var(--grey); }
 .flat .bores a:nth-child(1) { top: 74.2%; } .flat .bores a:nth-child(2) { top: 50.5%; } .flat .bores a:nth-child(3) { top: 27.2%; } .flat .bores a:nth-child(4) { top: 78.8%; } .flat .bores a:nth-child(5) { top: 55%; } .flat .bores a:nth-child(6) { top: 31.6%; }
 .flat .project > .still { display: block; position: absolute; inset: 0 0 auto; width: 100%; height: var(--scene); margin: 0; object-fit: cover; }
 @media (min-width: 900px) and (min-height: 560px) {
+  .flat .name::before { inset: calc(84px + var(--first, 11.2vw) * .2) 0 calc(var(--last, 11.2vw) + 32px); }
   .flat .about { background: url(media/engine.webp) right -7vw top 9svh / 62vw no-repeat; }
   .flat .contact { background: url(media/engine.webp) left -5vw center / 56vw no-repeat; }
   .flat .bores { top: calc(50% + 26px); width: min(100vw - 2 * (var(--pad) + var(--card) + 28px), (100svh - 250px) * 1.36); transform: translate(-50%, -50%); }
