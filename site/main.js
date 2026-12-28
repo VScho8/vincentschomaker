@@ -1,6 +1,7 @@
 // Puts the page together. All text and links work on their own; the engine joins in once it has
 // loaded, and stays away where motion is not wanted or 3D is not available.
 import { buildPage } from './page.js';
+import { buildSplit } from './split.js';
 import { follow, named, route, show } from './route.js';
 import { CONTEXT, reduced } from './kit.js';
 
@@ -8,6 +9,7 @@ const html = document.documentElement;
 let world = null;
 
 buildPage();
+buildSplit();
 const settle = (id) => { show(id); html.classList.toggle('arrived', !!id); };
 const first = follow((id) => (world ? world.go(id) : settle(id)));
 if (first) settle(first); else if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });

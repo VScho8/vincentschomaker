@@ -57,14 +57,17 @@ function reach() {
     make('footer', { textContent: site.footer })));
 }
 
-// One project: its text and pictures on a sheet beside the scene.
+// One project: its text and pictures on a sheet beside the scene. Every heading begins a new part, and
+// story.js lets the scene show one chapter of its animation for each of them.
 function project({ k, n, project: p }) {
-  const next = order[(k + 1) % 6].project, on = make('a', { className: 'next', href: `#${next.id}` }, still(next), make('span', {}, make('small', { textContent: 'Next project' }), make('b', { textContent: next.title })), html(icon('right')));
+  const next = order[(k + 1) % 6].project, on = button(`#${next.id}`, 'Next project', 'right');
+  on.ariaLabel = `Next project: ${next.title}`;
+  const parts = [[make('header', {}, make('p', { className: 'label', textContent: p.tag }), make('h2', { textContent: p.title, tabIndex: -1 }), make('p', { className: 'line', textContent: p.line })), picture(p.cover, { className: 'cover' }), metaList(p)]];
+  for (const item of p.body) { if (item.type === 'h') parts.push([]); parts.at(-1).push(block(item)); }
   const article = make('article', { id: p.id, className: 'project', hidden: true }, still(p, { className: 'still' }),
-    make('header', {}, make('p', { className: 'label', textContent: p.tag }), make('h2', { textContent: p.title, tabIndex: -1 }), make('p', { className: 'line', textContent: p.line })),
-    picture(p.cover, { className: 'cover', loading: 'lazy' }), metaList(p), ...p.body.map(block),
-    make('footer', {}, on, make('div', { className: 'go' }, button('#projects', 'All projects', 'left', 'button light'), button('#contact', contact.title.replace('.', ''), 'right', 'button light'))));
-  for (const el of article.querySelectorAll('figure img')) el.loading = 'lazy';
+    ...parts.map((list) => make('section', { className: 'part' }, make('div', { className: 'hold' }, ...list))),
+    make('footer', { className: 'go' }, button('#projects', 'Back to projects', 'left', 'button light'), on));
+  for (const el of article.querySelectorAll('.part img')) el.loading = 'lazy';
   article.dataset.n = n;
   return article;
 }

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { order } from './page.js';
 import { route, show } from './route.js';
 import { Charge, measure } from './type.js';
+import { Story, keep } from './story.js';
 import { lerp, inv, smooth, damp, coarse, CONTEXT, Quality } from './kit.js';
 import { look, shoot } from './view.js';
 import { light } from './studio.js';
@@ -38,20 +39,24 @@ const html = document.documentElement, $ = (s) => document.querySelector(s);
 const canvas = $('#view'), overview = $('.overview'), pin = $('.pin'), caption = $('.caption'), pedal = $('.pedal'), RAD = Math.PI / 180;
 const stops = order.map(({ n, project }, k) => ({
   n, c: CYL[n - 1], id: project.id, charge: new Charge(document.querySelectorAll('.charge')[k]), aim: 0, heat: 0,
-  card: $(`.card[data-n="${n}"]`), bore: $(`.bores [data-n="${n}"]`), lead: document.querySelectorAll(`.leads [data-n="${n}"] path`), sign: $(`.mark [data-n="${n}"]`),
+  article: document.getElementById(project.id), card: $(`.card[data-n="${n}"]`), bore: $(`.bores [data-n="${n}"]`), lead: document.querySelectorAll(`.leads [data-n="${n}"] path`), sign: $(`.mark [data-n="${n}"]`),
 }));
 
-let W, H, V, wide, split, way, room, span, at, beats, engine, section, gas, camera, home, renderer, flame, slice, quality, studio, extras, lamp;
+let W, H, V, wide, split, way, room, shut, at, beats, engine, section, gas, camera, home, renderer, flame, slice, quality, studio, extras, lamp;
+
+const story = new Story();
 
 // ---- Where everything is, read once per window size and page
 function layout() {
   W = html.clientWidth; H = canvas.clientHeight || innerHeight; V = innerHeight; wide = WIDE.matches; split = SPLIT.matches;
   way = Flame.reach(W, H);
   if (route.id) {
-    // The scene gets what the text leaves free: the left of a wide window, the top of a narrow one.
-    const text = document.getElementById(route.id), high = parseFloat(getComputedStyle(text).paddingTop);
-    room = split ? { x: 0, y: 0, w: W - text.offsetWidth, h: H, cut: H } : { x: 0, y: 56, w: W, h: high - 56, cut: high };
-    span = Math.max(1, html.scrollHeight - V - text.lastElementChild.offsetHeight * 0.7);
+    // The scene gets what the text leaves free: the left of a wide window, the top of a narrow one. A
+    // heading counts as read once it has come up a third of the way.
+    const { article, steps } = stops.find((s) => s.id === route.id), high = parseFloat(getComputedStyle(article).paddingTop);
+    shut = html.hasAttribute('data-shut');
+    room = split ? { x: 0, y: 0, w: W - article.offsetWidth, h: H, cut: H } : { x: 0, y: 56, w: W, h: high - 56, cut: high };
+    story.lay(article, shut ? null : steps, split ? { view: H, top: 76, line: H * 0.66 } : { view: H, top: high + 34, line: high + (H - high) * 0.7 });
     return;
   }
   const top = (el) => el.getBoundingClientRect().top + scrollY, fit = (w, h) => Math.max(h, (w * H) / W), phone = W < 560;
@@ -124,16 +129,16 @@ function frame(now) {
   y = damp(y, scrollY, 10, dt);
   travel(dt);
   turn(dt);
-  const { q, phase, hole } = trip, open = phase === 'open' && !!q.scene, t = inv(0, span, y);
+  const { q, phase, hole } = trip, open = phase === 'open' && !!q.scene, t = open ? story.follow(dt, y) : story.t;
   // How much of the show the engine has, for the throttle and the sound.
   const stage = phase === 'open' ? 0 : (1 - hole) * (phase === 'home' ? inv(120, 560, pace(y)) : 0);
   // On the way in and out the engine is drawn over the scene, of which a picture is left for the flame.
-  const shown = hole > 0 && !!q.scene;
+  const shown = hole > 0 && !!q.scene, blank = phase === 'open' && shut;
   if (shown) drawScene(q, t, time, dt);
-  if (!open) drawEngine(time, dt);
+  if (!open && !blank) drawEngine(time, dt);
   if (shown && !open) drawFlame(q, time);
-  extras.update(dt, open ? { made: q.scene, t } : null, stage, phase === 'open' ? 0 : 0.4 + 0.6 * stage);
-  words(open, t);
+  extras.update(dt, open && shown ? { made: q.scene, t } : null, stage, phase === 'open' ? 0 : 0.4 + 0.6 * stage);
+  words(open && shown);
   if (measured) quality.judge((finished() - from) / 1000);
 }
 // Waits until the graphics card has drawn everything, and gives the time.
@@ -146,7 +151,8 @@ function go(id) {
   if (trip.phase === 'home') enter(q); else { trip.next = q; if (trip.phase !== 'out') leave(); }
 }
 function enter(q, clock = 0) {
-  q.loading ??= prepare(q); trip.aside = clock ? 1 : 0;
+  if (!shut) q.loading ??= prepare(q);
+  story.reset(); trip.aside = clock ? 1 : 0;
   // The crank runs on to the bottom of this cylinder's stroke, creeps through it while the title can be
   // read, and then squeezes it, once. Each entry is a time, an angle and a speed.
   const low = crank + 100 + ((((q.c.at - 306 - crank) % 360) + 360) % 360);
@@ -157,16 +163,18 @@ function swap(id) { show(id); layout(); y = scrollY; }
 
 function travel(dt) {
   const { q, phase } = trip;
+  // The reader can close the scene and open it again.
+  if (phase === 'open') { trip.hole = q.scene && !shut ? 1 : 0; if (!shut) q.loading ??= prepare(q); }
   if (phase === 'home' || phase === 'open') return;
   trip.clock += dt * trip.hurry;
   if (phase === 'in') {
     // It burns until the scene is there. The text does not wait for that.
-    if (!q.scene && !q.failed && trip.clock > SPARK + 0.3) { trip.clock = SPARK + 0.3; trip.late += dt; }
+    if (!q.scene && !q.failed && !shut && trip.clock > SPARK + 0.3) { trip.clock = SPARK + 0.3; trip.late += dt; }
     if (route.id !== q.id && trip.clock > 0.3) swap(q.id);
     if (trip.clock > SPARK + 0.5 || trip.late > 0.2) html.classList.add('arrived');
     if (trip.late > 0.2) trip.aside = damp(trip.aside, 1, 5, dt);
-    trip.hole = q.failed ? 0 : inv(SPARK + 0.12, OPEN, trip.clock) ** 1.6;
-    if (trip.clock >= OPEN) Object.assign(trip, { phase: 'open', hole: q.failed ? 0 : 1 });
+    trip.hole = q.scene && !shut ? inv(SPARK + 0.12, OPEN, trip.clock) ** 1.6 : 0;
+    if (trip.clock >= OPEN) trip.phase = 'open';
   } else {
     trip.hole = (1 - inv(0, SHUT, trip.clock)) ** 1.5;
     if (!trip.swapped && (trip.clock > LET || !trip.hole)) { trip.swapped = true; swap(trip.next?.id ?? null); }
@@ -245,21 +253,22 @@ function drawScene(q, t, time, dt) {
   q.note = note;
   shoot(eye, W, H, room, shot);
   if (quality.ratio > 0.8 || tick % 2 === 0) renderer.shadowMap.needsUpdate = true;
-  blind = split ? 0 : damp(blind, full ? 1 : 0, full ? 6 : 20, dt);
+  blind = split && !full ? 0 : damp(blind, full ? 1 : 0, full ? 6 : 20, dt);
   if (full) behindBlind(() => renderer.render(scene, eye)); else flame.take(renderer, scene, eye, W, H);
 }
 function drawFlame(q, time) {
   const { hole, phase } = trip, [x, up] = onScreen(q.c.side * 2.15, 0, q.c.z), k = Math.min(1, hole * 1.25);
   behindBlind(() => flame.draw(renderer, { x: lerp(x, W / 2, k), y: lerp(up, H / 2, k), r: hole * way, w: W, h: H, time, smoke: phase === 'out' }));
 }
-// In narrow windows a blind goes up once the scene is open and shows the text below it.
+// Once the scene is open, only the part of the window that the text leaves free is drawn. In narrow windows
+// this is also what shows the text, like a blind that goes up.
 function behindBlind(draw) {
-  if (blind > 0.004) { const h = Math.round(lerp(H, room.cut, blind)); renderer.setScissor(0, H - h, W, h); renderer.setScissorTest(true); }
+  if (blind > 0.004) { const w = split ? Math.ceil(lerp(W, room.w, blind)) : W, h = Math.round(lerp(H, room.cut, blind)); renderer.setScissor(0, H - h, w, h); renderer.setScissorTest(true); }
   draw(); renderer.setScissorTest(false);
 }
 
 // ---- Everything on the page that follows the engine
-function words(open, t) {
+function words(open) {
   const { phase, q, clock } = trip;
   // The cards are in place while the engine lies open between them.
   const hold = !at ? 0 : !wide || scrollY < at.over ? at.over - scrollY : Math.min(0, at.overEnd - scrollY);
@@ -290,7 +299,7 @@ function words(open, t) {
   }
   const note = open ? q.note ?? '' : '';
   if (note !== noted) { if (note) caption.lastElementChild.textContent = note; caption.classList.toggle('on', !!note); noted = note; }
-  if (open) caption.style.setProperty('--t', t.toFixed(3));
+  if (open) caption.style.setProperty('--t', story.part.toFixed(3));
   pedal.classList.toggle('on', wide && phase === 'home' && y > at.contact - V * 0.35);
 }
 
@@ -306,7 +315,10 @@ function ahead(now) {
 }
 async function prepare(q) {
   try {
-    const made = await (await SCENES[q.id]()).default({ renderer, env: home.environment }), { scene, camera: eye } = made;
+    const { default: build, steps } = await SCENES[q.id]();
+    q.steps = steps;
+    if (route.id === q.id) keep(q.article, split, layout);
+    const made = await build({ renderer }), { scene, camera: eye } = made;
     shoot(eye, W, H, { x: 0, y: 0, w: W, h: H }, made.update({ t: 0, time: 0, dt: 0.016, mouse, wide: split, open: 0, spin: 0 }).shot);
     await compiled(scene, eye);
     await new Promise((done) => rehearsals.push({ q, parts: kinds(scene, eye), done }));
@@ -350,7 +362,7 @@ async function ready(scene, eye) {
 }
 const rehearsals = [];
 function rehearse(now) {
-  const { phase, q } = trip, job = phase === 'in' ? rehearsals.find((r) => r.q === q) : phase === 'home' && now - calm > 250 && now > rested && rehearsals[0];
+  const { phase, q } = trip, job = phase === 'in' || phase === 'open' ? rehearsals.find((r) => r.q === q) : phase === 'home' && now - calm > 250 && now > rested && rehearsals[0];
   if (!job) return;
   const from = performance.now(); job.parts.shift()?.();
   // Whatever took long is followed by a rest, so that the engine keeps moving in between.
@@ -382,7 +394,7 @@ export async function start(fail) {
   quality = new Quality((ratio) => { renderer.setPixelRatio(ratio); size(); }, stop);
   let seen = `${W}x${H}`;
   const again = () => { layout(); if (seen !== `${W}x${H}`) { seen = `${W}x${H}`; size(); } };
-  addEventListener('resize', again);
+  for (const type of ['resize', 'split']) addEventListener(type, again);
   new ResizeObserver(again).observe(document.body);
   // While the parts of the engine are being made, the graphics card gets ready for them. The page
   // stays as it is until the engine can run without a hitch.

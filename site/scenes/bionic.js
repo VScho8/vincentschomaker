@@ -146,13 +146,14 @@ export const TOOLS = [
   },
 ];
 
-// ---- The timetable, in beats that follow one another. `gap` moves a beat against the one before.
+// ---- The timetable, in beats that follow one another. `gap` moves a beat against the one before. At the
+// end of a step (see wrench.js) everything has come to rest, so nothing may overlap there.
 const beats = {}; let clock = 0;
 const beat = (name, length, gap = 0) => { beats[name] = [clock + gap, clock + gap + length]; clock += gap + length; };
-beat('show', 3); beat('lift', 1.4); beat('unspring', 1.5, -0.4); beat('pull', 1.2, -0.3); beat('unjaw', 3.2, -0.3); beat('split', 1.6, -0.3); beat('spread', 5, -0.4); beat('measure', 5, -0.6);
-beat('inner', 2.4); beat('short', 1.5, -0.3); beat('on1', 1.8, -0.2); beat('flip1', 2.4); beat('ram1', 3); beat('off1', 1.5); beat('stand', 1.8, -0.7); beat('seat', 1.1, -0.2);
-beat('plateA', 1.9); beat('long', 2.6, -0.4); beat('on2', 1.8, -0.2); beat('flip2', 2.4); beat('unstand', 1.6); beat('spacer', 1.8, -0.8); beat('plateB', 1.9, -0.3); beat('jaw', 5.6, -0.5); beat('pin', 2.8, -0.7); beat('ram2', 5); beat('off2', 1.5);
-beat('on3', 1.8, -0.3); beat('flip3', 2.4); beat('ram3', 4.6); beat('off3', 1.5); beat('spring', 3.8, -0.3); beat('flex', 3); beat('over', 2.4, -0.1); beat('down', 1.2, -0.2); beat('close', 1.5); beat('turn', 2.6); beat('rest', 0.8);
+beat('show', 3); beat('lift', 1.4); beat('unspring', 1.5, -0.4); beat('pull', 1.2, -0.3); beat('unjaw', 3.2, -0.3); beat('split', 1.6, -0.3); beat('spread', 5); beat('measure', 5);
+beat('inner', 2.4); beat('short', 1.5, -0.3); beat('on1', 1.8); beat('flip1', 2.4); beat('ram1', 3); beat('off1', 1.9); beat('stand', 1.8, -0.7); beat('seat', 1.1, -0.2);
+beat('plateA', 1.9); beat('long', 2.6, -0.4); beat('on2', 1.8); beat('flip2', 2.4); beat('unstand', 1.6); beat('spacer', 1.8); beat('plateB', 1.9, -0.3); beat('jaw', 5.6); beat('pin', 2.8, -0.7); beat('ram2', 5); beat('off2', 1.9);
+beat('on3', 1.8); beat('flip3', 2.4); beat('ram3', 4.6); beat('off3', 1.9); beat('spring', 3.8); beat('flex', 3); beat('over', 2.4, -0.1); beat('down', 1.2, -0.2); beat('close', 1.5); beat('turn', 2.6); beat('rest', 0.8);
 export const LENGTH = clock;
 export const clockAt = (t) => t * LENGTH, when = (name) => beats[name];
 const run = (name, c) => inv(...beats[name], c), ease = (name, c) => smooth(...beats[name], c);
@@ -259,7 +260,7 @@ for (let i = 0; i < 6; i++) { const a = start('jaw', i, 0.74); fetch(`jaw${i}`, 
 // The tools come from outside the picture and leave it again.
 const withStack = (c) => onStack(c, [0, 0], 0, 0), held = (c0) => { const p = withStack(c0); return () => p; }, off = (x, z, flip) => () => ({ x, y: 0.5, z, yaw: 0, flip, turn: 0 });
 const slide = (p, q, u) => ({ ...blendPose(p, q, smooth(0.2, 1, u)), z: p.z + 0.35 * smooth(0, 0.3, u) });
-const tool = (k, arrive, flip, last, leave) => { const id = `tool${k}`; go(id, -1, -1, off(14, 5.5, flip)); go(id, ...beats[arrive], withStack, over(1.6)); go(id, beats[last][1], beats[last][1], held(beats[last][1])); go(id, beats[leave][0] + 0.55, beats[leave][1] + 0.5, off(14, 1.2, flip + Math.PI), slide); };
+const tool = (k, arrive, flip, last, leave) => { const id = `tool${k}`; go(id, -1, -1, off(14, 5.5, flip)); go(id, ...beats[arrive], withStack, over(1.6)); go(id, beats[last][1], beats[last][1], held(beats[last][1])); go(id, beats[leave][0] + 0.4, beats[leave][1], off(14, 1.2, flip + Math.PI), slide); };
 tool(0, 'on1', 0, 'ram1', 'off1'); tool(1, 'on2', Math.PI, 'ram2', 'off2'); tool(2, 'on3', Math.PI * 2, 'ram3', 'off3');
 go('tool3', -1, -1, off(-14, 1.6, Math.PI)); go('tool3', ...beats.stand, held(beats.seat[1]), (p, q, u) => ({ ...blendPose(p, q, smooth(0, 0.86, u)), z: q.z + 0.3 * (1 - smooth(0.8, 1, u)) }));
 go('tool3', beats.seat[1], beats.seat[1], withStack); go('tool3', ...beats.unstand, off(-14, 5, Math.PI * 2), over(0));
@@ -291,6 +292,6 @@ export function wrenchAt(t) {
     if (now && c < beats[name][1]) ram = lerp(TABLE + 8, seatOf(k) + top + REACH * (1 - s.press), s.near);
     ORDER[name].forEach((n, j) => { set[`${['short', 'long', 'pin'][k]}${n}`] = Math.max(riveted, now ? s.done(j, (tail - top) / REACH) : 0); });
   }
-  const bolt = smooth(beats.flex[1] - 1.4, beats.over[0] + 0.4, c);
+  const bolt = smooth(beats.over[0], beats.over[0] + 1.7, c);
   return { c, deg: degreesAt(c), poses, set, ram, spring: springAt(c), bolt: { x: 12 * (1 - bolt), y: 0, z: TABLE + 0.25 * smooth(0, 0.2, 1 - bolt), yaw: 0.9 * ease('turn', c) - outerTurn(degAt(BOLT)), shown: bolt > 0 }, measure: run('measure', c), ghost: smooth(beats.spring[0] + 1.2, beats.spring[0] + 2, c) * (1 - ease('over', c)), peg: ease('lift', c) - smooth(beats.off3[1] - 0.5, beats.off3[1], c) };
 }
