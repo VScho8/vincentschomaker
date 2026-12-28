@@ -49,12 +49,11 @@ const story = new Story();
 // ---- Where everything is, read once per window size and page
 function layout() {
   W = html.clientWidth; H = canvas.clientHeight || innerHeight; V = innerHeight; wide = WIDE.matches; split = SPLIT.matches;
-  way = Flame.reach(W, H);
+  way = Flame.reach(W, H); shut = html.hasAttribute('data-shut');
   if (route.id) {
     // The scene gets what the text leaves free: the left of a wide window, the top of a narrow one. A
     // heading counts as read once it has come up a third of the way.
     const { article, steps } = stops.find((s) => s.id === route.id), high = parseFloat(getComputedStyle(article).paddingTop);
-    shut = html.hasAttribute('data-shut');
     room = split ? { x: 0, y: 0, w: W - article.offsetWidth, h: H, cut: H } : { x: 0, y: 56, w: W, h: high - 56, cut: high };
     story.lay(article, shut ? null : steps, split ? { view: H, top: 76, line: H * 0.66 } : { view: H, top: high + 34, line: high + (H - high) * 0.7 });
     return;
@@ -151,7 +150,6 @@ function go(id) {
   if (trip.phase === 'home') enter(q); else { trip.next = q; if (trip.phase !== 'out') leave(); }
 }
 function enter(q, clock = 0) {
-  if (!shut) q.loading ??= prepare(q);
   story.reset(); trip.aside = clock ? 1 : 0;
   // The crank runs on to the bottom of this cylinder's stroke, creeps through it while the title can be
   // read, and then squeezes it, once. Each entry is a time, an angle and a speed.
@@ -163,8 +161,9 @@ function swap(id) { show(id); layout(); y = scrollY; }
 
 function travel(dt) {
   const { q, phase } = trip;
-  // The reader can close the scene and open it again.
-  if (phase === 'open') { trip.hole = q.scene && !shut ? 1 : 0; if (!shut) q.loading ??= prepare(q); }
+  // The reader can hide the scene and show it again. While it is hidden, it is not even loaded.
+  if (q && phase !== 'out' && !shut) q.loading ??= prepare(q);
+  if (phase === 'open') trip.hole = q.scene && !shut ? 1 : 0;
   if (phase === 'home' || phase === 'open') return;
   trip.clock += dt * trip.hurry;
   if (phase === 'in') {
@@ -307,7 +306,7 @@ function words(open) {
 // while the page stands still, one after the other.
 let fetched = false;
 function ahead(now) {
-  if (trip.phase !== 'home' || intro < 1) return;
+  if (trip.phase !== 'home' || intro < 1 || shut) return;
   if (!fetched && y > at.over - V * 1.5) { fetched = true; for (const s of stops) SCENES[s.id]().catch(() => {}); }
   if (coarse.matches || y < V * 0.5 || now - calm < 700 || stops.some((s) => s.loading && !s.scene && !s.failed)) return;
   const s = stops.find((s) => !s.loading);
@@ -419,7 +418,7 @@ export async function start(fail) {
   if (route.id) { intro = 1; enter(stops.find((s) => s.id === route.id), READ - 0.4); } else if (y > V) intro = 1;
   // Pointing at a card or at its cylinder lights that cylinder.
   for (const s of stops) for (const el of [s.card, s.bore]) {
-    const on = (e) => { if (e.type === 'focus' && !el.matches(':focus-visible')) return; for (const o of stops) o.aim = o === s ? 1 : 0; s.card.classList.add('aimed'); s.lead[2]?.parentNode.classList.add('aimed'); s.loading ??= prepare(s); };
+    const on = (e) => { if (e.type === 'focus' && !el.matches(':focus-visible')) return; for (const o of stops) o.aim = o === s ? 1 : 0; s.card.classList.add('aimed'); s.lead[2]?.parentNode.classList.add('aimed'); if (!shut) s.loading ??= prepare(s); };
     const off = () => { s.aim = 0; s.card.classList.remove('aimed'); s.lead[2]?.parentNode.classList.remove('aimed'); };
     el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') on(e); }); el.addEventListener('focus', on);
     el.addEventListener('pointerleave', off); el.addEventListener('blur', off); el.addEventListener('click', off);

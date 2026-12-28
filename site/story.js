@@ -20,15 +20,16 @@ function deal(chapters, heights) {
   return out;
 }
 
-// Runs a change that gives the text other measures, and puts the line that is being read back in its place.
+// Runs a change that gives the text other measures, and puts the line that is being read back in its
+// place: a little below the top of the text, which on narrow windows is the lower edge of the animation.
 export function keep(article, split, change) {
-  const line = split ? innerHeight * 0.3 : parseFloat(getComputedStyle(article).paddingTop) + 60, top = (el) => el.getBoundingClientRect().top, by = (y) => scrollBy({ top: y, behavior: 'instant' });
+  const reading = () => (split ? innerHeight * 0.3 : parseFloat(getComputedStyle(article).paddingTop) + 60), top = (el) => el.getBoundingClientRect().top, by = (y) => scrollBy({ top: y, behavior: 'instant' }), line = reading();
   const parts = [...article.querySelectorAll('.part')], part = parts.findLast((p) => top(p) <= line) ?? parts[0], hold = part.firstElementChild, slack = () => part.offsetHeight - hold.offsetHeight;
   // Text that stands still while the animation runs keeps its place in that stretch.
   const shift = top(hold) - top(part);
-  if (shift > 1) { const done = shift / slack(); change(); return by(top(part) + done * slack() - (parseFloat(hold.style.top) || line - 60)); }
+  if (shift > 1) { const done = shift / slack(); change(); return by(top(part) + done * slack() - (parseFloat(hold.style.top) || reading() - 60)); }
   const el = [...hold.children].findLast((e) => top(e) <= line) ?? hold.firstElementChild, done = Math.min(1, (line - top(el)) / el.offsetHeight);
-  change(); by(top(el) + done * el.offsetHeight - line);
+  change(); by(top(el) + done * el.offsetHeight - reading());
 }
 
 export class Story {
