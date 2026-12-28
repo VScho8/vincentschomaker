@@ -1,0 +1,68 @@
+// The title of a project as the charge in its cylinder. The typeface has a width axis (50 to 150) and
+// a weight axis, and both are solved every frame so that the words exactly fill the space they get.
+import { clamp, lerp, make } from './kit.js';
+
+const FACE = 'Anybody', WIDTHS = [50, 62.5, 75, 87.5, 100, 112.5, 125, 137.5, 150], WEIGHTS = [300, 450, 600, 750, 900];
+const CAP = 0.675, CAP_TOP = 0.1025; // capital height, and the gap above it, in ems
+
+// Advance widths in ems for each string over a grid of both axes, read in one layout pass.
+const table = new Map();
+export function measure(list) {
+  const box = make('div', { ariaHidden: 'true' }), cells = [];
+  box.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:100px ${FACE},sans-serif;font-kerning:none`;
+  for (const text of new Set(list)) for (const g of WEIGHTS) for (const w of WIDTHS) {
+    const s = make('span', { textContent: text });
+    s.style.cssText = `position:absolute;font-variation-settings:"wdth" ${w},"wght" ${g}`;
+    box.append(s);
+    cells.push([text, s]);
+  }
+  document.body.append(box);
+  for (const [text, s] of cells) table.set(text, [...(table.get(text) ?? []), s.getBoundingClientRect().width / 100]);
+  box.remove();
+}
+
+export function advance(text, wdth, wght) {
+  const n = WIDTHS.length, t = table.get(text), x = clamp((wdth - 50) / 12.5, 0, n - 1.001), y = clamp((wght - 300) / 150, 0, WEIGHTS.length - 1.001);
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, k = j * n + i;
+  return lerp(lerp(t[k], t[k + 1], u), lerp(t[k + n], t[k + n + 1], u), y - j);
+}
+
+const axes = (w, g) => `"wdth" ${w},"wght" ${g}`;
+
+// One word to a line, every line as wide as the chamber.
+export class Charge {
+  constructor(el) {
+    this.el = el;
+    this.words = [...el.querySelectorAll('.word')].map((w) => ({ el: w, text: w.dataset.word.toUpperCase(), letters: [...w.children], look: '' }));
+  }
+
+  // `fill` is the height the lines should take up. Narrow letters at a fixed measure are
+  // tall ones, so the width axis is found by halving; what the axis cannot do is scaled.
+  layout(width, height, fill, weight) {
+    const { words } = this, gap = height * 0.045, tall = fill * height - gap * (words.length - 1);
+    const total = (w) => words.reduce((s, { text }) => s + (CAP * width) / advance(text, w, weight), 0);
+    let lo = 50, hi = 150;
+    for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (total(mid) > tall) lo = mid; else hi = mid; }
+    const w = Math.round(lo), g = Math.round(weight / 10) * 10, squash = Math.min(1, total(w) / tall);
+    const sizes = words.map(({ text }) => width / advance(text, w, g) / squash);
+    let y = (height - sizes.reduce((s, f) => s + f * CAP, 0) - gap * (words.length - 1)) / 2;
+    const look = axes(w, g);
+    words.forEach((word, i) => {
+      const size = sizes[i];
+      if (word.look !== look) word.el.style.fontVariationSettings = word.look = look;
+      word.el.style.fontSize = `${size.toFixed(1)}px`;
+      word.el.style.transform = `translate(0,${(y - CAP_TOP * size).toFixed(1)}px) scale(${squash.toFixed(4)},1)`;
+      y += size * CAP + gap;
+    });
+  }
+
+  // The flame starts at the plug and takes the letters one by one; `front` is how far it has come
+  // across the chamber, `side` on which side the plug sits.
+  burn(front, side) {
+    for (const word of this.words) word.letters.forEach((l, i) => {
+      const x = (i + 0.5) / word.letters.length, k = Math.round(clamp((front - (side < 0 ? x : 1 - x)) * 3.5) * 16);
+      if ((word.burnt ??= [])[i] === k) return;
+      word.burnt[i] = k; l.style.opacity = k ? 1 - (k / 16) ** 2 : ''; l.style.color = k ? '#3a0d02' : '';
+    });
+  }
+}

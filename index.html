@@ -1,684 +1,77 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-page="home">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Vincent Schomaker's Portfolio</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..500&display=swap" rel="stylesheet" />
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --clay-light: #f2ebe1;
-      --clay-dark:  #d4c5b0;
-      --green:      #4a7c59;
-      --green-light:#6a9e78;
-      --green-pale: #d6e8dc;
-      --ink:        #2a2420;
-      --ink-mid:    #5a4e46;
-      --white:      #faf7f3;
-      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
-      --serif: "Playfair Display", "Didot", Georgia, serif;
-      --nav-h: 64px;
-    }
-    html { scroll-behavior: smooth; scroll-padding-top: 76px; }
-    body {
-      font-family: var(--sans);
-      background: #faf5ee;
-      color: var(--ink);
-      overflow-x: hidden;
-      position: relative;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-    .bg-aurora {
-      position: fixed; inset: 0; z-index: -2; pointer-events: none;
-    }
-    .bg-aurora-layer {
-      position: absolute; inset: -25%;
-      background: linear-gradient(135deg,
-        #d0e9d3 0%,
-        #aad2ac 24%,
-        #fae3c3 54%,
-        #f9d4c5 80%,
-        #cce6ce 100%
-      );
-      transform: translateZ(0);
-      will-change: transform;
-      backface-visibility: hidden;
-      animation: auroraFloat 46s ease-in-out infinite alternate;
-    }
-    @keyframes auroraFloat {
-      0%   { transform: translate3d(-3%, -2%, 0) scale(1.06); }
-      50%  { transform: translate3d(2.5%, 2.5%, 0) scale(1.12); }
-      100% { transform: translate3d(-2%, 3%, 0) scale(1.08); }
-    }
-    .bg-aurora-blob {
-      position: fixed; border-radius: 50%;
-      pointer-events: none; filter: blur(90px); z-index: -1;
-      will-change: transform; backface-visibility: hidden;
-    }
-    .bg-aurora-blob-1 {
-      width: 680px; height: 580px;
-      top: -150px; left: -100px;
-      background: radial-gradient(circle, rgba(74,124,89,0.21) 0%, rgba(106,158,120,0.08) 55%, transparent 75%);
-      animation: blobDrift1 26s ease-in-out infinite;
-    }
-    .bg-aurora-blob-2 {
-      width: 620px; height: 520px;
-      top: 20vh; right: -120px;
-      background: radial-gradient(circle, rgba(255,160,80,0.17) 0%, rgba(240,130,60,0.06) 55%, transparent 75%);
-      animation: blobDrift2 32s ease-in-out infinite;
-    }
-    .bg-aurora-blob-3 {
-      width: 540px; height: 500px;
-      bottom: 6vh; left: 22%;
-      background: radial-gradient(circle, rgba(140,195,140,0.16) 0%, rgba(74,124,89,0.055) 55%, transparent 75%);
-      animation: blobDrift3 36s ease-in-out infinite;
-    }
-    @keyframes blobDrift1 {
-      0%,100% { transform: translate3d(0,0,0) scale(1); }
-      40%     { transform: translate3d(55px,75px,0) scale(1.07); }
-      70%     { transform: translate3d(-35px,40px,0) scale(0.96); }
-    }
-    @keyframes blobDrift2 {
-      0%,100% { transform: translate3d(0,0,0) scale(1); }
-      35%     { transform: translate3d(-65px,-45px,0) scale(1.09); }
-      65%     { transform: translate3d(45px,58px,0) scale(0.94); }
-    }
-    @keyframes blobDrift3 {
-      0%,100% { transform: translate3d(0,0,0) scale(1); }
-      45%     { transform: translate3d(58px,-65px,0) scale(1.06); }
-      75%     { transform: translate3d(-48px,32px,0) scale(1.04); }
-    }
-    nav {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 12px 32px;
-      min-height: var(--nav-h);
-      background: rgba(250,247,242,0.40);
-      backdrop-filter: blur(28px) saturate(1.9);
-      -webkit-backdrop-filter: blur(28px) saturate(1.9);
-      border-bottom: 1px solid rgba(255,255,255,0.45);
-      box-shadow:
-        0 8px 32px rgba(42,36,32,0.10),
-        inset 0 1px 0 rgba(255,255,255,0.65),
-        inset 0 -1px 0 rgba(255,255,255,0.18);
-      transform: translateY(-130%);
-      opacity: 0;
-      pointer-events: none;
-      transition: transform 0.55s cubic-bezier(0.22,1,0.36,1), opacity 0.4s ease;
-    }
-    nav::after {
-      content: ''; position: absolute; inset: 0; pointer-events: none;
-      background: linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 38%);
-      opacity: 0.55;
-    }
-    nav.nav-visible {
-      transform: translateY(0);
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .nav-logo {
-      position: relative;
-      display: inline-flex; align-items: center;
-      padding: 9px 18px; border-radius: 999px;
-      text-decoration: none;
-      background: rgba(255,255,255,0.16);
-      border: 1px solid rgba(255,255,255,0.5);
-      box-shadow:
-        0 8px 26px rgba(42,36,32,0.10),
-        inset 0 1px 0 rgba(255,255,255,0.85),
-        inset 0 -2px 4px rgba(255,255,255,0.22);
-      backdrop-filter: blur(20px) saturate(1.8);
-      -webkit-backdrop-filter: blur(20px) saturate(1.8);
-      opacity: 0;
-      transition: opacity 0.25s ease;
-    }
-    .nav-logo-text {
-      font-family: var(--serif);
-      font-weight: 400; font-style: normal;
-      font-size: 1.06rem;
-      letter-spacing: -0.01em; line-height: 1;
-      color: transparent;
-      white-space: nowrap;
-    }
-    .nav-tiles { display: flex; gap: 6px; list-style: none; }
-    .nav-tiles li a {
-      display: flex; align-items: center; text-decoration: none;
-      font-family: var(--sans);
-      font-size: 0.82rem; font-weight: 500; letter-spacing: 0.01em; color: var(--ink-mid);
-      padding: 9px 16px; border-radius: 999px;
-      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.42);
-      box-shadow: 0 6px 18px rgba(42,36,32,0.06), inset 0 1px 0 rgba(255,255,255,0.7);
-      transition: background 0.22s, color 0.22s, box-shadow 0.22s, border-color 0.22s, transform 0.12s;
-      backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
-    }
-    .nav-tiles li a:hover { background: rgba(255,255,255,0.42); color: var(--green); box-shadow: 0 12px 28px rgba(74,124,89,0.14), inset 0 1px 0 rgba(255,255,255,0.9); transform: translateY(-1px); }
-    .nav-tiles li a.active {
-      background: rgba(74,124,89,0.18);
-      color: var(--green);
-      border-color: rgba(74,124,89,0.42);
-      box-shadow: 0 8px 22px rgba(74,124,89,0.20), inset 0 1px 0 rgba(255,255,255,0.78);
-    }
-    #floatingName {
-      position: fixed; left: 0; top: 0; z-index: 101;
-      font-family: var(--serif);
-      font-weight: 700; font-style: normal;
-      letter-spacing: -0.01em; line-height: 1;
-      color: var(--green);
-      white-space: nowrap;
-      transform-origin: top left;
-      will-change: transform;
-      cursor: pointer;
-      opacity: 0;
-      transition: opacity 0.4s ease;
-      -webkit-user-select: none; user-select: none;
-    }
-    #floatingName.ready { opacity: 1; }
-    #fnFirst, #fnLast { position: absolute; top: 0; left: 0; white-space: nowrap; display: block; }
-    #hero {
-      min-height: 100vh;
-      padding: 0 80px;
-      background: transparent; position: relative; overflow: hidden;
-      display: flex; align-items: center;
-    }
-    .hero-inner {
-      width: 100%; max-width: 1320px; margin: 0 auto;
-      min-height: 100vh;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      column-gap: clamp(48px, 6vw, 100px);
-      align-items: center;
-      padding: 100px 0 80px;
-    }
-    .hero-namewrap {
-      display: flex; flex-direction: column; justify-content: center;
-      position: relative;
-    }
-    .hero-namewrap::before {
-      content: '';
-      display: block;
-      width: 48px; height: 2px;
-      background: var(--green);
-      margin-bottom: 28px;
-      border-radius: 2px;
-    }
-    .hero-about {
-      display: flex; flex-direction: column; justify-content: center;
-      padding-left: clamp(24px, 3vw, 56px);
-      border-left: 1px solid rgba(74,124,89,0.20);
-      position: relative; z-index: 1;
-    }
-    .hero-name {
-      font-family: var(--serif);
-      font-weight: 700; font-style: normal;
-      font-size: clamp(3.2rem, 8.5vw, 8.8rem);
-      line-height: 1.0;
-      letter-spacing: -0.03em;
-      color: transparent;
-      white-space: normal;
-      margin-bottom: 0;
-    }
-    .hero-tagline {
-      font-size: clamp(0.88rem, 1.2vw, 1.02rem); font-weight: 400; line-height: 1.75;
-      color: var(--ink-mid); max-width: 520px;
-      margin-top: clamp(16px, 2vw, 28px);
-    }
-    .hero-about .section-label { margin-bottom: 14px; }
-    .hero-about .section-title { margin-bottom: 24px; font-size: clamp(1.5rem, 2.2vw, 2.1rem); }
-    .hero-about p { font-size: 0.97rem; line-height: 1.82; color: var(--ink-mid); }
-    .hero-about p + p { margin-top: 16px; }
-    .scroll-hint {
-      position: absolute; bottom: 30px; left: 50%;
-      transform: translateX(-50%);
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
-      color: var(--ink-mid); font-size: 0.72rem;
-      letter-spacing: 0.14em; text-transform: uppercase;
-      transition: opacity 0.4s ease;
-      opacity: 0.85;
-    }
-    .scroll-hint svg { animation: scrollArrow 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite; will-change: transform; }
-    @keyframes scrollArrow {
-      0%, 100% { transform: translate3d(0, 0, 0); }
-      50%      { transform: translate3d(0, 6px, 0); }
-    }
-    section { padding: 100px 80px; }
-    #projects, #contact { scroll-margin-top: 76px; }
-    .section-label { font-family: var(--sans); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--green); margin-bottom: 12px; }
-    .section-title { font-family: var(--serif); font-weight: 600; font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.15; color: var(--ink); margin-bottom: 48px; }
-    #projects {
-      background: rgba(255,252,248,0.62);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      position: relative; isolation: isolate;
-    }
-    #projects::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 85%, rgba(74,124,89,0.08) 0%, transparent 36%); z-index: 0; }
-    #projects > * { position: relative; z-index: 1; }
-    .projects-grid { display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-rows: 260px; gap: 20px; grid-auto-flow: row dense; }
-    .tile-wrapper { position: relative; cursor: pointer; border-radius: 24px; overflow: visible; isolation: isolate; }
-    .tile-wrapper:nth-child(1) { grid-column: 1 / span 7; grid-row: 1 / span 2; }
-    .tile-wrapper:nth-child(2) { grid-column: 8 / span 5; grid-row: 1 / span 2; }
-    .tile-wrapper:nth-child(3) { grid-column: 1 / span 5; grid-row: 3 / span 2; }
-    .tile-wrapper:nth-child(4) { grid-column: 6 / span 7; grid-row: 3 / span 2; }
-    .tile-wrapper::before { content: ''; position: absolute; inset: 12px 8px -18px; border-radius: 24px; background: rgba(42,36,32,0.5); filter: blur(26px); opacity: 0; transform: translateY(8px) scaleX(0.9); transition: opacity 0.35s, transform 0.35s; z-index: 0; pointer-events: none; will-change: opacity, transform; }
-    .tile-wrapper:hover::before { opacity: 0.4; transform: translateY(16px) scaleX(0.88); }
-    .project-tile {
-      border-radius: 24px; overflow: hidden; clip-path: inset(0 round 24px); position: relative; width: 100%; height: 100%; z-index: 1;
-      box-shadow:
-        0 14px 40px rgba(42,36,32,0.16),
-        0 2px 6px rgba(42,36,32,0.10);
-      transition: box-shadow 0.35s, transform 0.35s;
-    }
-    .tile-wrapper:hover .project-tile {
-      transform: translateY(-3px);
-      box-shadow:
-        0 26px 60px rgba(42,36,32,0.22),
-        0 4px 12px rgba(42,36,32,0.12);
-    }
-    .project-tile::after {
-      content: ''; position: absolute; inset: 0; z-index: 5; border-radius: inherit; pointer-events: none;
-      background: linear-gradient(132deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.08) 20%, transparent 44%, transparent 100%);
-      mix-blend-mode: screen; opacity: 0.75;
-    }
-    .tile-bg { position: absolute; inset: 0; background-size: cover; background-position: center; border-radius: inherit; filter: saturate(0.95) brightness(0.95); transition: filter 0.3s; }
-    .tile-wrapper:hover .tile-bg { filter: saturate(1.05) brightness(1); }
-    .tile-overlay { position: absolute; inset: 0; z-index: 2; background: linear-gradient(160deg, rgba(42,36,32,0.18) 0%, rgba(42,36,32,0.62) 100%); border-radius: inherit; }
-    .tile-sheen { position: absolute; inset: 0; z-index: 3; border-radius: inherit; background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.40) 0%, rgba(255,255,255,0.16) 18%, transparent 46%); pointer-events: none; transition: opacity 0.25s ease; opacity: 0; mix-blend-mode: screen; }
-    .tile-wrapper:hover .tile-sheen { opacity: 1; }
-    .tile-content { position: absolute; inset: 0; z-index: 4; padding: 28px 26px; display: flex; flex-direction: column; justify-content: flex-end; border-radius: inherit; pointer-events: none; }
-    .tile-tag {
-      align-self: flex-start;
-      background: rgba(74,124,89,0.34);
-      border: 1px solid rgba(106,158,120,0.55);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
-      backdrop-filter: blur(10px) saturate(1.6); -webkit-backdrop-filter: blur(10px) saturate(1.6);
-      color: var(--green-pale); font-family: var(--sans); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-      padding: 5px 12px; border-radius: 20px; margin-bottom: 10px;
-    }
-    .tile-title { font-family: var(--serif); font-weight: 600; font-size: 1.85rem; color: #fff; line-height: 1.2; margin-bottom: 6px; text-shadow: 0 1px 10px rgba(42,36,32,0.45); }
-    .tile-desc { font-family: var(--sans); font-size: 0.82rem; color: rgba(255,255,255,0.82); line-height: 1.5; text-shadow: 0 1px 4px rgba(42,36,32,0.3); }
-    #contact {
-      background: transparent;
-      display: flex; flex-direction: column; align-items: center; text-align: center;
-    }
-    #contact .section-label, #contact .section-title { text-align: center; }
-    .contact-card { max-width: 720px; width: 100%; background: rgba(255,255,255,0.50); border: 1px solid rgba(255,255,255,0.75); border-radius: 28px; box-shadow: 0 8px 40px rgba(42,36,32,0.10), 0 2px 8px rgba(42,36,32,0.06), inset 0 1px 0 rgba(255,255,255,0.92); backdrop-filter: blur(22px) saturate(1.6); -webkit-backdrop-filter: blur(22px) saturate(1.6); overflow: hidden; }
-    .contact-card-header { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 44px 28px; background: linear-gradient(175deg, rgba(214,232,220,0.50) 0%, rgba(242,235,225,0.20) 100%); border-bottom: 1px solid rgba(212,197,176,0.35); }
-    .headshot-frame { width: 150px; height: 150px; border-radius: 50%; overflow: hidden; background: var(--clay-dark); border: 3px solid rgba(255,255,255,0.85); box-shadow: 0 0 0 4px rgba(74,124,89,0.18), 0 8px 24px rgba(42,36,32,0.14); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .headshot-frame img { width: 100%; height: 100%; object-fit: cover; }
-    .headshot-name { font-family: var(--serif); font-weight: 500; font-size: 1.25rem; color: var(--ink); font-style: italic; margin-top: 2px; }
-    .headshot-role { font-family: var(--sans); font-size: 0.75rem; color: var(--green); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; }
-    .contact-card-body { padding: 32px 44px 40px; }
-    .contact-intro { margin-bottom: 28px; }
-    .contact-intro p { font-size: 0.96rem; line-height: 1.75; color: var(--ink-mid); }
-    .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 36px; text-align: left; }
-    .contact-item { display: flex; flex-direction: column; gap: 4px; }
-    .contact-label { font-family: var(--sans); font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--green); font-weight: 600; }
-    .contact-value { font-size: 0.93rem; color: var(--ink); text-decoration: none; transition: color 0.2s; word-break: break-word; }
-    a.contact-value:hover { color: var(--green); }
-    footer { background: var(--ink); color: rgba(255,255,255,0.45); text-align: center; padding: 28px; font-size: 0.78rem; letter-spacing: 0.06em; }
-    footer span { color: var(--green-light); }
-    .modal-overlay { position: fixed; inset: 0; z-index: 200; background: rgba(42,36,32,0.55); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
-    .modal-overlay.open { opacity: 1; pointer-events: all; }
-    .modal { background: var(--white); border-radius: 20px; max-width: 820px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 48px; position: relative; transform: translateY(24px) scale(0.97); transition: transform 0.3s; box-shadow: 0 30px 80px rgba(42,36,32,0.25); }
-    .modal-overlay.open .modal { transform: translateY(0) scale(1); }
-    .modal-close { position: absolute; top: 20px; right: 20px; width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--clay-light); cursor: pointer; font-size: 1.1rem; color: var(--ink-mid); display: flex; align-items: center; justify-content: center; transition: background 0.2s; z-index: 2; }
-    .modal-close:hover { background: var(--clay-dark); }
-    .modal-tag { display: inline-block; background: var(--green-pale); color: var(--green); font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; padding: 5px 12px; border-radius: 20px; margin-bottom: 16px; }
-    .modal-title { font-family: var(--serif); font-weight: 600; font-size: 1.95rem; margin-bottom: 16px; color: var(--ink); }
-    .modal-meta { margin-top: 4px; margin-bottom: 28px; padding-bottom: 22px; border-bottom: 1px solid var(--clay-dark); display: flex; gap: 28px; flex-wrap: wrap; }
-    .meta-item { display: flex; flex-direction: column; gap: 3px; }
-    .meta-key { font-family: var(--sans); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--green); }
-    .meta-val { font-size: 0.9rem; color: var(--ink); }
-    .modal-body { font-size: 0.95rem; line-height: 1.75; color: var(--ink-mid); }
-    .modal-body h3 { font-family: var(--serif); font-weight: 600; color: var(--ink); margin: 8px 0 6px; font-size: 1.2rem; }
-    .modal-body img + h3, .modal-body .modal-video-wrap + h3 { margin-top: -10px; }
-    .modal-body p + p { margin-top: 14px; }
-    .modal-video-wrap { margin: 20px auto; width: 100%; max-width: 640px; aspect-ratio: 16/9; border-radius: 14px; overflow: hidden; background: rgba(42,36,32,0.08); border: 1px solid rgba(255,255,255,0.55); box-shadow: 0 4px 18px rgba(0,0,0,0.10); display: flex; align-items: center; justify-content: center; position: relative; }
-    .modal-video-wrap video { width: 100%; height: 100%; object-fit: cover; border-radius: 13px; display: block; }
-    @media (max-width: 900px) {
-      #hero { padding: 0 32px; }
-      .hero-inner { grid-template-columns: 1fr; padding: 110px 0 80px; gap: 48px; }
-      .hero-namewrap::before { margin-bottom: 20px; }
-      .hero-about { border-left: none; border-top: 1px solid rgba(74,124,89,0.18); padding-left: 0; padding-top: 40px; }
-      .hero-tagline { max-width: none; }
-      section { padding: 76px 32px; }
-      nav { padding: 10px 18px; }
-      .nav-tiles { gap: 5px; }
-      .nav-tiles li a { padding: 8px 13px; font-size: 0.78rem; }
-      .nav-logo { padding: 8px 15px; }
-      .nav-logo-text { font-size: 0.98rem; }
-      .projects-grid { grid-template-columns: 1fr 1fr; grid-auto-rows: 210px; }
-      .tile-wrapper:nth-child(n) { grid-column: span 1; grid-row: span 1; }
-      .tile-title { font-size: 1.5rem; }
-    }
-    @media (max-width: 600px) {
-      #hero { padding: 104px 22px 84px; }
-      section { padding: 60px 22px; }
-      .section-title { margin-bottom: 32px; }
-      .hero-tagline { font-size: 1rem; }
-      .hero-about p { font-size: 0.98rem; }
-      nav { padding: 8px 12px; min-height: 56px; }
-      .nav-tiles { gap: 4px; }
-      .nav-tiles li a { padding: 7px 11px; font-size: 0.74rem; letter-spacing: 0; }
-      .nav-logo { padding: 7px 13px; }
-      .nav-logo-text { font-size: 0.9rem; }
-      .projects-grid { grid-template-columns: 1fr; grid-auto-rows: 220px; gap: 16px; }
-      .tile-content { padding: 22px 20px; }
-      .tile-title { font-size: 1.55rem; }
-      .contact-card-header { padding: 30px 24px 24px; }
-      .contact-card-body { padding: 28px 24px 34px; }
-      .contact-grid { grid-template-columns: 1fr; gap: 18px; }
-      .modal { padding: 30px 22px; max-height: 90vh; border-radius: 16px; }
-      .modal-title { font-size: 1.6rem; }
-      .modal-meta { gap: 18px; }
-      footer { padding: 24px 18px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .bg-aurora-layer, .bg-aurora-blob, .scroll-hint svg { animation: none !important; }
-      html { scroll-behavior: auto; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vincent Schomaker's Portfolio</title>
+<meta name="claude:search" content="Vincent Schomaker's portfolio, set in a running flat-six engine on powder blue. The title, a short introduction, six selected projects and contact details fit on one short page. Each project sits in a cylinder; picking it fires that cylinder and opens the project's own 3D scene beside its text and photos.">
+<meta name="description" content="Vincent Schomaker: designing, manufacturing and optimising products and processes with an interdisciplinary background. Six selected projects, one in each cylinder of a running engine.">
+<link rel="canonical" href="https://vscho8.github.io/vincentschomaker/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vscho8.github.io/vincentschomaker/">
+<meta property="og:title" content="Vincent Schomaker's Portfolio">
+<meta property="og:description" content="Designing, manufacturing and optimising products and processes with an interdisciplinary background.">
+<meta property="og:image" content="https://vscho8.github.io/vincentschomaker/site/media/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The name Vincent Schomaker in large letters around a flat-six engine with one cylinder cut open">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#b4cfda">
+<link rel="icon" href="site/media/icon-48.png" type="image/png" sizes="48x48">
+<link rel="icon" href="site/media/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="site/media/icon.png">
+<link rel="preload" href="site/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site/style.css">
+<noscript><style>.name .word { font-size: 16vw; }</style></noscript>
+<script type="importmap">{"imports":{"three":"./site/vendor/three/three.module.js","three/addons/":"./site/vendor/three/addons/"}}</script>
+<link rel="modulepreload" href="site/page.js">
+<link rel="modulepreload" href="site/route.js">
+<link rel="modulepreload" href="site/split.js">
+<link rel="modulepreload" href="site/story.js">
+<link rel="modulepreload" href="site/kit.js">
+<link rel="modulepreload" href="site/content.js">
+<script type="module" src="site/main.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Vincent Schomaker","jobTitle":"Manufacturing Engineer and Economist","url":"https://vscho8.github.io/vincentschomaker/","image":"https://vscho8.github.io/vincentschomaker/site/media/vincent.webp","email":"mailto:schomakervincent@gmail.com","sameAs":["https://www.linkedin.com/in/vincentschomaker"]}</script>
 </head>
 <body>
-<!-- Aurora background -->
-<div class="bg-aurora">
-  <div class="bg-aurora-layer"></div>
-</div>
-<div class="bg-aurora-blob bg-aurora-blob-1"></div>
-<div class="bg-aurora-blob bg-aurora-blob-2"></div>
-<div class="bg-aurora-blob bg-aurora-blob-3"></div>
-<!-- ═══ NAV ═══ -->
-<nav id="mainNav">
-  <a class="nav-logo" id="navPill" href="#hero" aria-label="Back to top">
-    <span class="nav-logo-text" id="navPillText">Vincent Schomaker</span>
-  </a>
-  <ul class="nav-tiles">
-    <li><a href="#hero">About</a></li>
-    <li><a href="#projects">Projects</a></li>
-    <li><a href="#contact">Contact</a></li>
-  </ul>
-</nav>
-<div id="floatingName" aria-hidden="true"><span id="fnFirst">Vincent&nbsp;</span><span id="fnLast">Schomaker</span></div>
-<!-- ═══ HERO ═══ -->
-<section id="hero">
-  <div class="hero-inner">
-    <div class="hero-namewrap">
-      <h1 class="hero-name" id="heroName">Vincent<br>Schomaker</h1>
-      <p class="hero-tagline">Designing, manufacturing and optimising products and processes with an interdisciplinary background.</p>
-    </div>
-    <div class="hero-about" id="about">
-      <h2 class="section-title">The person behind<br>the projects.</h2>
-      <p>I'm a rising senior at Northwestern University pursuing a combined BS/MS in MechE in Advanced Manufacturing (MS) Manufacturing and Design Engineering (BS) and a minor in Economics (BS) with a passion for the automotive industry. I enjoy multi-disciplinary work, and am adept at connecting economics and engineering to better justify decisions. Problem solving and adaptability underscore everything I do; whether I'm working on commercial products or student projects, breaking down complex challenges into more manageable chunks allows me find more effective and performative solutions.</p>
-      <p>Outside of the classroom, I enjoy traveling, skiing, long drives and tinkering with cars! I hope to innovate and contribute to the manufacturing industry!</p>
-    </div>
+<canvas id="view" aria-hidden="true"></canvas>
+<main>
+  <div class="home">
+    <!-- The title is part of the page itself, so it shows at once. site/content.js holds all other text. -->
+    <section id="top" class="hero">
+      <h1 class="name"><span class="word">Vincent</span> <span class="word">Schomaker</span></h1>
+      <div class="base"><p class="tagline">Designing, manufacturing and optimising products and processes with an interdisciplinary background.</p></div>
+    </section>
+    <noscript>
+      <section class="contact"><div class="sheet"><h2>Let's connect.</h2><p>This page needs JavaScript to show the projects.</p>
+      <p><a href="mailto:schomakervincent@gmail.com">schomakervincent@gmail.com</a><br><a href="https://www.linkedin.com/in/vincentschomaker">linkedin.com/in/vincentschomaker</a></p></div></section>
+    </noscript>
   </div>
-  <div class="scroll-hint" id="scrollHint">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
-    Scroll
-  </div>
-</section>
-<!-- ═══ PROJECTS ═══ -->
-<section id="projects">
-  <h2 class="section-title">Selected Projects.</h2>
-  <div class="projects-grid">
-    <div class="tile-wrapper" onclick="openModal(3)"><div class="project-tile"><div class="tile-bg" style="background-image:url('images/ln11.jpg');"></div><div class="tile-overlay"></div><div class="tile-sheen"></div><div class="tile-content"><span class="tile-tag">Engine Manufacturing</span><div class="tile-title">Adjustable Cylinder Scrubbing Tool</div><div class="tile-desc">First of its kind</div></div></div></div>
-    <div class="tile-wrapper" onclick="openModal(1)"><div class="project-tile"><div class="tile-bg" style="background-image:url('images/fsae2.jpg');"></div><div class="tile-overlay"></div><div class="tile-sheen"></div><div class="tile-content"><span class="tile-tag">Student Leadership</span><div class="tile-title">Formula SAE</div><div class="tile-desc">Formula Society of Automotive Engineers - Aerodynamics Subteam</div></div></div></div>
-    <div class="tile-wrapper" onclick="openModal(2)"><div class="project-tile"><div class="tile-bg" style="background-image:url('images/ingenics1.jpg');"></div><div class="tile-overlay"></div><div class="tile-sheen"></div><div class="tile-content"><span class="tile-tag">Process Optimization</span><div class="tile-title">Ingenics Consulting</div><div class="tile-desc">Optimising production lines, layouts &amp; strategy</div></div></div></div>
-    <div class="tile-wrapper" onclick="openModal(0)"><div class="project-tile"><div class="tile-bg" style="background-image:url('images/injectionmoulding1.jpg');"></div><div class="tile-overlay"></div><div class="tile-sheen"></div><div class="tile-content"><span class="tile-tag">Manufacturing</span><div class="tile-title">Injection Moulding</div><div class="tile-desc">Developing product, tooling and process</div></div></div></div>
-  </div>
-</section>
-<!-- ═══ CONTACT ═══ -->
-<section id="contact">
-  <div class="section-label">Get In Touch</div>
-  <h2 class="section-title">Let's connect.</h2>
-  <div class="contact-card">
-    <div class="contact-card-header">
-      <div class="headshot-frame">
-        <img src="images/newheadshot.jpg" alt="" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';" />
-      </div>
-      <div class="headshot-name">Vincent Schomaker</div>
-      <div class="headshot-role">Manufacturing Engineer and Economist</div>
-    </div>
-    <div class="contact-card-body">
-      <div class="contact-intro"><p>I'm currently open to internship and full time opportunities, research collaborations, and interesting projects. Whether you have a question or just want to say hello — my inbox is always open.</p></div>
-      <div class="contact-grid">
-        <div class="contact-item"><span class="contact-label">Email</span><a href="mailto:schomakervincent@gmail.com" class="contact-value">schomakervincent@gmail.com</a></div>
-        <div class="contact-item">
-            <span class="contact-label">LinkedIn</span>
-            <a href="https://www.linkedin.com/in/vincentschomaker"
-               class="contact-value"
-               target="_blank"
-               rel="noopener noreferrer">
-                linkedin.com/in/vincentschomaker
-            </a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-<footer><span>Vincent Schomaker</span> · 2026</footer>
-<!-- ═══ MODAL ═══ -->
-<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
-  <div class="modal" id="modal">
-    <button class="modal-close" onclick="closeModal()">✕</button>
-    <div class="modal-tag" id="modalTag"></div>
-    <h2 class="modal-title" id="modalTitle"></h2>
-    <div class="modal-meta" id="modalMeta"></div>
-    <div class="modal-body" id="modalBody"></div>
-  </div>
-</div>
+</main>
 <script>
-  const projects = [
-    {
-      tag: "Manufacturing",
-      title: "Injection Moulding",
-      body: `
-        <p>Tasked with the freedom to injection mould anything we wanted, my team and I's shared passion for Formula 1 racing led us to create a toy racecar. I had always wondered how the toys I played for endless hours were made, and this gave me a great opportunity to walk through the entire process, from designing the parts to final injection moulding!</p>
-        <br>
-        <h3>Modelling</h3>
-        <p> We modelled everything in Siemens NX, following Design For Manufacturing (DFM) principles, keeping wall thickness uniform, adding a 2° draft and rounding all edges. Our most consequential decision was the parting line: Because we wanted to manufacture the wheels separately, mounting pins for the interference fit required the parting line to pass through them. The pins and wheels were sized such that the interference fit produced a design stress of half of polypropylene's yield stress. With this parting line, we optimised the rest of our design by meeting major horizontal surfaces at the line to ease ejection and hid the gates at the pins so they aren't visible on the final part.
-</p>
-        <img src="images/injectionmoulding4.jpg" style="width:100%;max-height:420px;object-fit:contain;display:block;border-radius:12px;margin:20px 0;" />
-        <h3>Computer Aided Manufacturing (CAM)</h3>
-        <p>Next, we designed the toolpaths to machine the stock down into our four moulds. We used tools sized to the feature being cut — from 3/4" end mills for bulk removal to 1/16" for the car's intricate details — and varied operation types to minimise machining time while resulting in a good finish on critical surfaces.Vents were added to let gases escape and prevent defects, and final machining, ran on Haas Super Mini Mills, took around 6 hours in total.</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0;">
-          <img src="images/injectionmoulding5.jpg" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:12px;" />
-          <img src="images/injectionmoulding6.jpg" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:12px;" />
-          <img src="images/injectionmoulding7.jpg" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:12px;" />
-          <img src="images/injectionmoulding8.jpg" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:12px;" />
-        </div>
-        <h3>Manual Injection Moulding</h3>
-        <p>With the moulds mounted, our first runs at default parameters produced short shots; raising the melt temperature and injection time then introduced flash, so we iterated until the parameters gave consistent results. Despite inconsistent shot volumes from a faulty machine, we finished with 24 complete cars. A metrology study of the best 20 using calipers and a micrometer confirmed all parts ran about 1.5% smaller than the CAD — a shrinkage we had accounted for.</p>
-        <img src="images/injectionmoulding9.jpg" style="width:100%;height:auto;display:block;border-radius:12px;margin:20px 0;" />
-        <h3>Conclusion</h3>
-        <p>We were happy with the outcome of our first attempt. Seeing the cars we designed in NX come out as tangible, functional parts was hugely rewarding. The main defect was warping along the longer, flatter sections, caused by irregular cooling: thicker regions held heat longer and the two halves contacted different amounts of plastic, producing uneven shrinkage. Next time we would add cooling channels and experiment with longer hold times. There is plenty to improve, but the project gave us a hands-on understanding of how design decisions ripple through every stage of manufacturing — and we left with a finished product and a great souvenir.</p>
-        <img src="images/injectionmoulding3.jpg" style="width:100%;height:auto;display:block;border-radius:12px;margin:20px 0;object-fit:cover;object-position:center 50%;" />
-      `,
-      tech: "Siemens NX · Haas Mini Mill · CAM · DFM · Polypropylene",
-      role: "Engineer & Machinist",
-      duration: "1 Quarter",
-      status: "Completed"
-    },
-    {
-      tag: "Student Leadership",
-      title: "Formula SAE",
-      body: `<p>Even before I had started applying for university, Formula SAE had already been something I had in mind. I wanted to use it as an oportunity to learn something my degree wouldn't, and the aerodynamics subteam, with its carbon fibre manufacturing and advanced CFD simulations, stood out. In the three years I have been on the team, I have developed new skills in CAD and especially ANSYS Fluent, working through many 2D and 3D simulations while learning the intricacies of fluid dynamics. I worked on projects including the rear wing, diffusor and DRS.</p>
-            <img src="images/fsae3.jpg" style="width:100%; height:300px; object-fit:cover; object-position:bottom; border-radius:12px; margin:16px 0;" />
-            <h3>Leadership and Manufacturing</h3>
-             <p>On the manufacturing side, I learned to machine the moulds on CNC, lay up carbon fibre and cure it in a (homemade) oven. This past year I also took on a leadership role, guiding junior members through the design and manufacture process of the diffusor — assigning tasks, supporting their work and learning how to foster a good team environment.</p>
-            <img src="images/fsae1.jpg" style="width:100%; height:300px; object-fit:cover; border-radius:12px; margin:16px 0;" />
-            <h3>Challenges</h3>
-             <p>The biggest challenges were making forward looking design decisions. While something could work in CFD simulations and be within the rules, manufacturing limitations and differences between the CAD and real life had to be accounted for throughout the entire design process. Even small mistakes could propagate throughout many different aspects, and hence special attention was taken to make sure what worked in CAD worked in real life. Another challenge was being part of developing a validation process, which had not been done before at my school's team. This included designing validation equipment, tests and informing data collection and aggregation. The aerodynamics packaging has met design specifications to achieve the desired lift and drag values in order to improve the laptimes of the car.</p>
-            <img src="images/fsae10.jpg" style="width:95%; height:500px; object-fit:cover; border-radius:12px; margin:16px auto; display:block;" /> `,
-      tech: "ANSYS Fluent · Solidworks · Carbon Fibre", role: "Engineer & Team Lead", duration: "Since 2023", status: "Ongoing"
-    },
-    {
-      tag: "Process Optimization",
-      title: "Ingenics Consulting",
-      body: `<p><em>Please note: Certain information has been omitted due to confidentiality obligations and company policy.</em></p>
-            <p>In the summer of 2025 I interned at Ingenics, a German engineering consultancy specialising in the automotive and aerospace sectors. It was my first exposure to manufacturing from the top down, and it reshaped how I think about what makes an operation efficient and how to look at a specific process in the big picture of the final product.</p>
-            <img src="images/ingenics2.jpg" style="width:100%; height:300px; object-fit:cover; border-radius:12px; margin:16px 0;" />
-            <h3>Process Optimisation</h3>
-             <p>My work centred on process optimisation — improving production lines and plant layouts — alongside projects in packaging, supply chain and product strategy. This included extensive research on critical processes and workflows to arrive at a well-informed actionable plan. Working with major players in each industry, I saw how decisions at the plant level ripple through cost, throughput and quality. In particular, I developed a production line, considering lean principles and optimising for a short takt time and developed a revised layout on a factory floor to accommodate new equipment and a completely new process.</p>
-            <h3>Client Facing</h3>
-             <p>Just as valuable was watching how senior consultants work: how they scope a problem, communicate with clients and deliver under pressure. Collaborating closely with the team sharpened my own communication skills and showed me how much effective teamwork drives results in this industry.</p>`,
-      tech: "Process Optimisation · Supply Chain · Product Strategy", role: "Consulting Intern", duration: "Summer 2025", status: "Completed"
-    },
-    {
-      tag: "Engine Manufacturing",
-      title: "Adjustable Cylinder Scrubbing Tool",
-      body: `<p>In my first college summer I interned at LN Engineering, an aftermarket manufacturer of high-end road and racing Porsche parts. Surrounded by ex-racing engineers and precision machining equipment up to a 5-axis CNC, I developed SOP and took initiative to improve a bottleneck process.</p>
-             <h3>Bottleneck</h3>
-             <p>Cylinder scrubbing improves bore lubrication and is essential in racing applications, but it was being done with a tool that was hard to use, demanded constant operator effort and took tens of minutes to adjust between bore sizes. Through iterative design and 3D-printed prototypes to test materials, I developed a new tool that addressed all three. Adjustability let a single tool fit many bore sizes, while a specialised spring and a flexible coupling applied constant, even pressure to measurably improve performance.</p>
-             <div class="modal-video-wrap"><video autoplay loop muted playsinline><source src="images/LNvideo2.mp4" type="video/mp4" /></video></div>
-             <h3>Results</h3>
-             <p>The result cut operating time by 50%, reduced changeover from tens of minutes to a few seconds, and dropped cost of the tool by a factor of four — enough that it is now commercialised and sold on the company's website. I also incorporated learnings from University courses focues on user-centred design, improving the useability and comfort of the tool, which could be used by operators for multiple hours per day. My findings from testing were validated and presented before a board of AERA Engine Builder's Association. Before I left, I also laid the groundwork to automate the process entirely, as well as making final optimisations to the production and sourcing process.</p>`,
-      tech: "CAD · 3D Printing · DFM · User-centred Design", role: "Engineering Intern", duration: "Summer 2024", status: "Commercialised"
-    },
-  ];
-  function openModal(i) {
-    const p = projects[i];
-    document.getElementById('modalTag').textContent   = p.tag;
-    document.getElementById('modalTitle').textContent = p.title;
-    document.getElementById('modalBody').innerHTML    = p.body;
-    document.getElementById('modalMeta').innerHTML    = `<div class="meta-item"><span class="meta-key">Tech Stack</span><span class="meta-val">${p.tech}</span></div><div class="meta-item"><span class="meta-key">My Role</span><span class="meta-val">${p.role}</span></div><div class="meta-item"><span class="meta-key">Duration</span><span class="meta-val">${p.duration}</span></div><div class="meta-item"><span class="meta-key">Status</span><span class="meta-val">${p.status}</span></div>`;
-    document.getElementById('modalOverlay').classList.add('open');
-    document.body.style.overflow = 'hidden';
+// Makes both lines of the name as wide as the window, before anything is painted. The typeface has a
+// width axis from 50 to 150; per word: its width in ems at 50, and what every step adds. Narrow windows
+// get a lighter weight, which keeps the letters open.
+(function () {
+  var words = document.querySelectorAll('.name .word'), view = document.getElementById('view'), was = 0;
+  function fit() {
+    var name = document.querySelector('.name'), width = name.clientWidth, height = view.clientHeight || innerHeight;
+    if (!width || was === width + 'x' + height) return;
+    was = width + 'x' + height;
+    var wide = width > 860, tall = height * (wide ? 0.178 : 0.118), widths = wide ? [[2.283, 0.04876], [3.223, 0.06761]] : [[1.913, 0.0504], [2.7, 0.07035]];
+    words.forEach(function (word, i) {
+      var axis = Math.min(140, Math.max(58, 50 + ((0.675 * width) / tall - widths[i][0]) / widths[i][1]));
+      word.style.fontVariationSettings = '"wdth" ' + axis.toFixed(1) + ', "wght" ' + (wide ? 820 : 680);
+      var size = width / (widths[i][0] + widths[i][1] * (axis - 50));
+      word.style.fontSize = size.toFixed(2) + 'px';
+      name.parentNode.style.setProperty(i ? '--last' : '--first', (size * 0.7).toFixed(1) + 'px');
+    });
   }
-  function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); document.body.style.overflow = ''; }
-  function handleOverlayClick(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
-
-  /* ── Tile parallax + sheen ── */
-  document.querySelectorAll('.tile-wrapper').forEach(wrapper => {
-    const bg = wrapper.querySelector('.tile-bg');
-    const sheen = wrapper.querySelector('.tile-sheen');
-    const PARALLAX = 10, EASE = 0.12;
-    let bx = 0, by = 0, targetBx = 0, targetBy = 0, animating = false;
-    function lerp(a, b, t) { return a + (b - a) * t; }
-    function tick() { bx=lerp(bx,targetBx,EASE); by=lerp(by,targetBy,EASE); bg.style.transform=`translate(${bx}px,${by}px) scale(1.12)`; if(Math.abs(bx-targetBx)>0.01||Math.abs(by-targetBy)>0.01){requestAnimationFrame(tick);}else{animating=false;} }
-    wrapper.addEventListener('mouseenter', () => { sheen.style.opacity='1'; });
-    wrapper.addEventListener('mousemove', e => { const r=wrapper.getBoundingClientRect(); targetBx=((e.clientX-r.left-r.width/2)/(r.width/2))*PARALLAX; targetBy=((e.clientY-r.top-r.height/2)/(r.height/2))*PARALLAX; sheen.style.setProperty('--mx',`${((e.clientX-r.left)/r.width)*100}%`); sheen.style.setProperty('--my',`${((e.clientY-r.top)/r.height)*100}%`); if(!animating){animating=true;requestAnimationFrame(tick);} });
-    wrapper.addEventListener('mouseleave', () => { targetBx=0;targetBy=0;sheen.style.opacity='0';bg.style.transform='translate(0px,0px) scale(1.12)';if(!animating){animating=true;requestAnimationFrame(tick);} });
-  });
-
-  /* ── NAME → PILL morph + nav slide-in ── */
-  (function () {
-    const nav        = document.getElementById('mainNav');
-    const navPill    = document.getElementById('navPill');
-    const navPillTxt = document.getElementById('navPillText');
-    const heroName   = document.getElementById('heroName');
-    const floating   = document.getElementById('floatingName');
-    const scrollHint = document.getElementById('scrollHint');
-
-    let startLeft = 0, startDocTop = 0, startFontPx = 64;
-    let fnFirstW = 0;
-    let endLeft = 0, endTop = 0, endFontPx = 17, endScale = 0.25;
-    let pEnd = 520;
-
-    function measureStart() {
-      const r = heroName.getBoundingClientRect();
-      startLeft = r.left;
-      startDocTop = r.top + window.scrollY;
-      startFontPx = parseFloat(getComputedStyle(heroName).fontSize) || 64;
-    }
-    function measureEnd() {
-      const hadVisible = nav.classList.contains('nav-visible');
-      const prevTransition = nav.style.transition;
-      nav.style.transition = 'none';
-      nav.classList.add('nav-visible');
-      const r = navPillTxt.getBoundingClientRect();
-      endLeft = r.left;
-      endTop  = r.top;
-      endFontPx = parseFloat(getComputedStyle(navPillTxt).fontSize) || 17;
-      if (!hadVisible) nav.classList.remove('nav-visible');
-      void nav.offsetHeight;
-      nav.style.transition = prevTransition;
-    }
-    function recompute() {
-      measureStart();
-      measureEnd();
-      endScale = endFontPx / startFontPx;
-      floating.style.fontSize = startFontPx + 'px';
-      floating.style.transform = 'none';
-      void floating.offsetHeight;
-      fnFirstW = document.getElementById('fnFirst').getBoundingClientRect().width;
-      pEnd = Math.min(window.innerHeight * 0.55, 560);
-      update();
-      floating.classList.add('ready');
-    }
-
-    const P_START = 36;
-    function update() {
-      const sy = window.scrollY || window.pageYOffset || 0;
-      if (sy > 10) nav.classList.add('nav-visible');
-      else nav.classList.remove('nav-visible');
-      let p = (sy - P_START) / Math.max(1, (pEnd - P_START));
-      p = p < 0 ? 0 : p > 1 ? 1 : p;
-      const e = p * p * (3 - 2 * p);
-      const x = startLeft + (endLeft - startLeft) * e;
-      let y;
-      if (sy <= P_START) {
-        y = startDocTop - sy;
-      } else {
-        const yMorphStart = startDocTop - P_START;
-        y = yMorphStart + (endTop - yMorphStart) * e;
-      }
-      const s = 1 + (endScale - 1) * e;
-      floating.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(4)})`;
-      floating.style.fontWeight = Math.round(700 + (400 - 700) * e);
-      const fnLastEl = document.getElementById('fnLast');
-      const easedE = e * e * (3 - 2 * e);
-      const lx = fnFirstW * easedE;
-      const ly = startFontPx * (1 - easedE);
-      fnLastEl.style.transform = `translate(${lx.toFixed(2)}px,${ly.toFixed(2)}px)`;
-      const pill = Math.min(1, Math.max(0, (p - 0.42) / 0.58));
-      navPill.style.opacity = pill.toFixed(3);
-      scrollHint.style.opacity = sy > 24 ? '0' : '';
-    }
-
-    floating.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-
-    let ticking = false;
-    window.addEventListener('scroll', () => {
-      if (!ticking) { ticking = true; requestAnimationFrame(() => { update(); ticking = false; }); }
-    }, { passive: true });
-
-    let rt;
-    window.addEventListener('resize', () => {
-      clearTimeout(rt);
-      rt = setTimeout(recompute, 120);
-    });
-
-    recompute();
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(recompute);
-    }
-    window.addEventListener('load', recompute);
-  })();
-
-  /* ── NAV active-section highlight ── */
-  (function () {
-    const navLinks = Array.from(document.querySelectorAll('.nav-tiles a[href^="#"]'));
-    const targets  = navLinks
-      .map(a => ({ link: a, el: document.querySelector(a.getAttribute('href')) }))
-      .filter(t => t.el);
-    function updateActive() {
-      const probe = window.scrollY + window.innerHeight * 0.35;
-      let current = targets[0];
-      for (const t of targets) { if (t.el.offsetTop <= probe) current = t; }
-      navLinks.forEach(a => a.classList.remove('active'));
-      if (current) current.link.classList.add('active');
-    }
-    window.addEventListener('scroll', updateActive, { passive: true });
-    window.addEventListener('resize', updateActive);
-    updateActive();
-  })();
+  fit();
+  addEventListener('resize', fit);
+  addEventListener('hashchange', fit);
+})();
 </script>
 </body>
 </html>
