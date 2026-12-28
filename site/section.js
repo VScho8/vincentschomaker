@@ -2,7 +2,7 @@
 // engine with all six bores. Cylinders 1 to 3 are the left bank, 4 to 6 the right one.
 import * as THREE from 'three';
 import * as E from './engine.js';
-import { Bin, bar, revolve, contour, split, face, disc, box, link, place } from './geometry.js';
+import { Bin, revolve, contour, split, face, disc, box, link, place } from './geometry.js';
 import { Gas } from './gas.js';
 
 const { BORE, DECK, THROW, DOME, pinAt, RIGHT, LEFT } = E, RAD = Math.PI / 180;
@@ -20,10 +20,10 @@ export function buildSection() {
   E.setMats(mats);
   mats.dark.side = THREE.DoubleSide;
   const half = { from: Math.PI, sweep: Math.PI, seg: 40 }, line = E.barrelLine(), b = bin();
-  b.add('cast', revolve(line, half), { shade: (x, y, z) => 0.22 + 0.78 * Math.min(1, Math.max(0, (Math.hypot(y, z) - 0.512) / 0.113)) });
+  b.add('cast', E.trimmed(revolve(line, half), 1), { shade: (x, y, z) => 0.22 + 0.78 * Math.min(1, Math.max(0, (Math.hypot(y, z) - 0.512) / 0.113)) });
   b.add('bore', revolve([[DECK, BORE], [0.62, BORE]], { ...half, smooth: true }), { shade: (x, y) => 0.5 + (0.45 * Math.abs(y)) / BORE });
   for (const s of [1, -1]) {
-    b.add('bone', face([...line.map(([x, r]) => [x, r * s]), [DECK, (BORE + 0.02) * s], [0.62, (BORE + 0.02) * s], [0.62, 0.526 * s]], 0));
+    b.add('bone', face([...line.map(([x, r]) => [x, Math.min(r, E.SIDE) * s]), [DECK, (BORE + 0.02) * s], [0.62, (BORE + 0.02) * s], [0.62, 0.526 * s]], 0));
     b.add('steel', face([[0.62, BORE * s], [DECK, BORE * s], [DECK, (BORE + 0.02) * s], [0.62, (BORE + 0.02) * s]], 0.001), { shade: () => 0.5 });
   }
   const head = (x, y) => {
@@ -41,25 +41,23 @@ export function buildSection() {
   for (const c of CYL) c.m = place(0, 0, c.z, c.side < 0 ? Math.PI : 0);
   b.into(root, CYL.map((c) => c.m.clone().multiply(flat)));
 
-  // Lower half of the crankcase.
-  const [z0, z1] = [-2.03, 1.83], wall = (x, z) => {
+  // Lower half of the crankcase, with room for the barrels. Between the throws of the crank stand the
+  // walls with the main bearings. They run at a slant, because the two banks are offset.
+  const [z0, z1] = [-2.03, 1.83], BEARINGS = [0.49, -0.69], wall = (x, z) => {
     let d = Math.max(box(x, z, -0.86, 0.86, z0, z1, 0.12), -box(x, z, -0.74, 0.74, z0 + 0.12, z1 - 0.12, 0.06));
-    for (const w of [1.78, 0.45, -0.75, -1.96]) d = Math.min(d, box(x, z, -0.8, 0.8, w - 0.05, w + 0.05, 0.01));
-    for (const c of CYL) d = Math.max(d, -box(x, z, c.side < 0 ? -1.2 : 0.4, c.side < 0 ? -0.4 : 1.2, c.z - 0.49, c.z + 0.49));
+    for (const w of BEARINGS) d = Math.min(d, link(x, z, -0.8, w - 0.1, 0.8, w + 0.1, 0.042), box(x, z, -0.3, 0.3, w - 0.1, w + 0.1, 0.03));
+    for (const c of CYL) d = Math.max(d, -box(x, z, c.side < 0 ? -1.2 : 0.4, c.side < 0 ? -0.4 : 1.2, c.z - 0.532, c.z + 0.532));
     return Math.max(d, -box(x, z, -0.19, 0.19, -3, 3));
   }, cc = bin();
   for (const { outer, holes } of contour(wall, [-1, 1], [-2.2, 2], 0.014)) { const s = split(outer, -0.5, 0, holes); cc.add('bone', s.ends).add('cast', s.sides, { shade: () => 0.5 }); }
+  for (const [a, b] of [...BEARINGS.map((w) => [w - 0.1, w + 0.1]), [z0, z0 + 0.12], [z1 - 0.12, z1]]) for (const s of [-1, 1]) cc.add('bright', face([[0.168 * s, a], [0.19 * s, a], [0.19 * s, b], [0.168 * s, b]], 0.001), { shade: () => [0.85, 0.62, 0.36] });
   cc.add('dark', face([[-0.86, z0], [0.86, z0], [0.86, z1], [-0.86, z1]], -0.72), { shade: () => 0.6 });
   cc.into(root, [new THREE.Matrix4().makeRotationX(Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 1, -1))]);
 
   // Crank throws turn as one; pistons and rods follow the pins.
   const spin = new THREE.Group(), cr = bin();
-  for (const c of CYL) {
-    const r = -c.at * RAD, px = THROW * Math.cos(r) * c.side, py = -THROW * Math.sin(r);
-    cr.add('bright', revolve([[-0.1, 0], [-0.1, 0.155], [0.1, 0.155], [0.1, 0]], { seg: 28 }).rotateY(-Math.PI / 2), { at: [px, py, c.z] });
-    for (const s of [-1, 1]) contour((x, y) => link(x, y, px, py, -px * 0.7, -py * 0.7, 0.2, 0.34), [-0.8, 0.8], [-0.8, 0.8], 0.025).forEach(({ outer }) => cr.add('steel', bar(outer, -0.035, 0.035, { bevel: 0.01 }), { at: [0, 0, c.z + s * 0.15] }));
-  }
-  cr.add('bright', revolve([[-2.3, 0], [-2.3, 0.16], [2.2, 0.16], [2.2, 0]], { seg: 36 }).rotateY(-Math.PI / 2));
+  for (const c of CYL) if (c.side > 0) E.crankThrow(cr, c.z, c.at * RAD);
+  for (const [a, b] of [[-2.3, -1.56], [-1.01, -0.38], [0.17, 0.8], [1.35, 2.2]]) cr.add('bright', revolve([[a, 0], [a, 0.165], [b, 0.165], [b, 0]], { seg: 36 }).rotateY(-Math.PI / 2));
   cr.into(spin);
   root.add(spin);
   const slots = CYL.map(() => new THREE.Matrix4()), pistons = E.piston().into(root, slots), rods = E.rod().into(root, slots);

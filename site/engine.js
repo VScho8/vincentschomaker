@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { TAU, RAD, Bin, revolve, rounded, arc, face, bar, split, pipe, gutter, contour, disc, box, link, blend, loft, mirrored, place } from './geometry.js';
 
 export const BORE = 0.475, CUT = 1.18, DECK = 1.98;
-export const THROW = 0.49, ROD = 1.132, CROWN = 0.36, BAY = 0.775;
+export const THROW = 0.4, ROD = 1.222, CROWN = 0.36, BAY = 0.775;
 export const RIGHT = [CUT, 0, -1.18], LEFT = [0.98, -0.2, -1.38];
 const FIRES = { right: [360, 600, 120], left: [0, 240, 480] }; // crank angles of the sparks: 1-6-2-4-3-5
 export const DOME = { x: 1.723, r: 0.527 };
@@ -20,17 +20,17 @@ const CAM = { base: 0.12, nose: 0.02, reach: 0.19 };
 const valve = (deg, r, peak, port, wide) => {
   const angle = deg * RAD, dx = Math.cos(angle), dy = Math.sin(angle);
   const on = (s, t = 0) => [DOME.x + s * dx - t * dy, s * dy + t * dx];
-  const [a, b, c] = [on(0.53), on(0.7), port];
+  const [a, b, c] = [on(0.53), on(0.64), port];
   const path = (t) => {
     const u = 1 - t, x = u * u * a[0] + 2 * u * t * b[0] + t * t * c[0], y = u * u * a[1] + 2 * u * t * b[1] + t * t * c[1];
     const tx = u * (b[0] - a[0]) + t * (c[0] - b[0]), ty = u * (b[1] - a[1]) + t * (c[1] - b[1]), l = Math.hypot(tx, ty);
-    return { x, y, nx: -ty / l, ny: tx / l, r: r * 0.86 + (wide - r * 0.86) * t };
+    return { x, y, nx: -ty / l, ny: tx / l, r: wide + (r * 0.86 - wide) * u * u };
   };
   const line = Array.from({ length: 15 }, (_, i) => path(i / 14));
   return { angle, r, peak, port, on, path, line };
 };
-export const INTAKE = valve(27, 0.215, 100, [2.4, 0.76], 0.17);
-export const EXHAUST = valve(-29, 0.185, 620, [2.36, -0.76], 0.15);
+export const INTAKE = valve(27, 0.215, 100, [2.24, 0.76], 0.12);
+export const EXHAUST = valve(-29, 0.185, 620, [2.24, -0.76], 0.11);
 export const liftAt = (v, deg) => Math.max(0, CAM.reach * Math.cos((wrap(deg - v.peak) / 2) * RAD) + CAM.nose - CAM.base);
 export const LIFT = CAM.reach + CAM.nose - CAM.base;
 
@@ -83,7 +83,7 @@ export function specks(mats) {
 
 // Brightness helpers for the baked shading.
 const mix = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
-const radial = (z, r0, r1, dark) => (x, y, w) => mix(dark, 1, ((Math.hypot(y, w - z) - r0) / (r1 - r0)) ** 0.8);
+const radial = (z, r0, r1, dark) => (x, y, w) => mix(dark, 1, Math.max(0, (Math.hypot(y, w - z) - r0) / (r1 - r0)) ** 0.8);
 
 // ---- Parts
 
@@ -91,8 +91,15 @@ export let mats; // one shared set, made by buildEngine
 export const setMats = (m) => { mats = m; }; // the opened engine brings its own
 const bin = () => new Bin(mats);
 
-// Fourteen thin fins on a round barrel.
+// Fourteen thin fins on a round barrel. The barrels stand 1.18 apart, so the fins are cut flat on the
+// sides where the next barrel is.
 const FINS = 14, FIN = { from: 1.025, pitch: 0.0668, thick: 0.021, root: 0.512, tip: 0.625 };
+export const SIDE = 0.582;
+export function trimmed(g, axis = 2) {
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setComponent(i, axis, Math.min(SIDE, Math.max(-SIDE, p.getComponent(i, axis))));
+  return g;
+}
 export function barrelLine() {
   const p = [[0.8, 0.526], [0.95, 0.526], [0.95, 0.6], [0.988, 0.6], [0.988, FIN.root]];
   for (let i = 0; i < FINS; i++) {
@@ -104,7 +111,7 @@ export function barrelLine() {
 }
 
 function barrel() {
-  return bin().add('cast', revolve(barrelLine(), { seg: 60 }), { shade: radial(0, FIN.root, FIN.tip, 0.22) });
+  return bin().add('cast', trimmed(revolve(barrelLine(), { seg: 60 })), { shade: radial(0, FIN.root, FIN.tip, 0.22) });
 }
 // A hexagon head bolt that points along +x from the origin.
 function bolt(r = 0.03, h = 0.035) {
@@ -125,32 +132,32 @@ function head() {
     b.add('cast', g, { at: [headFin(i), 0, 0], shade: (x, y, z) => mix(0.2, 1, (Math.max(Math.abs(y), Math.abs(z)) - 0.45) / 0.12) });
   }
   b.add('cast', revolve([[DECK, 0.5], [2.56, 0.5]], { seg: 32 }), { shade: () => 0.22 });
-  for (const [v, r] of [[INTAKE, 0.235], [EXHAUST, 0.215]]) {
+  for (const [v, r] of [[INTAKE, 0.215], [EXHAUST, 0.205]]) {
     const up = Math.sign(v.port[1]);
-    const neck = revolve([[0, r - 0.02], [0.15, r - 0.02]], { seg: 28 }), flange = bar(rounded([[-0.27, -0.2], [0.27, -0.2], [0.27, 0.2], [-0.27, 0.2]], 0.1), 0, 0.055, { bevel: 0.01 });
-    neck.rotateZ((up * Math.PI) / 2);
-    flange.rotateX((-up * Math.PI) / 2);
+    const neck = revolve([[0, r - 0.02], [0.15, r - 0.02]], { seg: 28 }).rotateZ((up * Math.PI) / 2);
     b.add('cast', neck, { at: [v.port[0], up * 0.58, 0], shade: () => 0.6 });
-    b.add('cast', flange, { at: [v.port[0], up * 0.72, 0] });
-    for (const s of [-1, 1]) b.add('steel', turned(bolt(0.036, 0.04), up), { at: [v.port[0] + s * 0.215, up * 0.775, 0] });
+    b.add('cast', flange(0.055, up), { at: [v.port[0], up * 0.72, 0] });
   }
   return b;
 }
 const turned = (g, up) => g.rotateZ((up * Math.PI) / 2);
+// Flange of a port, `h` thick. It is long along the engine and narrow across it, so it clears the cam cover.
+const flange = (h, up, w = 0.2) => bar(rounded([[-w, -0.27], [w, -0.27], [w, 0.27], [-w, 0.27]], 0.1), 0, h, { bevel: 0.01 }).rotateX((-up * Math.PI) / 2);
+const nuts = (b, x, y, up) => { for (const s of [-1, 1]) b.add('steel', turned(bolt(0.034, 0.036), up), { at: [x, y, s * 0.228] }); };
 
-// The twin-cam cover in section. Fine ribs run along its outer face.
-function coverLine(ribs = true) {
-  const p = [[2.5, 0.88], [2.86, 0.88], [3.0, 0.76]];
+// The twin-cam cover in section. Fine ribs run along its outer face. `foot` is where it meets the head.
+function coverLine(ribs = true, foot = 2.5) {
+  const p = [[foot, 0.88], [2.9, 0.88], [3.04, 0.76]];
   const rib = (from, to, n, x) => {
     for (let i = 0; i < n; i++) {
       const a = mix(from, to, (i + 0.22) / n), b = mix(from, to, (i + 0.78) / n);
       p.push([x, a, 0], [x + 0.035, a, 0.008], [x + 0.035, b, 0.008], [x, b, 0]);
     }
   };
-  if (ribs) rib(0.74, 0.26, 6, 3.0);
-  p.push([3.0, 0.24], [2.86, 0.17], [2.86, -0.19], [3.0, -0.27]);
-  if (ribs) rib(-0.29, -0.79, 6, 3.0);
-  p.push([3.0, -0.8], [2.86, -0.92], [2.5, -0.92]);
+  if (ribs) rib(0.74, 0.26, 6, 3.04);
+  p.push([3.04, 0.24], [2.86, 0.17], [2.86, -0.19], [3.04, -0.27]);
+  if (ribs) rib(-0.29, -0.79, 6, 3.04);
+  p.push([3.04, -0.8], [2.9, -0.92], [foot, -0.92]);
   return rounded(p, 0.045, true, 4);
 }
 
@@ -158,8 +165,9 @@ function coverLine(ribs = true) {
 function headField(x, y) {
   let d = box(x, y, DECK, 2.52, -0.5, 0.5, 0.02);
   for (let i = 0; i < HEAD_FINS; i++) d = Math.min(d, box(x, y, headFin(i), headFin(i) + 0.023, -0.575, 0.575, 0.01));
-  d = Math.min(d, box(x, y, 2.13, 2.67, 0.72, 0.775, 0.01), box(x, y, 2.09, 2.63, -0.775, -0.72, 0.01));
-  d = Math.min(d, link(x, y, INTAKE.port[0], 0.4, INTAKE.port[0], 0.76, 0.215), link(x, y, EXHAUST.port[0], -0.4, EXHAUST.port[0], -0.76, 0.195));
+  const [i, e] = [INTAKE.port[0], EXHAUST.port[0]];
+  d = Math.min(d, box(x, y, i - 0.2, i + 0.2, 0.72, 0.775, 0.01), box(x, y, e - 0.2, e + 0.2, -0.775, -0.72, 0.01));
+  d = Math.min(d, link(x, y, i, 0.4, i, 0.76, 0.195), link(x, y, e, -0.4, e, -0.76, 0.185));
   d = Math.max(d, y - 0.775, -0.775 - y);
   d = Math.min(d, box(x, y, 2.48, 2.56, -0.9, 0.86));                // deck for the cam cover
   d = Math.min(d, box(x, y, 2.5, 2.86, 0.135, 0.185), box(x, y, 2.5, 2.86, -0.205, -0.155));
@@ -179,7 +187,7 @@ const faces = (field, xs, ys, step, z) => contour(field, xs, ys, step).map((s) =
 // The cut cylinder and its head.
 function cutaway(barrels, heads) {
   const z = CUT, half = { from: Math.PI, sweep: Math.PI, seg: 40 }, at = [0, 0, z], line = barrelLine();
-  barrels.add('cast', revolve(line, half), { at, shade: radial(z, FIN.root, FIN.tip, 0.22) });
+  barrels.add('cast', trimmed(revolve(line, half)), { at, shade: radial(z, FIN.root, FIN.tip, 0.22) });
   // The bore: honed steel, darker towards the bottom of the stroke.
   barrels.add('bore', revolve([[DECK, BORE], [0.8, BORE]], { ...half, smooth: true }), { at, shade: (x, y, w) => mix(0.35, 0.9, (x - 0.9) / 0.9) * mix(0.55, 1, Math.abs(y) / BORE) });
   for (const s of [1, -1]) {
@@ -188,18 +196,17 @@ function cutaway(barrels, heads) {
   }
 
   // Head casting behind the cut.
-  const halfPlate = (edge) => { const a = Math.acos(edge / 0.49); return [...rounded([[-edge, 0.575, 0], [-0.575, 0.575], [-0.575, -0.575], [-edge, -0.575, 0]], 0.14, true, 4), ...arc(0, 0, 0.49, -Math.PI + a, -Math.PI - a, 20)]; };
-  heads.add('cast', revolve([[DECK, 0.5], [2.56, 0.5]], half), { at, shade: () => 0.22 });
+  // The top two fins and the wall there stand back, because the valve springs need the room.
+  const halfPlate = (edge, r) => { const a = Math.acos(edge / r); return [...rounded([[-edge, 0.575, 0], [-0.575, 0.575], [-0.575, -0.575], [-edge, -0.575, 0]], 0.14, true, 4), ...arc(0, 0, r, -Math.PI + a, -Math.PI - a, 20)]; };
+  heads.add('cast', revolve([[DECK, 0.5], [2.4, 0.5], [2.4, 0.565], [2.5, 0.565]], half), { at, shade: () => 0.22 });
   for (let i = 0; i < HEAD_FINS; i++) {
-    const g = bar(halfPlate(headFin(i) > 2.17 ? 0.2 : 0), 0, 0.022, { crease: 0.4 }).rotateY(-Math.PI / 2);
+    const g = bar(halfPlate(headFin(i) > 2.17 ? 0.2 : 0, i > 5 ? 0.562 : 0.49), 0, 0.022, { crease: 0.4 }).rotateY(-Math.PI / 2);
     heads.add('cast', g, { at: [headFin(i) + 0.022, 0, z - 0.002], shade: (x, y, w) => mix(0.2, 1, (Math.max(Math.abs(y), Math.abs(w - z)) - 0.45) / 0.12) });
   }
   for (const f of faces(headField, [1.96, 3.08], [-0.96, 0.92], 0.0085, z)) heads.add('bone', f);
   heads.add('cast', revolve(arcLine(DOME), { ...half, smooth: true }), { at, shade: (x) => mix(0.3, 0.75, (2.25 - x) / 0.25) });
   for (const v of [INTAKE, EXHAUST]) {
     heads.add('cast', gutter(v.path, z), { shade: (x, y, w) => mix(0.62, 0.2, (z - w) / 0.16) });
-    const up = Math.sign(v.port[1]);
-    for (const s of [-1, 1]) heads.add('steel', turned(bolt(0.036, 0.04), up), { at: [v.port[0] + s * 0.215, up * 0.775, z - 0.12] });
     // Hardened seats and the bronze guide, laid on the cut face.
     const strip = (s0, s1, t0, t1) => [v.on(s0, t0), v.on(s1, t0), v.on(s1, t1), v.on(s0, t1)];
     for (const s of [-1, 1]) {
@@ -228,7 +235,14 @@ function crankcase() {
   const outline = [...right.slice().reverse(), ...right.map(([x, y]) => [-x, y])];
   const soft = rounded(outline, 0.07, true, 4);
   const under = (x, y, z, nx, ny) => mix(0.45, 1, (y + 1.1) / 0.6) * (Math.abs(nx) > 0.9 ? 0.6 : 1);
-  b.add('cast', bar(soft, -2.06, 0.72, { bevel: 0.03 }), { shade: under });
+  // The front end of the block has a pocket on the left, where the barrel of cylinder 1 reaches in.
+  const pocket = (x, y) => -box(x, y, -1.2, -0.2, -0.53, 0.53), FLOOR = 0.445;
+  b.add('cast', bar(soft, -2.06, FLOOR, { bevel: 0.03 }), { shade: under });
+  for (const { outer, holes } of contour((x, y) => Math.max(polygon(soft, x, y), pocket(x, y)), [-1, 1], [-1.12, 0.92], 0.012)) {
+    const { ends, sides } = split(outer, FLOOR, 0.72, holes);
+    b.add('cast', ends, { shade: () => 0.6 }).add('cast', sides, { shade: under });
+  }
+  b.add('dark', face([[-0.94, -0.53], [-0.2, -0.53], [-0.2, 0.53], [-0.94, 0.53]], FLOOR + 0.002), { shade: () => 0.4 });
   // Ribs under the sump and across the top.
   for (let i = 0; i < 9; i++) b.add('cast', bar(rounded([[-0.62, -0.92], [-0.4, -1.15], [0.4, -1.15], [0.62, -0.92]], 0.05), -1.95 + i * 0.31, -1.91 + i * 0.31, { bevel: 0.008 }), { shade: () => 0.8 });
 
@@ -246,8 +260,8 @@ function crankcase() {
     b.add('cast', ends);
     b.add('bone', sides, { shade: (x, y, z, nx) => (x > -0.03 && nx > 0.9 ? 1 : 0.4) });
   }
-  b.add('dark', face(arc(0, 0, BAY + 0.005, 0, TAU, 44), 0.725), { shade: (x, y) => mix(0.7, 0.35, Math.hypot(x, y) / BAY) });
-  b.add('steel', disk(0.17, 0.72, 0.76));
+  for (const { outer, holes } of contour((x, y) => Math.max(disc(x, y, 0, 0, BAY + 0.005), pocket(x, y)), [-0.8, 0.8], [-0.8, 0.8], 0.016)) b.add('dark', face(outer, 0.725, holes), { shade: (x, y) => mix(0.7, 0.35, Math.hypot(x, y) / BAY) });
+  b.add('steel', disk(0.2, 0.72, 0.735));
   for (const [x, y] of [[-0.68, 0.62], [-0.84, -0.66], [-0.52, -0.9], [-0.2, -0.98]]) b.add('steel', forward(bolt(0.036, 0.04)), { at: [x, y, 1.62] });
   for (let i = 0; i < 7; i++) for (const s of [-1, 1]) b.add('steel', bolt(0.032, 0.03).rotateZ(Math.PI / 2), { at: [s * 0.32, 0.88, -1.9 + i * 0.4] });
   return b;
@@ -271,13 +285,13 @@ export function rod() {
   const ends = (x, y, grow = 0) => Math.min(
     blend(disc(x, y, 0, 0, 0.232 - grow), link(x, y, 0.1, 0, ROD - 0.05, 0, 0.125 - grow, 0.085 - grow), 0.12),
     disc(x, y, ROD, 0, 0.152 - grow), box(x, y, -0.13, 0.13, -0.265 + grow, 0.265 - grow, 0.03));
-  const eyes = (x, y) => Math.min(disc(x, y, 0, 0, 0.16), disc(x, y, ROD, 0, 0.1));
+  const eyes = (x, y) => Math.min(disc(x, y, 0, 0, 0.166), disc(x, y, ROD, 0, 0.104));
   const pocket = (x, y) => Math.max(link(x, y, 0.1, 0, ROD - 0.05, 0, 0.09, 0.055), 0.29 - Math.hypot(x, y), 0.19 - Math.hypot(x - ROD, y));
   const make = (field, z) => contour(field, [-0.3, 1.42], [-0.3, 0.3], 0.012).forEach(({ outer, holes }) => b.add('steel', bar(outer, -z, z, { holes, bevel: z > 0.04 ? 0.01 : 0, crease: 0.6 }), { shade: () => (z > 0.04 ? 1 : 0.5) }));
   make((x, y) => Math.max(ends(x, y), -eyes(x, y)), 0.02);
   make((x, y) => Math.max(ends(x, y), -eyes(x, y), -pocket(x, y)), 0.06);
   for (const s of [-1, 1]) b.add('dark', bolt(0.032, 0.05).rotateY(Math.PI), { at: [-0.13, s * 0.205, 0] });
-  b.add('bright', revolve([[-0.062, 0.12], [-0.062, 0.16], [0.062, 0.16], [0.062, 0.12]], { seg: 32 }).rotateY(-Math.PI / 2), { shade: () => [0.85, 0.62, 0.36] });
+  b.add('bright', revolve([[-0.062, 0.158], [-0.062, 0.168], [0.062, 0.168], [0.062, 0.158]], { seg: 32 }).rotateY(-Math.PI / 2), { shade: () => [0.85, 0.62, 0.36] });
   return b;
 }
 
@@ -301,24 +315,31 @@ export function piston() {
   return b;
 }
 
+// ---- The crank. Opposite cylinders have opposite pins with a thin arm between them, and a web with a
+// counterweight on either side. The weights end at 0.62, which leaves room for the pistons at the
+// bottom of their stroke. `z` is where the right-hand rod runs; the left-hand one runs 0.2 behind it.
+const weighted = (x, y) => Math.min(blend(disc(x, y, THROW, 0, 0.2), disc(x, y, 0.1, 0, 0.28), 0.24), Math.max(disc(x, y, 0, 0, 0.62), 0.14 + x, Math.abs(y) - 0.2 + x * 0.62));
+const web = (b, field, z0, z1, turn) => contour(field, [-0.66, 0.66], [-0.66, 0.66], 0.014).forEach(({ outer, holes }) => b.add('steel', bar(outer, z0, z1, { holes, bevel: 0.012 }), { turn, shade: () => 0.9 }));
+const frontWeb = (b, z, turn) => web(b, weighted, z + 0.085, z + 0.175, turn);
+export function crankThrow(b, z, angle = 0, front = true) {
+  const turn = [0, 0, angle], pin = (x, z0, z1) => b.add('bright', disk(0.155, z0, z1).translate(x, 0, 0), { turn });
+  pin(THROW, z - 0.1, z + 0.09); pin(-THROW, z - 0.31, z - 0.1);
+  web(b, (x, y) => link(x, y, -THROW, 0, THROW, 0, 0.21), z - 0.13, z - 0.068, turn);
+  web(b, (x, y) => Math.max(weighted(-x, y), -disc(x, y, 0.42, 0.2, 0.05), -disc(x, y, 0.42, -0.2, 0.05)), z - 0.39, z - 0.3, turn);
+  if (front) frontWeb(b, z, turn);
+}
+
 // The throw in the open bay. The cut cylinder's pin points along +x.
 function crank() {
-  const b = bin(), pin = (x, z0, z1) => { const g = disk(0.155, z0, z1); g.translate(x, 0, 0); return g; };
-  b.add('bright', pin(THROW, 1.08, 1.262)).add('bright', pin(-THROW, 0.89, 1.06));
-  const web = (field, z0, z1) => contour(field, [-0.76, 0.76], [-0.76, 0.76], 0.014).forEach(({ outer, holes }) => b.add('steel', bar(outer, z0, z1, { holes, bevel: 0.012 }), { shade: () => 0.9 }));
-  web((x, y) => link(x, y, -THROW, 0, THROW, 0, 0.21), 1.05, 1.112);
-  const weighted = (x, y) => Math.min(blend(disc(x, y, -THROW, 0, 0.2), disc(x, y, -0.1, 0, 0.28), 0.24), Math.max(disc(x, y, 0, 0, 0.72), 0.14 - x, Math.abs(y) - 0.2 - x * 0.62));
-  web((x, y) => Math.max(weighted(x, y), -disc(x, y, 0.52, 0.22, 0.055), -disc(x, y, 0.52, -0.22, 0.055)), 0.79, 0.88);
-  b.add('steel', disk(0.17, 0.74, 0.8));
-  b.add('dark', disk(0.05, 1.262, 1.266), { at: [THROW, 0, 0] });
-  return b;
+  const b = bin();
+  crankThrow(b, CUT, 0, false);
+  return b.add('steel', disk(0.17, 0.74, 0.8)).add('dark', disk(0.05, 1.262, 1.274), { at: [THROW, 0, 0] });
 }
 
 // Everything in front of the cut on the crank's axis: it lifts away for the four strokes.
 function nose() {
   const b = bin();
-  const weighted = (x, y) => Math.min(blend(disc(x, y, THROW, 0, 0.2), disc(x, y, 0.1, 0, 0.28), 0.24), Math.max(disc(x, y, 0, 0, 0.72), 0.14 + x, Math.abs(y) - 0.2 + x * 0.62));
-  contour(weighted, [-0.76, 0.76], [-0.76, 0.76], 0.014).forEach(({ outer, holes }) => b.add('steel', bar(outer, 1.265, 1.355, { holes, bevel: 0.012 })));
+  frontWeb(b, CUT);
   b.add('bright', disk(0.17, 1.35, 1.52)).add('steel', disk(0.21, 1.52, 1.56)).add('bright', disk(0.13, 1.56, 1.9));
   // Pulley: V-groove rim, dished web with six holes.
   b.add('dark', revolve([[1.86, 0.42], [1.86, 0.55], [1.885, 0.55], [1.93, 0.49], [1.99, 0.49], [2.035, 0.55], [2.06, 0.55], [2.06, 0.46], [1.98, 0.44], [1.98, 0.42]], { seg: 64 }).rotateY(-Math.PI / 2), { shade: () => 1.6 });
@@ -351,7 +372,7 @@ function fan() {
     b.add('cast', g, { shade: (x, y) => mix(0.55, 1.05, (Math.hypot(x, y) - R0) / 0.45) });
   }
   b.add('cast', revolve([[1.5, 0.3], [1.52, 0.385], [1.84, 0.385], [1.88, 0.36], [1.9, 0.3], [1.9, 0]], { seg: 48 }).rotateY(-Math.PI / 2), { shade: () => 0.9 });
-  b.add('dark', revolve([[1.9, 0.18], [1.9, 0.35], [1.92, 0.35], [1.95, 0.3], [1.97, 0.3], [2.0, 0.35], [2.02, 0.35], [2.02, 0.12]], { seg: 48 }).rotateY(-Math.PI / 2), { shade: () => 1.7 });
+  b.add('dark', revolve([[1.9, 0.18], [1.9, 0.35], [1.915, 0.35], [1.93, 0.3], [1.99, 0.3], [2.005, 0.35], [2.02, 0.35], [2.02, 0.12]], { seg: 48 }).rotateY(-Math.PI / 2), { shade: () => 1.7 });
   b.add('bright', revolve([[2.0, 0.24], [2.03, 0.2], [2.06, 0.1], [2.06, 0]], { seg: 36 }).rotateY(-Math.PI / 2));
   b.add('steel', forward(bolt(0.06, 0.06)), { at: [0, 0, 2.06] });
   for (let i = 0; i < 6; i++) b.add('steel', forward(bolt(0.022, 0.02)), { at: [0.27 * Math.cos((i * TAU) / 6), 0.27 * Math.sin((i * TAU) / 6), 2.02] });
@@ -370,31 +391,33 @@ function shroud() {
   b.add('dark', disk(0.42, 1.2, 1.5), { at, shade: () => 0.7 });
   b.add('black', face(arc(0, 0, 1.12, 0, TAU, 48), 1.22), { at, shade: () => 0.4 });
   // Glossy shell: round at the fan, then low and wide over the barrels.
-  b.add('black', loft([
+  const shell = loft([
     { z: 1.42, y: FAN_Y, w: 1.165, h: 1.165, n: 2 },
     { z: 1.36, y: FAN_Y, w: 1.2, h: 1.2, n: 2 },
     { z: 1.2, y: FAN_Y - 0.01, w: 1.23, h: 1.21, n: 2.05 },
     { z: 0.98, y: 1.8, w: 1.34, h: 1.12, n: 2.2 },
     { z: 0.7, y: 1.68, w: 1.56, h: 0.96, n: 2.5 },
     { z: 0.38, y: 1.52, w: 1.78, h: 0.76, n: 2.9 },
-    { z: 0.05, y: 1.38, w: 1.9, h: 0.6, n: 3.4 },
-    { z: -0.35, y: 1.29, w: 1.94, h: 0.5, n: 3.8 },
-    { z: -1.7, y: 1.24, w: 1.94, h: 0.45, n: 4 },
-    { z: -1.88, y: 1.22, w: 1.9, h: 0.4, n: 4 },
-    { z: -1.96, y: 1.2, w: 1.78, h: 0.3, n: 4 },
+    { z: 0.05, y: 1.38, w: 1.86, h: 0.6, n: 3.4 },
+    { z: -0.35, y: 1.29, w: 1.89, h: 0.5, n: 3.8 },
+    { z: -1.7, y: 1.24, w: 1.89, h: 0.45, n: 4 },
+    { z: -1.88, y: 1.22, w: 1.85, h: 0.4, n: 4 },
+    { z: -1.96, y: 1.2, w: 1.74, h: 0.3, n: 4 },
     { z: -1.97, y: 1.2, w: 0.01, h: 0.01, n: 2 },
-  ], 72));
+  ], 72), at0 = shell.attributes.position;
+  for (let i = 0; i < at0.count; i++) if (at0.getZ(i) < 1.3) at0.setY(i, Math.max(at0.getY(i), 0.915)); // It rests on the case.
+  b.add('black', shell);
   // Clips and screws where the shell meets the ring.
   for (let i = 0; i < 10; i++) { const a = (i * TAU) / 10 + 0.3; b.add('steel', bolt(0.03, 0.03).rotateZ(a), { at: [1.235 * Math.cos(a), FAN_Y + 1.215 * Math.sin(a), 1.25] }); }
   return b;
 }
 
 // Belt between the crank pulley (radius R) and the fan pulley (radius r).
-function belt(R = 0.53, r = 0.33) {
+function belt(R = 0.53, r = 0.337) {
   const b = bin(), lean = Math.asin((R - r) / FAN_Y), pts = [];
   pts.push(...arc(0, 0, R, Math.PI - lean, TAU + lean, 36), ...arc(0, FAN_Y, r, lean, Math.PI - lean, 28));
   const inner = pts.map(([x, y], i) => { const a = pts[(i + pts.length - 1) % pts.length], c = pts[(i + 1) % pts.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [x - ((c[1] - a[1]) / l) * 0.035, y + ((c[0] - a[0]) / l) * 0.035]; });
-  b.add('rubber', bar(pts, 1.915, 2.005, { holes: [inner.reverse()], crease: 0.5 }));
+  b.add('rubber', bar(pts, 1.932, 1.988, { holes: [inner.reverse()], crease: 0.5 }));
   return b;
 }
 
@@ -403,13 +426,14 @@ function stack() {
   const b = bin(), lean = 0.13;
   const up = (g) => g.rotateZ(Math.PI / 2).rotateZ(lean);
   const at = [INTAKE.port[0], 0.76, 0];
-  b.add('cast', up(revolve([[0, 0.17], [0, 0.235], [0.05, 0.235], [0.08, 0.215], [0.34, 0.215], [0.36, 0.24], [0.42, 0.24], [0.42, 0.19]], { seg: 40 })), { at });
-  b.add('steel', up(revolve([[0.19, 0.03], [0.19, 0.3]], { seg: 8 })), { at, shade: () => 0.4 });
+  b.add('cast', flange(0.04, 1), { at: [at[0], 0.776, 0] });
+  nuts(b, at[0], 0.816, 1);
+  b.add('cast', up(revolve([[0.05, 0.16], [0.05, 0.196], [0.34, 0.196], [0.36, 0.23], [0.42, 0.23], [0.42, 0.19]], { seg: 40 })), { at });
   b.add('steel', disk(0.03, -0.29, 0.29, 14), { at: [at[0] - 0.026, at[1] + 0.2, 0] });
-  b.add('dark', disk(0.062, 0.215, 0.26, 24), { at: [at[0] - 0.026, at[1] + 0.2, 0], shade: () => 1.5 });
+  b.add('dark', disk(0.062, 0.205, 0.25, 24), { at: [at[0] - 0.026, at[1] + 0.2, 0], shade: () => 1.5 });
   // Fuel injector.
-  b.add('dark', pipe([[0.2, 0.08, 0.09], [0.32, 0.16, 0.09], [0.44, 0.24, 0.09]], 0.034, 6, 12), { at, shade: () => 1.4 });
-  b.add('bright', pipe([[0.4, 0.215, 0.09], [0.47, 0.262, 0.09]], 0.045, 2, 6), { at, shade: () => [0.95, 0.7, 0.35] });
+  b.add('dark', pipe([[0.18, 0.15, 0.09], [0.31, 0.23, 0.09], [0.44, 0.31, 0.09]], 0.034, 6, 12), { at, shade: () => 1.4 });
+  b.add('bright', pipe([[0.4, 0.285, 0.09], [0.47, 0.332, 0.09]], 0.045, 2, 6), { at, shade: () => [0.95, 0.7, 0.35] });
   // Trumpet: a slow taper and a full rolled lip.
   const out = [[0.42, 0.205], [0.5, 0.205], [0.7, 0.208], [0.9, 0.222], [1.04, 0.248], [1.12, 0.282], [1.165, 0.32], [1.178, 0.345], [1.172, 0.364], [1.155, 0.368]];
   const inn = [[1.155, 0.368], [1.172, 0.364], [1.18, 0.342], [1.17, 0.31], [1.13, 0.265], [1.05, 0.228], [0.9, 0.2], [0.7, 0.187], [0.42, 0.183]];
@@ -421,17 +445,20 @@ function stack() {
 const STRAW = [[0.8, 0.58, 0.32], [0.62, 0.42, 0.42], [0.5, 0.5, 0.72], [0.72, 0.74, 0.8], [0.92, 0.9, 0.88]];
 function headers(zs, end) {
   const b = bin(), [ex] = EXHAUST.port;
+  // The front pipe runs furthest in, the middle one beside it and the rear one below both.
+  const inner = (z) => [[ex - 0.06, -1.16, z - 0.1], [ex - 0.3, -1.33, z - 0.3], [1.62, -1.384, z - 0.62], [1.33, -1.384, z - 1], [1.289, -1.384, z - 1.4], [1.289, -1.384, end]];
+  const beside = (z) => [[ex - 0.04, -1.16, z - 0.1], [ex - 0.2, -1.33, z - 0.3], [1.8, -1.384, z - 0.65], [1.6, -1.384, z - 1.05], [1.551, -1.384, z - 1.4], [1.551, -1.384, end]];
+  const below = (z) => [[ex - 0.03, -1.2, z - 0.06], [ex - 0.14, -1.45, z - 0.2], [1.85, -1.61, z - 0.42], [1.55, -1.64, z - 0.62], [1.42, -1.611, end + 0.12], [1.42, -1.611, end]];
   zs.forEach((z, i) => {
-    const k = i - 1, tail = [1.42 + [0.11, -0.11, 0.0][i], -1.46 + [0.07, 0.07, -0.12][i]];
-    const run = [[ex, -0.78, z], [ex + 0.01, -0.94, z - 0.01], [ex - 0.04, -1.15 - i * 0.02, z - 0.1], [ex - 0.24, -1.32 - i * 0.03, z - 0.32], [mix(ex, tail[0], 0.62), mix(-1.38, tail[1], 0.7), Math.max(z - 0.75, end + 0.45)], [tail[0], tail[1], end + 0.18], [tail[0], tail[1], end]];
-    const g = pipe(run, 0.128, 64, 18), p = g.attributes.position;
+    const g = pipe([[ex, -0.8, z], [ex + 0.005, -0.94, z - 0.01], ...[inner, beside, below][i](z)], 0.126, 64, 18);
     b.add('pipe', g, { shade: (x, y, w) => { const d = Math.max(0, Math.hypot(x - ex, y + 0.78, w - z) - 0.06) * 2.1, j = Math.min(3, Math.floor(d)), f = Math.min(1, d - j), a = STRAW[j], c = STRAW[j + 1]; return a.map((v, n) => mix(v, c[n], f)); } });
-    const flange = bar(rounded([[-0.26, -0.13], [0.26, -0.13], [0.26, 0.13], [-0.26, 0.13]], 0.1), 0, 0.045, { bevel: 0.008 }).rotateX(Math.PI / 2);
-    b.add('steel', flange, { at: [ex, -0.78, z] });
+    b.add('steel', flange(0.045, -1), { at: [ex, -0.776, z] });
+    const held = bin(); nuts(held, ex, -0.821, -1);
+    b.add('steel', held.geometry('steel'), { at: [0, 0, z] });
   });
   // Collector and tail pipe.
-  const c = revolve([[0, 0.24], [0.1, 0.25], [0.55, 0.165], [1.0, 0.165], [1.04, 0.175], [1.04, 0.15], [0.7, 0.145]], { seg: 40 }).rotateY(Math.PI / 2);
-  b.add('pipe', c, { at: [1.42, -1.46, end + 0.06], shade: () => 0.9 });
+  const c = revolve([[0, 0.27], [0, 0.285], [0.12, 0.285], [0.6, 0.165], [1.0, 0.165], [1.04, 0.175], [1.04, 0.15], [0.7, 0.145]], { seg: 40 }).rotateY(Math.PI / 2);
+  b.add('pipe', c, { at: [1.42, -1.46, end + 0.12], shade: () => 0.9 });
   return b;
 }
 
@@ -486,7 +513,8 @@ export async function buildEngine(parent, materials, pause) {
     }
   };
   cover(headsR, -1.78, 0.86, 1);
-  const wall = 0.055, shell = (x, y) => { const d = Math.max(polygon(line, x, y), 2.5 - x); return Math.max(d, -(d + wall)); };
+  // It is open towards the head, where the valve springs come through.
+  const wall = 0.05, inside = coverLine(false, 2.2), shell = (x, y) => Math.max(polygon(line, x, y), 2.5 - x, -(polygon(inside, x, y) + wall));
   for (const { outer, holes } of contour(shell, [2.45, 3.08], [-0.97, 0.93], 0.01)) {
     headsR.add('cast', split(outer, 0.86, CUT - 0.001, holes).sides, { shade: (x, y) => (polygon(line, x, y) < -wall / 2 ? 0.3 : 1) });
     headsR.add('bone', face(outer, CUT + 0.0015, holes));
@@ -499,7 +527,7 @@ export async function buildEngine(parent, materials, pause) {
   for (const [zs, s, b, home, fires] of [[RIGHT, 1, headsR, g.headsR, FIRES.right], [LEFT, -1, headsL, g.headsL, FIRES.left]]) zs.forEach((z, i) => {
     const y = -0.01;
     if (z !== CUT) b.add('rubber', revolve([[2.8, 0.074], [2.86, 0.074], [2.9, 0.064], [3.06, 0.06], [3.1, 0.03]], { seg: 16 }), { turn: s < 0 ? [0, Math.PI, 0] : null, at: [0, y, z] });
-    const tube = pipe([[s * 1.88, 1.36, z - 0.72], [s * 2.55, 1.32 + i * 0.03, z - 0.6], [s * 3.0, y + 1.16, z - 0.42], [s * 3.16, y + 0.75, z - 0.26], [s * 3.24, y + 0.26, z - 0.12], [s * 3.2, y + 0.02, z - 0.03], [s * 3.06, y, z]], 0.026, 48, 8);
+    const tube = pipe([[s * 1.84, 1.36, z - 0.72], [s * 2.55, 1.32 + i * 0.03, z - 0.6], [s * 3.0, y + 1.16, z - 0.42], [s * 3.16, y + 0.75, z - 0.26], [s * 3.24, y + 0.26, z - 0.12], [s * 3.2, y + 0.02, z - 0.03], [s * 3.06, y, z]], 0.026, 48, 8);
     const { uv } = tube.attributes;
     for (let k = 0; k < uv.count; k++) uv.setY(k, fires[i]);
     const lead = new THREE.Mesh(tube, mats.lead);
@@ -515,9 +543,9 @@ export async function buildEngine(parent, materials, pause) {
   // Fuel rail and throttle linkage.
   for (const [zs, s, home] of [[RIGHT, 1, g.stacksR], [LEFT, -1, g.stacksL]]) {
     const b = bin(), z0 = Math.min(...zs) - 0.35, z1 = Math.max(...zs) + 0.42;
-    b.add('steel', disk(0.017, z0, z1, 10), { at: [s * 2.12, 1.14, 0] });
-    b.add('bright', disk(0.032, z0, z1 - 0.1, 14), { at: [s * 2.86, 1.05, 0], shade: () => [0.95, 0.72, 0.38] });
-    for (const z of zs) b.add('steel', pipe([[s * 2.12, 1.14, z + 0.3], [s * 2.25, 1.06, z + 0.3], [s * 2.372, 0.96, z + 0.28]], 0.02, 6, 8));
+    b.add('steel', disk(0.017, z0, z1, 10), { at: [s * 2.49, 1.22, 0] });
+    b.add('bright', disk(0.032, z0, z1 - 0.1, 14), { at: [s * 2.7, 1.115, 0], shade: () => [0.95, 0.72, 0.38] });
+    for (const z of zs) b.add('steel', pipe([[s * 2.49, 1.22, z + 0.3], [s * 2.36, 1.1, z + 0.3], [s * 2.214, 0.96, z + 0.275]], 0.02, 6, 8));
     b.into(home);
   }
 
