@@ -69,7 +69,7 @@ main { touch-action: pan-y pinch-zoom; }
 /* ---- Title. All of it stands on the studio wall, and the engine stands in front of that wall, on top of the last name. */
 .hero { height: 100svh; min-height: 560px; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .hero > * { grid-column: 1; } .hero > .name { grid-row: 1; } .hero > .base { grid-row: 2; }
-.name { position: relative; margin: 0 var(--pad); text-transform: uppercase; user-select: none; -webkit-user-select: none; }
+.name { position: relative; margin: 0 var(--pad); text-transform: uppercase; user-select: none; -webkit-user-select: none; pointer-events: none; }
 .name .word { position: absolute; left: 0; white-space: nowrap; font-size: 20vw; line-height: .7; font-kerning: none; font-variation-settings: "wdth" 88, "wght" 820; }
 /* In a tall window the first word stands half way between the bar and the engine. */
 .name .word:first-child { top: max(76px, calc(50% - var(--last, 11.2vw) / 2 - var(--first, 11.2vw) / 2 - 33.5vw + 31px)); }
