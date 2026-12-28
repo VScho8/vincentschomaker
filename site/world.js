@@ -119,6 +119,7 @@ function frame(now) {
   if (coarse.matches && now - last < 9.4) return;
   const took = last ? (now - last) / 1000 : 0.016, dt = Math.min(0.05, took), time = now / 1000;
   last = now; tick++;
+  quality.busy = stops.some((s) => s.loading && !s.scene && !s.failed);
   if (!resting) quality.tick(Math.min(took, 0.25));
   if (!running) return;
   intro = Math.min(1, intro + dt / 1.9);
@@ -130,12 +131,12 @@ function frame(now) {
   y = damp(y, scrollY, 10, dt);
   travel(dt);
   turn(dt);
-  quality.turn(trip.phase === 'in' || trip.phase === 'out' ? 'way' : trip.phase);
   const { q, phase, hole } = trip, open = phase === 'open' && !!q.scene, t = open ? story.follow(dt, y) : story.t;
   // How much of the show the engine has, for the throttle and the sound.
   const stage = phase === 'open' ? 0 : (1 - hole) * (phase === 'home' ? inv(120, 560, pace(y)) : 0);
   // On the way in and out the engine is drawn over the scene, of which a picture is left for the flame.
   const shown = hole > 0 && !!q.scene, blank = shut && html.classList.contains('arrived');
+  quality.turn(phase === 'home' || phase === 'open' ? phase : shown ? 'flame' : 'near');
   resting = blank;
   if (shown) drawScene(q, t, time, dt); else { drawn = ''; quality.still(false); }
   if (!open && !blank) drawEngine(time, dt);
@@ -320,7 +321,7 @@ let fetched = false;
 function ahead(now) {
   if (trip.phase !== 'home' || intro < 1 || shut) return;
   if (!fetched && y > at.over - V * 1.5) { fetched = true; for (const s of stops) SCENES[s.id]().catch(() => {}); }
-  if (coarse.matches || y < V * 0.5 || now - calm < 700 || stops.some((s) => s.loading && !s.scene && !s.failed)) return;
+  if (coarse.matches || y < V * 0.5 || now - calm < 700 || quality.busy) return;
   const s = stops.find((s) => !s.loading);
   if (s) { calm = now; s.loading = prepare(s); }
 }

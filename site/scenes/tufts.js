@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { bar, rounded } from '../geometry.js';
 import { cyl } from '../toy.js';
 import { lerp, smooth, damp, seeded, clamp } from '../kit.js';
-import { stage, paint, solid, drawn, join, track, pause } from './stage.js';
+import { stage, paint, solid, drawn, painted, join, track, pause } from './stage.js';
 
 const NEAR = 1.75, FAR = -1.95, WALL = -2.35;            // the wing reaches from FAR to NEAR, the wall is behind it
 // Main plane, two flaps and the small duplex wing above them, placed as in the team's own simulation: chord,
@@ -96,9 +96,9 @@ export default async function tufts(ctx) {
   }
 
   // The scale on the wall that shows how far the wing is turned.
-  const dial = (draw) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: drawn(1024, 1024, (g) => { g.translate(512, 512); g.strokeStyle = g.fillStyle = '#5d7480'; g.lineWidth = 3; draw(g); }), transparent: true, opacity: 0.55, depthWrite: false })); m.position.z = WALL + 0.005; scene.add(m); return m; };
-  dial((g) => { g.beginPath(); g.arc(0, 0, 432, 0, 7); g.stroke(); for (let d = -30; d <= 30; d += 2) { const a = (d * Math.PI) / 180, l = d % 10 ? 18 : 40; for (const w of [0, Math.PI]) { g.save(); g.rotate(w - a); g.fillRect(436, -1.5, l, 3); g.restore(); } } });
-  const needle = dial((g) => { g.beginPath(); g.arc(0, 0, 422, 0, 7); g.stroke(); g.fillStyle = '#d8255c'; for (const w of [0, Math.PI]) { g.save(); g.rotate(w); g.beginPath(); g.moveTo(420, 0); g.lineTo(384, -14); g.lineTo(384, 14); g.fill(); g.restore(); } });
+  const dial = async (draw) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: await painted(1024, 1024, (g) => { g.translate(512, 512); g.strokeStyle = g.fillStyle = '#5d7480'; g.lineWidth = 3; draw(g); }), transparent: true, opacity: 0.55, depthWrite: false })); m.position.z = WALL + 0.005; scene.add(m); return m; };
+  await dial((g) => { g.beginPath(); g.arc(0, 0, 432, 0, 7); g.stroke(); for (let d = -30; d <= 30; d += 2) { const a = (d * Math.PI) / 180, l = d % 10 ? 18 : 40; for (const w of [0, Math.PI]) { g.save(); g.rotate(w - a); g.fillRect(436, -1.5, l, 3); g.restore(); } } });
+  const needle = await dial((g) => { g.beginPath(); g.arc(0, 0, 422, 0, 7); g.stroke(); g.fillStyle = '#d8255c'; for (const w of [0, Math.PI]) { g.save(); g.rotate(w); g.beginPath(); g.moveTo(420, 0); g.lineTo(384, -14); g.lineTo(384, 14); g.fill(); g.restore(); } });
 
   await pause();
   // ---- Yarn

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { bar } from '../geometry.js';
 import { cyl, lathe, pipe as tube } from '../toy.js';
 import { lerp, inv, clamp, smooth } from '../kit.js';
-import { stage, paint, solid, drawn, join, lined, contact, track, pause } from './stage.js';
+import { stage, paint, solid, painted, join, lined, contact, track, pause } from './stage.js';
 import { PARTS, TOOLS, TABLE, JAW, BOLT, SPRING, LENGTH, inner, outer, springLine, when, wrenchAt } from './bionic.js';
 
 const UP = Math.PI / 2;
@@ -71,7 +71,7 @@ export const steps = [['split', 'spread'], ['measure'], ['short', 'flip1', 'seat
 export default async function wrench(ctx) {
   const { scene, camera } = stage(ctx, { wall: '#6d9482', glow: '#dfece5', base: '#567a69', lamp: [-5, 11, 5], power: 2.7, reach: 8.6, shade: 0.24, map: 2048 });
   await pause();
-  const mat = drawn(2048, 2048, (g, w) => {
+  const mat = await painted(2048, 2048, (g, w) => {
     g.fillStyle = '#1f4d3d'; g.fillRect(0, 0, w, w);
     for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${i % 2 ? '255,255,255' : '0,0,0'},0.03)`; g.fillRect((i * 733.7) % w, (i * 1291.3) % w, 2 + (i % 5), 1.5); }
     const u = w / 32;

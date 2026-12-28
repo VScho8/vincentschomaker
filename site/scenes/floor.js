@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { box, cyl, ball, lathe, hose } from '../toy.js';
 import { lerp, inv, clamp, smooth, damp } from '../kit.js';
-import { stage, paint, solid, join, drawn, track, between, pause } from './stage.js';
+import { stage, paint, solid, join, drawn, painted, track, between, pause } from './stage.js';
 
 const W = 12, D = 7.8, NEW = 4;                          // size of the hall, and which machine comes last
 // Where each machine stands, [x, z, quarter turns]: in the tangle, in the U, and with the new one in it.
@@ -75,7 +75,7 @@ export default async function floor(ctx) {
   const tone = { white: paint('#c4cde0', 0.4), dark: paint('#17254d', 0.35, 0.3), steel: paint('#c3ccd8', 0.25, 0.9), accent: paint('#d98400', 0.42, 0, { envMapIntensity: 0.5 }), glow: new THREE.MeshBasicMaterial({ color: '#ffb347' }), glass: paint('#a8c4ff', 0.05, 0, { transparent: true, opacity: 0.28 }) };
 
   // ---- The hall: a painted floor, low walls with two doors, and a lorry at each of them.
-  const plan = drawn(2048, 1331, (g, w, h) => {
+  const plan = await painted(2048, 1331, (g, w, h) => {
     const X = (x) => (x / W + 0.5) * w, Y = (z) => (z / D + 0.5) * h, U = w / W;
     g.fillStyle = '#2f58c4'; g.fillRect(0, 0, w, h); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,0.13)';
     for (let i = 1; i < 48; i++) { g.globalAlpha = i % 4 ? 0.55 : 1.3; g.beginPath(); g.moveTo((i * w) / 48, 0); g.lineTo((i * w) / 48, h); if (i < 31) { g.moveTo(0, (i * h) / 31); g.lineTo(w, (i * h) / 31); } g.stroke(); } g.globalAlpha = 1;
