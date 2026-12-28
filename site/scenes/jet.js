@@ -52,7 +52,7 @@ export default async function jet(ctx) {
   solid(bar(rect(bx + RIM + 0.75, bz + RIM + 0.2, 0.2), -0.95, 0.03, { bevel: 0.03, holes: [rect(bx, bz, 0.07).reverse()] }).rotateX(-Math.PI / 2), dark, rig);
   solid(box((bx + RIM + 0.6) * 2, 3, (bz + RIM + 0.05) * 2, 0.1).translate(0, -2.45, 0), mid, rig);
   for (const s of [-1, 1]) { solid(cyl(0.045, (bx + RIM + 0.6) * 2).rotateZ(Math.PI / 2).translate(0, 0.2, s * (bz + 0.3)), steel, rig); solid(join([-1, 1].map((e) => box(0.16, 0.26, 0.2, 0.03).translate(e * (bx + RIM + 0.6), 0.13, s * (bz + 0.3)))), dark, rig); }
-  const grain = drawn(512, 512, (g) => { g.fillStyle = SAND; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 30000; i++) { const v = 128 + rand() * 96; g.fillStyle = `rgb(${v},${v * 1.01},${v * 1.02})`; g.fillRect(rand() * 512, rand() * 512, 1.3, 1.3); } }, [2.6, 2]);
+  const grain = drawn(512, 512, (g) => { g.fillStyle = SAND; g.fillRect(0, 0, 512, 512); const dots = g.getImageData(0, 0, 512, 512), d = dots.data; for (let i = 0; i < d.length; i += 4) if (rand() < 0.2) { const v = 128 + rand() * 96; d[i] = v; d[i + 1] = v * 1.01; d[i + 2] = v * 1.02; } g.putImageData(dots, 0, 0); }, [2.6, 2]);
   const edge = { value: new THREE.Vector4(-9, -9, 1, 0) }, inked = { value: picture }, powderPaint = paint('#b4b9bc', 0.95, 0, { map: grain });
   // The binder's picture on the powder. x: where the head is, y: where the roller is, z: direction, w: how much there is.
   powderPaint.onBeforeCompile = (s) => {
@@ -149,7 +149,7 @@ export default async function jet(ctx) {
       pour.visible = (lift > 0 && lift < 1) || (rise > 0 && rise < 1); pour.material.uniforms.k.value = lift < 1 ? Math.sin(Math.PI * lift) * 0.5 : Math.sin(Math.PI * rise); pour.material.uniforms.time.value = time; pour.material.uniforms.base.value = -DEEP;
       if (rise > 0) part.update({ open: smooth(0.37, 0.445, t), blow: smooth(0.452, 0.53, t), water: smooth(0.475, 0.565, t), time });
       const note = c < ROLL[1] ? 'Rolling out the last layer of powder' : !done ? 'Printing the last layer' : c < END - 0.4 && t < 0.02 ? 'Out of the powder' : heat < 0.05 ? 'Green part' : t < 0.17 ? (heat < 0.6 ? 'Sintering: the part shrinks' : 'Solid steel') : t < 0.35 ? 'The separator, printed in one piece' : t < 0.452 ? 'Cut open' : t < 0.58 ? 'Gas and droplets come in from below' : t < 0.69 ? 'The spin throws the droplets against the wall' : t < 0.8 ? 'The water climbs over the rim' : t < 0.9 ? 'Then it falls back down around the outside' : 'The clean gas goes straight on';
-      return { shot: c < END ? between(show(c), path(t), smooth(0, 0.03, t)) : path(t), note };
+      return { shot: c < END ? between(show(c), path(t), smooth(0, 0.03, t)) : path(t), note, still: c >= END && (rise === 0 || (rise === 1 && t < 0.45)) ? 'metal' : '' };
     },
   };
 }

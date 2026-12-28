@@ -49,7 +49,7 @@ const story = new Story();
 // ---- Where everything is, read once per window size and page
 function layout() {
   W = html.clientWidth; H = canvas.clientHeight || innerHeight; V = innerHeight; wide = WIDE.matches; split = SPLIT.matches;
-  way = Flame.reach(W, H); shut = html.hasAttribute('data-shut');
+  way = Flame.reach(W, H); shut = html.hasAttribute('data-shut'); drawn = '';
   if (route.id) {
     // The scene gets what the text leaves free: the left of a wide window, the top of a narrow one. A
     // heading counts as read once it has come up a third of the way.
@@ -107,7 +107,7 @@ const nearPose = (q, push = 0) => ({ x: q.c.side * lerp(wide ? 1.62 : 1.72, 1.95
 const pace = (y) => between([[0, 560], [at.about, 420], [at.over, 120], [at.overEnd, 120], [at.contact, 560], [1e9, 560]], y, lerp);
 
 // ---- One frame
-let y = 0, crank = 0, rate = 120, last = 0, tick = 0, running = false, intro = 0, warm = -1, loose = 1, blind = 0, noted = '', cards = 0, still = 0, calm = 0, rested = 0;
+let y = 0, crank = 0, rate = 120, last = 0, tick = 0, running = false, intro = 0, warm = -1, loose = 1, blind = 0, noted = '', cards = 0, seen = 0, calm = 0, rested = 0, drawn = '', resting = false;
 const cam = {}, mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 // Where the visitor is: 'home', on the way 'in' to project q, in it ('open'), or on the way 'out'.
 const trip = { phase: 'home', q: null, next: null, clock: 0, hole: 0, hurry: 1, from: null, aside: 0, late: 0 };
@@ -115,16 +115,18 @@ const trip = { phase: 'home', q: null, next: null, clock: 0, hole: 0, hurry: 1, 
 function frame(now) {
   if (!running) return;
   requestAnimationFrame(frame);
+  // Fast screens of phones and tablets would draw twice as often as it takes to look smooth.
+  if (coarse.matches && now - last < 9.4) return;
   const took = last ? (now - last) / 1000 : 0.016, dt = Math.min(0.05, took), time = now / 1000;
   last = now; tick++;
-  quality.tick(Math.min(took, 0.25));
+  if (!resting) quality.tick(Math.min(took, 0.25));
   if (!running) return;
   intro = Math.min(1, intro + dt / 1.9);
   mouse.x = damp(mouse.x, mouse.tx, 4, dt); mouse.y = damp(mouse.y, mouse.ty, 4, dt);
-  if (scrollY !== still) { still = scrollY; calm = now; }
+  if (scrollY !== seen) { seen = scrollY; calm = now; }
   ahead(now);
   rehearse(now);
-  const measured = quality.ask > 0, from = measured && finished();
+  const measured = quality.ask > 0 && !resting, from = measured && finished();
   y = damp(y, scrollY, 10, dt);
   travel(dt);
   turn(dt);
@@ -133,7 +135,8 @@ function frame(now) {
   const stage = phase === 'open' ? 0 : (1 - hole) * (phase === 'home' ? inv(120, 560, pace(y)) : 0);
   // On the way in and out the engine is drawn over the scene, of which a picture is left for the flame.
   const shown = hole > 0 && !!q.scene, blank = shut && html.classList.contains('arrived');
-  if (shown) drawScene(q, t, time, dt);
+  resting = blank;
+  if (shown) drawScene(q, t, time, dt); else drawn = '';
   if (!open && !blank) drawEngine(time, dt);
   if (shown && !open) drawFlame(q, time);
   extras.update(dt, open && shown ? { made: q.scene, t } : null, stage, phase === 'open' ? 0 : 0.4 + 0.6 * stage);
@@ -249,10 +252,15 @@ function drawEngine(time, dt) {
 }
 
 function drawScene(q, t, time, dt) {
-  const { scene, camera: eye, update } = q.scene, full = trip.phase === 'open', { shot, note = '' } = update({ t, time, dt, mouse, wide: split, aspect: room.w / room.h, open: trip.hole, spin: extras.spin });
+  const { scene, camera: eye, update } = q.scene, full = trip.phase === 'open', { shot, note = '', still = '' } = update({ t, time, dt, mouse, wide: split, aspect: room.w / room.h, open: trip.hole, spin: extras.spin });
   q.note = note;
+  // A picture in which nothing has changed is not drawn again, so the computer has time off while the
+  // reader is at the text. A scene says `still` when nothing in it moves by itself.
+  const now = full && still && blind > 0.9999 ? [q.id, still, t, extras.spin.toFixed(4), W, H, room.w, room.cut, quality.ratio].join() : '';
+  resting = !!now && now === drawn; drawn = now;
+  if (resting) return;
   shoot(eye, W, H, room, shot);
-  if (quality.ratio > 0.8 || tick % 2 === 0) renderer.shadowMap.needsUpdate = true;
+  if (now || quality.ratio > 0.8 || tick % 2 === 0) renderer.shadowMap.needsUpdate = true;
   blind = split && !full ? 0 : damp(blind, full ? 1 : 0, full ? 6 : 20, dt);
   if (full) behindBlind(() => renderer.render(scene, eye)); else flame.take(renderer, scene, eye, W, H);
 }
@@ -372,7 +380,7 @@ function rehearse(now) {
 
 // ---- Start. `fail` is called if the 3D has to be given up later on.
 let over = false;
-function play() { if (running || over) return; running = true; last = 0; requestAnimationFrame(frame); }
+function play() { if (running || over) return; running = true; last = 0; drawn = ''; requestAnimationFrame(frame); }
 
 export async function start(fail) {
   const stop = () => {
@@ -392,8 +400,8 @@ export async function start(fail) {
   layout();
   const size = () => { renderer.setSize(W, H, false); flame.resize(W, H, renderer.getPixelRatio()); };
   quality = new Quality((ratio) => { renderer.setPixelRatio(ratio); size(); }, stop);
-  let seen = `${W}x${H}`;
-  const again = () => { layout(); if (seen !== `${W}x${H}`) { seen = `${W}x${H}`; size(); } };
+  let was = `${W}x${H}`;
+  const again = () => { layout(); if (was !== `${W}x${H}`) { was = `${W}x${H}`; size(); } };
   for (const type of ['resize', 'split']) addEventListener(type, again);
   new ResizeObserver(again).observe(document.body);
   // While the parts of the engine are being made, the graphics card gets ready for them. The page

@@ -176,7 +176,7 @@ export default async function wrench(ctx) {
       if (w.c > when('flex')[0]) note = w.c > when('close')[0] ? 'Squeeze, and six jaws close' : w.c < when('over')[0] ? 'The spring opens it again' : '';
       const shot = path(t);
       shot.az -= (spin * 180) / Math.PI;
-      return { shot, note };
+      return { shot, note, still: 'all of it' };
     },
   };
 }

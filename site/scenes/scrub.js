@@ -194,14 +194,15 @@ export default async function scrub(ctx) {
       for (const { shoe, arm, reach } of arms) { shoe.position.z = -inwards * 1.05; const out = 0.26 - inwards * 1.05; arm.rotation.x = -Math.atan2(out, HUB - MID); arm.scale.y = Math.hypot(out, HUB - MID) / reach; }
       pull.value = inwards * 1.05;
       const slide = HUB + 0.02 + inwards * 1.6, top = NUT - 0.145; bell.position.y = slide; spring.position.y = slide + 0.45; spring.scale.y = top - slide - 0.45;
+      let busy = false;
       for (const { mesh, list } of swarf) {
         let moved = first;
         list.forEach((c, i) => { if (settle(c, t < 0.215 ? 9 : low, dt) || first) { pose(c, low); mesh.setMatrixAt(i, o.matrix); moved = true; } });
-        if (moved) mesh.instanceMatrix.needsUpdate = true;
+        if (moved) busy = mesh.instanceMatrix.needsUpdate = true;
       }
       first = false;
       const note = t < 0.16 ? 'Honing leaves metal chips in the bore' : t < 0.68 ? 'The red pads scrub them out' : 'What stays is a clean crosshatch';
-      return { shot: move(t), note };
+      return { shot: move(t), note, still: t > 0.99 && !busy ? 'clean' : '' };
     },
   };
 }

@@ -154,7 +154,7 @@ export default async function mould(ctx) {
       if (wide > 0) { slots.forEach(([x, z, late], i) => fleet.setMatrixAt(i, M.makeTranslation(x - 24 * (1 - smooth(0, 1, clamp(inv(0.93, 0.99, t) * 1.7 - late))), FLOOR, z))); fleet.instanceMatrix.needsUpdate = true; }
       const reach = lerp(4.6, 12, wide), c = sun.shadow.camera; if (c.right !== reach) { c.left = c.bottom = -reach; c.right = c.top = reach; c.updateProjectionMatrix(); }
       const note = t < 0.047 ? 'A toy race car' : t < 0.118 ? 'Parting line through the wheel pins' : t < 0.198 ? 'Toolpath' : t < 0.302 ? 'Roughing' : t < 0.402 ? 'Finishing' : t < 0.44 ? 'Runners and vents' : t < 0.803 ? (k > 0.52 ? shot.note : shot.set) : t < 0.935 ? 'Wheels: press fit' : '24 complete cars';
-      return { shot: path(t), note };
+      return { shot: path(t), note, still: t < 0.19 || t > 0.47 ? SHOTS[2].seed : '' };
     },
   };
 }
