@@ -5,7 +5,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { reflections } from '../studio.js';
 import { lerp, clamp } from '../kit.js';
 
-export function stage({ renderer }, { wall, glow = wall, base = wall, mirror = glow, floor = 0, lamp = [4, 8, 5], power = 2.4, reach = 5, shade = 0.3, share = 0.9, dim = 1, at = [0, 0, 0], map = 1024 }) {
+let renderer;
+export function stage(ctx, { wall, glow = wall, base = wall, mirror = glow, floor = 0, lamp = [4, 8, 5], power = 2.4, reach = 5, shade = 0.3, share = 0.9, dim = 1, at = [0, 0, 0], map = 1024 }) {
+  ({ renderer } = ctx);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
   scene.environment = reflections(renderer, mirror, dim); // what the metal parts see
   scene.environmentIntensity = share;
@@ -76,15 +78,39 @@ export const join = (list) => mergeGeometries(list.map((g) => {
   return g;
 }));
 
-// A texture drawn once on a canvas.
-export function drawn(w, h, draw, repeat) {
+// A canvas with a picture. Thousands of small shapes hold up the graphics card, and with it everything
+// that moves on the page, so the processor draws them. `card` is for a few hundred long or soft ones.
+function canvas(w, h, draw, card) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
+  draw(c.getContext('2d', { willReadFrequently: !card }), w, h);
+  return c;
+}
+
+// A texture drawn once on a canvas.
+export function drawn(w, h, draw, repeat) {
+  const t = new THREE.CanvasTexture(canvas(w, h, draw));
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
+  return t;
+}
+
+// The same for a large picture, one step at a time. The way in which three.js hands it to the graphics
+// card takes Chrome on a Mac five times as long as this one.
+export async function painted(w, h, draw, card = false) {
+  const c = canvas(w, h, draw, card);
+  await pause();
+  const { state, extensions, capabilities } = renderer, gl = renderer.getContext(), T = gl.TEXTURE_2D, source = gl.createTexture(), sharp = extensions.get('EXT_texture_filter_anisotropic');
+  state.bindTexture(T, source);
+  state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); state.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  state.texImage2D(T, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.generateMipmap(T);
+  gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  if (sharp) gl.texParameterf(T, sharp.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, capabilities.getMaxAnisotropy()));
+  const t = new THREE.ExternalTexture(source);
+  t.colorSpace = THREE.SRGBColorSpace;
+  await pause();
   return t;
 }
 

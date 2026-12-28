@@ -7,7 +7,7 @@ import * as E from '../engine.js';
 import { Bin, revolve, face } from '../geometry.js';
 import { cyl, box, lathe, pipe, slab } from '../toy.js';
 import { lerp, clamp, smooth, seeded } from '../kit.js';
-import { stage, paint, solid, drawn, lined, join, contact, track, pause } from './stage.js';
+import { stage, paint, solid, drawn, painted, lined, join, contact, track, pause } from './stage.js';
 
 const { BORE, DECK } = E, K = 2.4, LOW = 0.62, R = BORE * K, H = (DECK - LOW) * K, FLOOR = -1.5, TRAY = FLOOR + 0.12;
 const TALL = 1.95, FELT = 0.075, CLOSED = 0.09; // the mandrel, its Scotch-Brite, and how far it closes to get in
@@ -15,7 +15,7 @@ const TALL = 1.95, FELT = 0.075, CLOSED = 0.09; // the mandrel, its Scotch-Brite
 // Fine lines at the honing angle.
 const hatch = (g, n, look) => { const rand = seeded(n); for (let i = 0; i < n; i++) { const x = rand() * 1024, y = rand() * 1024, l = 80 + rand() * 900, s = i % 2 ? 0.55 : -0.55; look(g, rand); g.beginPath(); g.moveTo(x - l, y - l * s); g.lineTo(x + l, y + l * s); g.stroke(); } };
 
-function bore(scene) {
+async function bore(scene) {
   // The barrel is the one from the engine, cut in half and stood on end.
   const mats = E.materials(), b = new Bin(mats), line = E.barrelLine(), g = new THREE.Group();
   b.add('cast', revolve(line, { from: Math.PI, sweep: Math.PI, seg: 64 }), { shade: (x, y, z) => 0.3 + 0.7 * clamp((Math.hypot(y, z) - 0.512) / 0.113) });
@@ -32,14 +32,14 @@ function bore(scene) {
   contact(scene, 5.4, 5.4, [0, FLOOR, 0], 0.55);
 
   // The clean wall, and over it the film the honing leaves. The film ends where the tool is.
-  const lines = drawn(1024, 1024, (q) => { q.fillStyle = '#b9c0c4'; q.fillRect(0, 0, 1024, 1024); hatch(q, 2400, (p, rand) => { p.strokeStyle = rand() < 0.55 ? `rgba(255,255,255,${0.1 + rand() * 0.36})` : `rgba(38,50,58,${0.06 + rand() * 0.26})`; p.lineWidth = 0.4 + rand() ** 2 * 1.5; }); });
+  const lines = await painted(1024, 1024, (q) => { q.fillStyle = '#b9c0c4'; q.fillRect(0, 0, 1024, 1024); hatch(q, 2400, (p, rand) => { p.strokeStyle = rand() < 0.55 ? `rgba(255,255,255,${0.1 + rand() * 0.36})` : `rgba(38,50,58,${0.06 + rand() * 0.26})`; p.lineWidth = 0.4 + rand() ** 2 * 1.5; }); }, true);
   const wall = (r, m) => { const o = solid(new THREE.CylinderGeometry(r, r, H, 96, 1, true, Math.PI / 2, Math.PI), m, scene, [0, H / 2, 0]); o.castShadow = false; return o; };
   wall(R * 0.999, paint('#ffffff', 0.3, 0.85, { map: lines, bumpMap: lines, bumpScale: 0.9, side: THREE.BackSide }));
-  const film = drawn(1024, 1024, (q) => {
+  const film = await painted(1024, 1024, (q) => {
     const rand = seeded(5); q.fillStyle = 'rgba(66,62,56,0.72)'; q.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 260; i++) { const x = rand() * 1024, y = rand() * 1024, r = 30 + rand() * 130, d = q.createRadialGradient(x, y, 0, x, y, r), v = rand() < 0.5; d.addColorStop(0, v ? 'rgba(40,37,33,0.35)' : 'rgba(120,116,106,0.28)'); d.addColorStop(1, 'rgba(60,56,50,0)'); q.fillStyle = d; q.fillRect(x - r, y - r, 2 * r, 2 * r); }
     hatch(q, 620, (p, rand2) => { p.strokeStyle = `rgba(24,22,20,${0.08 + rand2() * 0.34})`; p.lineWidth = 0.8 + rand2() * 2.4; });
-  });
+  }, true);
   const below = { value: 9 }, dirt = paint('#ffffff', 0.62, 0.25, { map: film, transparent: true, side: THREE.BackSide });
   dirt.onBeforeCompile = (s) => {
     s.uniforms.below = below;
@@ -83,7 +83,7 @@ export const steps = [[[0.1, 2.6]], [[0.26, 3], [0.62, 4.6]], [[0.88, 3.2], [1, 
 export default async function scrub(ctx) {
   const { scene, camera } = stage(ctx, { wall: '#8f9ba2', glow: '#eef1f2', base: '#b4bdc2', floor: FLOOR, lamp: [3.6, 8, 6], at: [0, 1.4, 0], reach: 5.6, shade: 0.34 });
   await pause();
-  const below = bore(scene);
+  const below = await bore(scene);
 
   await pause();
   const tool = new THREE.Group(), turning = new THREE.Group(); scene.add(tool); tool.add(turning);
