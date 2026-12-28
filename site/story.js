@@ -34,8 +34,8 @@ export function keep(article, split, change) {
 
 export class Story {
   constructor() { this.zones = []; this.reset(); }
-  // Back to the first moment of the animation.
-  reset() { Object.assign(this, { now: 0, speed: 0, seen: 0, down: true, back: 0, quiet: 9, t: 0, part: 1 }); }
+  // Back to the first moment of the animation. `there` says whether it has arrived where the text is.
+  reset() { Object.assign(this, { now: 0, speed: 0, seen: 0, down: true, back: 0, quiet: 9, t: 0, part: 1, there: true }); }
 
   // Works out which scroll position belongs to which step. A part whose text is too short for its steps
   // becomes longer, and the text stands still in the middle while they run. `view` is the height of the
@@ -81,7 +81,7 @@ export class Story {
     const lag = goal - this.now, far = Math.abs(lag), top = this.quiet > 0.18 && far < z.c1 - z.c0 + 0.01 ? Math.max(FREE, Math.abs(this.speed) * 0.96) : FAST + 1.4 * Math.max(0, far - 3);
     this.speed = damp(this.speed, clamp(lag * 6, -top, top), 9, dt);
     const then = this.now + this.speed * dt;
-    this.now = (goal - then) * lag < 0 || far < 0.002 ? goal : then;
+    this.now = (goal - then) * lag < 0 || far < 0.002 ? goal : then; this.there = this.now === goal;
     this.tell();
     return this.t;
   }

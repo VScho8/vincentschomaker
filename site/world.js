@@ -107,7 +107,7 @@ const nearPose = (q, push = 0) => ({ x: q.c.side * lerp(wide ? 1.62 : 1.72, 1.95
 const pace = (y) => between([[0, 560], [at.about, 420], [at.over, 120], [at.overEnd, 120], [at.contact, 560], [1e9, 560]], y, lerp);
 
 // ---- One frame
-let y = 0, crank = 0, rate = 120, last = 0, tick = 0, running = false, intro = 0, warm = -1, loose = 1, blind = 0, noted = '', cards = 0, seen = 0, calm = 0, rested = 0, drawn = '', resting = false;
+let y = 0, crank = 0, rate = 120, last = 0, tick = 0, running = false, intro = 0, warm = -1, loose = 1, blind = 0, noted = '', cards = 0, seen = 0, calm = 0, rested = 0, drawn = '', resting = false, stood = 0;
 const cam = {}, mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 // Where the visitor is: 'home', on the way 'in' to project q, in it ('open'), or on the way 'out'.
 const trip = { phase: 'home', q: null, next: null, clock: 0, hole: 0, hurry: 1, from: null, aside: 0, late: 0 };
@@ -130,18 +130,19 @@ function frame(now) {
   y = damp(y, scrollY, 10, dt);
   travel(dt);
   turn(dt);
+  quality.turn(trip.phase === 'in' || trip.phase === 'out' ? 'way' : trip.phase);
   const { q, phase, hole } = trip, open = phase === 'open' && !!q.scene, t = open ? story.follow(dt, y) : story.t;
   // How much of the show the engine has, for the throttle and the sound.
   const stage = phase === 'open' ? 0 : (1 - hole) * (phase === 'home' ? inv(120, 560, pace(y)) : 0);
   // On the way in and out the engine is drawn over the scene, of which a picture is left for the flame.
   const shown = hole > 0 && !!q.scene, blank = shut && html.classList.contains('arrived');
   resting = blank;
-  if (shown) drawScene(q, t, time, dt); else drawn = '';
+  if (shown) drawScene(q, t, time, dt); else { drawn = ''; quality.still(false); }
   if (!open && !blank) drawEngine(time, dt);
   if (shown && !open) drawFlame(q, time);
   extras.update(dt, open && shown ? { made: q.scene, t } : null, stage, phase === 'open' ? 0 : 0.4 + 0.6 * stage);
   words(open && shown);
-  if (measured) quality.judge((finished() - from) / 1000);
+  if (measured && !resting) quality.judge((finished() - from) / 1000);
 }
 // Waits until the graphics card has drawn everything, and gives the time.
 const speck = new Uint8Array(4);
@@ -255,10 +256,12 @@ function drawScene(q, t, time, dt) {
   const { scene, camera: eye, update } = q.scene, full = trip.phase === 'open', { shot, note = '', still = '' } = update({ t, time, dt, mouse, wide: split, aspect: room.w / room.h, open: trip.hole, spin: extras.spin });
   q.note = note;
   // A picture in which nothing has changed is not drawn again, so the computer has time off while the
-  // reader is at the text. A scene says `still` when nothing in it moves by itself.
+  // reader is at the text. A scene says `still` when nothing in it moves by itself. Where the computer
+  // could not draw it at its sharpest while it moved, it is drawn once more after a moment.
   const now = full && still && blind > 0.9999 ? [q.id, still, t, extras.spin.toFixed(4), W, H, room.w, room.cut, quality.ratio].join() : '';
-  resting = !!now && now === drawn; drawn = now;
-  if (resting) return;
+  resting = !!now && now === drawn; drawn = now; stood = resting && story.there ? stood + dt : 0;
+  if (resting && !(stood > 0.3 && quality.blurred)) return;
+  quality.still(resting);
   shoot(eye, W, H, room, shot);
   if (now || quality.ratio > 0.8 || tick % 2 === 0) renderer.shadowMap.needsUpdate = true;
   blind = split && !full ? 0 : damp(blind, full ? 1 : 0, full ? 6 : 20, dt);
