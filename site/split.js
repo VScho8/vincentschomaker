@@ -14,7 +14,8 @@ const TEXT = 330;                                         // pixels that the tex
 const sizes = () => (SIDE.matches ? SIZES.side : SIZES.stack), most = () => (SIDE.matches ? Math.min(SIZES.side.most, 100 - (100 * TEXT) / innerWidth) : SIZES.stack.most);
 const kept = (() => { try { return JSON.parse(localStorage.getItem('split')) ?? {}; } catch { return {}; } })();
 const save = () => { try { localStorage.setItem('split', JSON.stringify(kept)); } catch { /* it lasts for this visit then */ } };
-const share = () => (SIDE.matches ? kept.side : kept.stack) ?? sizes().stops[1];
+const plain = () => html.classList.contains('flat');       // still pictures keep the size they start with
+const share = () => (plain() ? undefined : SIDE.matches ? kept.side : kept.stack) ?? sizes().stops[1];
 const next = (way) => { const s = share(), { stops } = sizes(); return way < 0 ? stops.findLast((x) => x < s - 1) ?? 0 : Math.min(most(), stops.find((x) => x > s + 1) ?? 100); };
 
 const sign = (name) => { const t = document.createElement('template'); t.innerHTML = icon(name); return t.content.firstElementChild; };
@@ -26,7 +27,7 @@ const grip = make('div', { className: 'grip' }, bar, make('div', { className: 'p
 function apply() {
   const s = share(), size = (name, value) => (value === undefined ? html.style.removeProperty(name) : html.style.setProperty(name, value));
   html.toggleAttribute('data-shut', !s); html.toggleAttribute('data-sized', Object.keys(kept).length > 0);
-  size('--col', kept.side && `${100 - Math.min(kept.side, most())}vw`); size('--scene', kept.stack && `${kept.stack}svh`);
+  size('--col', plain() ? undefined : kept.side && `${100 - Math.min(kept.side, most())}vw`); size('--scene', plain() ? undefined : kept.stack && `${kept.stack}svh`);
   bar.ariaOrientation = SIDE.matches ? 'vertical' : 'horizontal'; bar.ariaValueNow = Math.round(s); bar.ariaValueText = `Animation ${Math.round(s)} percent, text ${Math.round(100 - s)} percent`;
   less.title = less.ariaLabel = next(-1) ? 'Smaller animation' : 'Hide animation'; more.title = more.ariaLabel = 'Larger animation'; more.disabled = next(1) <= s + 1;
 }

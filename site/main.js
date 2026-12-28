@@ -27,7 +27,7 @@ for (const el of document.querySelectorAll('.home > section, .project')) seen.ob
 
 reduced.addEventListener('change', () => location.reload());
 // The plain version: still pictures in place of the engine and the scenes.
-const plain = () => { world = null; html.classList.add('flat'); if (named() !== route.id) settle(named()); else html.classList.toggle('arrived', !!route.id); };
+const plain = () => { world = null; html.classList.add('flat'); dispatchEvent(new Event('resize')); if (named() !== route.id) settle(named()); else html.classList.toggle('arrived', !!route.id); };
 if (reduced.matches) plain();
 else {
   // The title comes first, so everything for the 3D part is only asked for once the typefaces are

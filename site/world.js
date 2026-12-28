@@ -68,7 +68,7 @@ function layout() {
   // On the title the engine stands on the last name. Its blower rises in front of the first one, and
   // it stays clear of the line and the buttons where those are beside it.
   const [one, two] = [...document.querySelectorAll('.name .word')].map((w) => ({ y: top(w), h: w.offsetHeight })), line = $('.tagline').getBoundingClientRect(), beside = line.top + scrollY < two.y;
-  const see = HERO[wide ? 'wide' : 'narrow'], hi = one.y + one.h * (wide ? 0.2 : 0.75), lo = two.y - 10, x0 = beside ? line.right + 16 : 0, x1 = beside ? $('.base .go').getBoundingClientRect().left - 16 : W;
+  const see = HERO[wide || beside ? 'wide' : 'narrow'], hi = one.y + one.h * (wide || beside ? 0.2 : 0.75), lo = two.y - 10, x0 = beside ? line.right + 16 : 0, x1 = beside ? $('.base .go').getBoundingClientRect().left - 16 : W;
   const heroFrame = Math.max((see.h * H) / (lo - hi), (see.w * H) / (x1 - x0)), hero = { x: 0, y: 0, z: 0, az: see.az, el: see.el, frame: heroFrame, fov: 24, sx: (x0 + x1) / 2 / W - 0.5, sy: (lo - (see.low * H) / heroFrame) / H - 0.5 };
   const P = wide ? {
     hero,
@@ -132,7 +132,7 @@ function frame(now) {
   // How much of the show the engine has, for the throttle and the sound.
   const stage = phase === 'open' ? 0 : (1 - hole) * (phase === 'home' ? inv(120, 560, pace(y)) : 0);
   // On the way in and out the engine is drawn over the scene, of which a picture is left for the flame.
-  const shown = hole > 0 && !!q.scene, blank = phase === 'open' && shut;
+  const shown = hole > 0 && !!q.scene, blank = shut && html.classList.contains('arrived');
   if (shown) drawScene(q, t, time, dt);
   if (!open && !blank) drawEngine(time, dt);
   if (shown && !open) drawFlame(q, time);
@@ -150,11 +150,12 @@ function go(id) {
   if (trip.phase === 'home') enter(q); else { trip.next = q; if (trip.phase !== 'out') leave(); }
 }
 function enter(q, clock = 0) {
-  story.reset(); trip.aside = clock ? 1 : 0;
+  // Whoever comes by a direct link starts beside the cylinder.
+  story.reset(); trip.aside = clock ? 1 : 0; if (clock) Object.assign(cam, nearPose(q));
   // The crank runs on to the bottom of this cylinder's stroke, creeps through it while the title can be
   // read, and then squeezes it, once. Each entry is a time, an angle and a speed.
   const low = crank + 100 + ((((q.c.at - 306 - crank) % 360) + 360) % 360);
-  Object.assign(trip, { phase: 'in', q, next: null, clock, hole: 0, hurry: 1, late: 0, from: clock ? nearPose(q) : { ...cam }, turn: [[0, crank, Math.min(rate, 700)], [FLY, low, 54], [READ, low + 48, 60], [SPARK, low + 206, 30]] });
+  Object.assign(trip, { phase: 'in', q, next: null, clock, hole: 0, hurry: 1, late: 0, from: { ...cam }, turn: [[0, crank, Math.min(rate, 700)], [FLY, low, 54], [READ, low + 48, 60], [SPARK, low + 206, 30]] });
 }
 function leave() { html.classList.remove('arrived'); Object.assign(trip, { phase: 'out', clock: SHUT * (1 - trip.hole ** (1 / 1.5)), hurry: 1, swapped: false, from: { ...cam } }); }
 function swap(id) { show(id); layout(); y = scrollY; }

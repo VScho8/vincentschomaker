@@ -5,7 +5,9 @@
   --spark: #f2581b; --ember: #b93a08;
   --text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
   --wide: "Anybody", "Arial Narrow", Impact, sans-serif;
-  --pad: clamp(16px, 2.3vw, 40px); --gut: max(clamp(20px, 3.1vw, 56px), (var(--col) - var(--measure)) / 2); --card: clamp(236px, 21.5vw, 380px);
+  /* A phone on its side has its notch at one end, so nothing stands there. */
+  --left: env(safe-area-inset-left, 0px); --right: env(safe-area-inset-right, 0px);
+  --pad: max(clamp(16px, 2.3vw, 40px), var(--left), var(--right)); --gut: max(clamp(20px, 3.1vw, 56px), (var(--col) - var(--measure)) / 2); --card: clamp(236px, 21.5vw, 380px);
   /* The text of a project gets this much of a wide window, and its scene this much of a narrow one. split.js lets the reader change both. */
   --col: 53vw; --scene: 40svh; --measure: 48rem;
   --lift: 0 1px 2px rgb(15 31 40 / .12), 0 16px 34px -16px rgb(15 31 40 / .42);
@@ -31,7 +33,7 @@ small { font-size: 14px; }
 .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .label { font-weight: 600; color: var(--grey); }
 #view { position: fixed; inset: 0 0 auto; width: 100%; height: 100lvh; z-index: 1; pointer-events: none; }
-.arrived[data-shut] #view { visibility: hidden; }
+.arrived[data-shut] #view { visibility: hidden; } .arrived[data-shut] .charges { display: none; }
 main { touch-action: pan-y pinch-zoom; }
 .grabbable main { cursor: grab; } .holding, .holding * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 
@@ -248,20 +250,26 @@ footer { font-size: 15px; color: var(--grey); }
   .pedal .dial { width: 124px; height: 124px; } .pedal .rev { flex-direction: column; gap: 10px; padding: 0; } .pedal span { padding: 8px 14px; border-radius: 12px; background: var(--paper); box-shadow: var(--lift); }
 }
 /* With room beside the engine, the rest of the title goes there: the line on its left, the buttons on its right. */
-@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 7/5) {
+@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 7/5), (min-width: 640px) and (max-height: 520px) {
   .hero > .base { grid-row: 1; align-self: end; align-items: end; justify-content: space-between; grid-template-columns: 23vw auto; padding-bottom: calc(var(--last, 11.2vw) + 26px + clamp(24px, 4.4svh, 48px)); }
   .tagline { text-wrap: pretty; }
   .base .go { flex-direction: column; align-items: flex-end; }
 }
 @media (min-width: 1700px) and (min-height: 860px) { body { font-size: 19px; } :root { --measure: 54rem; } .button, .rev, .menu a, .back, .head p, .below > * { font-size: 19px; } .bar { padding-top: 20px; } }
-/* Phones on their side have room for one of the two. */
-@media (min-width: 640px) and (max-height: 520px) { .below .caption.on ~ .hint { display: none; } }
+/* Phones on their side. The title keeps to the height of the window, and there is room for the caption or the hint, not for both. */
+@media (min-width: 640px) and (max-height: 520px) {
+  .hero { min-height: 330px; } .name .word:first-child { top: 72px; } .name .word:last-child { bottom: 16px; }
+  .hero > .base { grid-template-columns: 24vw auto; gap: 24px; padding-bottom: calc(var(--last, 11.2vw) + 30px); }
+  .tagline { font-size: clamp(15px, 4.4svh, 18px); line-height: 1.26; }
+  .base .go { gap: 8px; } .base .button, .base .rev { min-height: 44px; font-size: 16px; } .base .dial { width: 36px; height: 36px; }
+  .below .caption.on ~ .hint { display: none; }
+}
 @keyframes arrive { from { transform: translateX(var(--way, 100%)); } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes spark { from { stroke-dashoffset: 26; } to { stroke-dashoffset: -110; } }
 
 @media (min-width: 900px), (min-width: 640px) and (max-height: 520px) {
-  .project { width: var(--col); margin-left: auto; padding-top: 64px; transform: translateX(100%); opacity: 1; background: var(--paper); }
+  .project { width: var(--col); margin-left: auto; padding-top: 64px; padding-right: max(0px, var(--right) - 20px); transform: translateX(100%); opacity: 1; background: var(--paper); }
   .project::before { display: none; }
   .arrived:not(.alive, .flat) > body > .wait { left: calc((100vw - var(--col)) / 2); top: 50%; margin: 0; }
   .grip { top: 0; bottom: 0; right: calc(var(--col) - 10px); width: 20px; cursor: col-resize; }
@@ -269,12 +277,13 @@ footer { font-size: 15px; color: var(--grey); }
   .drag { inset: 0; } .drag::before { inset: 0 8px; }
   .pill { left: 50%; top: 50%; translate: -50% -50%; flex-direction: column; width: 44px; height: 132px; } .pill i { width: 14px; height: 28px; }
   .tip { right: calc(100% + 18px); top: 50%; translate: 0 -50%; }
-  [data-shut] { --col: calc(100vw - 60px) !important; } [data-shut] .below { display: none; } [data-shut] .cover { width: auto; margin-inline: var(--gut); border-radius: 10px; }
-  [data-shut] .grip { left: 0; right: auto; width: 60px; } .open { position: absolute; left: 8px; top: 50%; translate: 0 -50%; min-width: 44px; padding: 14px 0; flex-direction: column; justify-content: center; } .open span { writing-mode: vertical-rl; }
+  [data-shut] { --col: calc(100vw - 60px - var(--left)) !important; } [data-shut] .below, [data-shut].arrived .brand span { display: none !important; } [data-shut] .cover { width: calc(100% - 2 * var(--gut)); margin-inline: var(--gut); border-radius: 10px; }
+  [data-shut].arrived .brand { position: absolute; left: calc(var(--left) + 8px); width: 44px; padding: 0 !important; justify-content: center; }
+  [data-shut] .grip { left: var(--left); right: auto; width: 60px; } .open { position: absolute; left: 8px; top: 50%; translate: 0 -50%; min-width: 44px; padding: 14px 0; flex-direction: column; justify-content: center; } .open span { writing-mode: vertical-rl; }
   /* The menu moves onto the sheet, so that nothing lies over the text. */
   [data-page="project"]:not(.arrived) .dock { opacity: 0; pointer-events: none; transition: none; }
   .alive.arrived .dock { animation: arrive .6s cubic-bezier(.2, .8, .2, 1); }
-  .arrived .dock { position: absolute; right: 0; top: 0; width: var(--col); height: 64px; padding: 0 calc(var(--gut) - 15px); border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--line); justify-content: space-between; }
+  .arrived .dock { position: absolute; right: 0; top: 0; width: var(--col); height: 64px; padding: 0 calc(var(--gut) - 15px); padding-right: calc(var(--gut) - 15px + max(0px, var(--right) - 20px)); border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--line); justify-content: space-between; }
   .arrived .back { display: flex; margin: 0; } .arrived .menu { padding: 0; margin-left: auto; }
   .below { bottom: calc(var(--pad) * .8); max-width: calc(100vw - var(--col) - var(--pad) * 1.5); }
   .caption { font-size: 19px !important; }
@@ -304,20 +313,21 @@ footer { font-size: 15px; color: var(--grey); }
 /* No 3D, or no motion wanted: the same pages with still pictures of the engine and of every scene. */
 .still { display: none; }
 .flat { scroll-behavior: auto; }
-.flat #view, .flat .charges, .flat .below, .flat .pedal, .flat .rev, .flat .sound, .flat .leads { display: none; }
+.flat #view, .flat .charges, .flat .below, .flat .pedal, .flat .rev, .flat .sound, .flat .leads, .flat .grip { display: none; }
 .flat .mark rect[data-n="4"] { fill: var(--spark); }
 .flat .name::before { content: ""; position: absolute; z-index: 1; inset: calc(76px + var(--first, 11.2vw) * .75) 0 calc(var(--last, 11.2vw) + 28px); background: url(media/engine.webp) center bottom / contain no-repeat; }
 .flat .about { background: url(media/engine.webp) center 5svh / auto 38svh no-repeat; }
 .flat .contact { background: url(media/engine.webp) center 7svh / auto 40svh no-repeat; }
-.flat .bores { position: absolute; left: 50%; top: 150px; width: min(94vw, 41svh); aspect-ratio: 1022 / 750; transform: translateX(-50%); background: url(media/engine-open.webp) center / 100% 100% no-repeat; }
-.flat .bores a { width: 34px; height: 34px; margin: -17px; left: 24.4%; color: var(--ink); } .flat .bores a::before { display: block; }
-.flat .bores a:nth-child(n + 4) { left: 81.3%; }
-.flat .bores a:nth-child(1) { top: 74.2%; } .flat .bores a:nth-child(2) { top: 50.5%; } .flat .bores a:nth-child(3) { top: 27.2%; } .flat .bores a:nth-child(4) { top: 78.8%; } .flat .bores a:nth-child(5) { top: 55%; } .flat .bores a:nth-child(6) { top: 31.6%; }
-.flat:not([data-shut]) .project > .still { display: block; position: absolute; inset: 0 0 auto; width: 100%; height: var(--scene); margin: 0; object-fit: cover; }
+.flat .bores { position: absolute; left: 50%; top: 150px; width: min(94vw, 41svh); aspect-ratio: 1023 / 750; transform: translateX(-50%); background: url(media/engine-open.webp) center / 100% 100% no-repeat; }
+.flat .bores a { width: 34px; height: 34px; margin: -17px; left: 24.5%; color: var(--ink); } .flat .bores a::before { display: block; }
+.flat .bores a:nth-child(n + 4) { left: 81.4%; }
+.flat .bores a:nth-child(1) { top: 74.3%; } .flat .bores a:nth-child(2) { top: 50.6%; } .flat .bores a:nth-child(3) { top: 27.4%; } .flat .bores a:nth-child(4) { top: 78.9%; } .flat .bores a:nth-child(5) { top: 55.1%; } .flat .bores a:nth-child(6) { top: 31.8%; }
+.flat .project > .still { display: block; position: absolute; inset: 0 0 auto; width: 100%; height: var(--scene); margin: 0; object-fit: cover; }
 @media (min-width: 900px) and (min-height: 560px) {
   .flat .name::before { inset: calc(84px + var(--first, 11.2vw) * .2) 0 calc(var(--last, 11.2vw) + 32px); }
   .flat .about { background: url(media/engine.webp) right -7vw top 9svh / 62vw no-repeat; }
   .flat .contact { background: url(media/engine.webp) left -5vw center / 56vw no-repeat; }
   .flat .bores { top: calc(50% + 26px); width: min(100vw - 2 * (var(--pad) + var(--card) + 28px), (100svh - 250px) * 1.36); transform: translate(-50%, -50%); }
 }
-@media (min-width: 900px), (min-width: 640px) and (max-height: 520px) { .flat:not([data-shut]) .project > .still { position: fixed; right: auto; width: calc(100% - var(--col)); height: 100%; } }
+@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 7/5), (min-width: 640px) and (max-height: 520px) { .flat .name::before { top: calc(80px + var(--first, 11.2vw) * .2); left: calc(23vw + 12px); right: 190px; } }
+@media (min-width: 900px), (min-width: 640px) and (max-height: 520px) { .flat .project > .still { position: fixed; right: auto; width: calc(100% - var(--col)); height: 100%; } }
