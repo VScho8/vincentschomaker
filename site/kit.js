@@ -30,35 +30,59 @@ export function seeded(seed = 1) {
 // another window covers the page. So `ask` then says for how many frames the time it takes to draw
 // them has to be measured and handed to `judge`. Calls `fail` when even the lowest resolution is far
 // too much.
-const FINE = 0.0105, SLOW = 0.013;                        // seconds to draw a frame
+const FINE = 0.0105, SLOW = 0.013, ONCE = 0.05;           // seconds to draw a frame, and one in which nothing moves
 export class Quality {
   constructor(apply, fail, { max = Math.min(devicePixelRatio, 1.75), min = 0.6 } = {}) {
-    Object.assign(this, { apply, fail, max, min, ratio: Math.min(max, 1.25), cap: max, rest: 0, trust: 0, frames: 0, time: 0, ask: 0, cost: 0, bad: false });
+    Object.assign(this, { apply, fail, max, min, ratio: Math.min(max, 1.25), cap: max, rest: 0, trust: 0, wait: 0, frames: 0, time: 0, tardy: 0, ask: 0, cost: 0, price: 0, late: false, bad: false, weak: false, crisp: false, part: 'home', known: {} });
     apply(this.ratio);
   }
   tick(dt) {
-    this.rest -= dt; this.trust -= dt;
+    this.rest -= dt; this.trust -= dt; this.wait -= dt;
     if (this.ask) return;
-    this.time += dt;
-    if (++this.frames < 40 && this.time < 1.5) return;
-    const mean = this.time / this.frames;
-    this.frames = this.time = 0;
-    if (mean < 1 / 57) this.raise(1.2); else if (mean > 1 / 42 && this.trust < 0) { this.ask = 3; this.cost = 0; }
+    this.time += dt; this.frames++; if (dt > 1 / 42) this.tardy++;
+    const { time, frames, tardy } = this, full = frames >= 40 || time >= 1.5, mean = time / frames;
+    // One long frame says nothing, but when nearly every second one is late, half a second is enough.
+    if ((time > 0.5 && tardy > frames * 0.4) || (full && mean > 1 / 42)) { this.clear(); if (this.trust < 0) this.measure(true); return; }
+    if (!full) return;
+    this.clear();
+    if (mean > 1 / 57 || this.ratio >= this.limit - 0.02) return;
+    // A computer that has always kept up may simply try. The others are measured first, now and then.
+    if (!this.weak) this.raise(1.2); else if (this.wait < 0) { this.wait = 4; this.measure(false); }
   }
+  clear() { this.frames = this.time = this.tardy = 0; }
+  measure(late) { this.late = late; this.ask = 3; this.cost = 0; }
   judge(seconds) {
+    if (!this.ask) return;
     this.cost += seconds / 3;
     if (--this.ask) return;
+    this.price = this.cost / this.ratio ** 2;
+    if (!this.late) return this.room(this.cost, SLOW);
     const hopeless = this.cost > 0.1;
     if (hopeless && this.ratio <= this.min) { if (this.bad) this.fail(); this.bad = true; return; }
     this.bad = false;
     if (this.cost < SLOW) { this.trust = 10; return this.room(this.cost); }
-    this.cap = this.ratio * 0.9; this.rest = 20;
+    this.weak = true; this.cap = this.ratio * 0.9; this.rest = 20;
     this.set(hopeless ? this.min : Math.max(this.min, this.ratio * (this.cost > 0.04 ? 0.6 : 0.82)));
   }
+  get limit() { return this.rest > 0 ? this.cap : this.max; }
   // Goes to the resolution that a frame of this length leaves room for.
-  room(seconds) { if (seconds > 0) this.raise(Math.sqrt(FINE / seconds)); }
-  raise(by) { this.set(Math.max(this.ratio, Math.min(this.rest > 0 ? this.cap : this.max, this.ratio * by))); }
+  room(seconds, goal = FINE) { if (seconds > 0) { this.price = seconds / this.ratio ** 2; this.raise(Math.sqrt(goal / seconds)); } }
+  raise(by) { this.set(Math.max(this.ratio, Math.min(this.limit, this.ratio * by))); }
   set(ratio) { if (Math.abs(ratio - this.ratio) > 0.02) this.apply((this.ratio = ratio)); }
+  // The engine, the way into a project and the scene in it are not the same amount of work. So each goes
+  // on with the resolution that it had the last time, and starts with the engine's.
+  turn(part) {
+    if (part === this.part) return;
+    const { ratio, cap, rest, trust, price, max } = this;
+    this.still(false); this.known[this.part] = { ratio, cap, rest, trust, price };
+    const { home } = this.known, next = this.known[part] ?? { ...home, cap: max, rest: 0, trust: 0 };
+    Object.assign(this, { part, cap: next.cap, rest: next.rest, trust: next.trust, price: next.price, ask: 0 }); this.clear();
+    this.set(next.ratio);
+  }
+  // A picture in which nothing moves is drawn only once, so it may take longer and can be sharper.
+  get best() { return Math.min(this.max, Math.sqrt(ONCE / this.price)); }
+  get blurred() { return !this.crisp && this.ratio < this.best * 0.9; }
+  still(on) { if (on ? this.blurred : this.crisp) { this.crisp = on; this.apply(on ? this.best : this.ratio); } }
 }
 
 const make = (tag, props = {}, ...kids) => {
