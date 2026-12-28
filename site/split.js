@@ -20,7 +20,7 @@ const next = (way) => { const s = share(), { stops } = sizes(); return way < 0 ?
 const sign = (name) => { const t = document.createElement('template'); t.innerHTML = icon(name); return t.content.firstElementChild; };
 const bar = make('div', { className: 'drag', tabIndex: 0 }), less = make('button', { type: 'button', className: 'less' }, sign('less')), more = make('button', { type: 'button', className: 'more' }, sign('more'));
 const open = make('button', { type: 'button', className: 'open' }, sign('more'), make('span', { textContent: 'Show animation' }));
-const grip = make('div', { className: 'grip' }, bar, make('div', { className: 'pill' }, less, make('i'), more), make('span', { className: 'tip', textContent: 'Drag to resize' }), open);
+const grip = make('div', { className: 'grip' }, bar, make('div', { className: 'pill' }, less, make('i'), more), make('span', { className: 'tip' }, 'Resize', ...[' or hide', ' the animation'].map((textContent) => make('span', { textContent }))), open);
 
 // Hands the choice to the style sheet. Without one, the sizes there apply.
 function apply() {

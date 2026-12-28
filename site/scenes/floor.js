@@ -2,9 +2,8 @@
 // as a tangle. The machines are lifted into a U-shaped line, the painted route turns into a
 // conveyor, and there is room for a ninth.
 import * as THREE from 'three';
-import { bar, rounded } from '../geometry.js';
 import { box, cyl, ball, lathe, hose } from '../toy.js';
-import { lerp, inv, clamp, smooth, damp, seeded } from '../kit.js';
+import { lerp, inv, clamp, smooth, damp } from '../kit.js';
 import { stage, paint, solid, join, drawn, track, between, pause } from './stage.js';
 
 const W = 12, D = 7.8, NEW = 4;                          // size of the hall, and which machine comes last
@@ -52,7 +51,7 @@ const B = (w, h, d, x, y, z, r = 0.03) => box(w, h, d, Math.min(r, w * 0.45, h *
 const C = (r, h, x, y, z, turn, seg = 18) => { const g = cyl(r, h, { seg, b: Math.min(0.02, r * 0.3) }); if (turn === 'x') g.rotateZ(Math.PI / 2); if (turn === 'z') g.rotateX(Math.PI / 2); return g.translate(x, y, z); };
 const mouths = (w = 1.3) => [B(0.03, 0.36, 0.5, -w / 2, 0.42, 0, 0.01), B(0.03, 0.36, 0.5, w / 2, 0.42, 0, 0.01)];
 const feet = (w = 1.3, d = 1) => [B(w - 0.08, 0.08, d - 0.08, 0, 0.04, 0, 0.02)];
-const beat = (x) => 0.5 - 0.5 * Math.cos(x), dwell = (x) => smooth(0.15, 0.4, x % 1) - smooth(0.6, 0.85, x % 1);
+const dwell = (x) => smooth(0.15, 0.4, x % 1) - smooth(0.6, 0.85, x % 1);
 const MACHINES = [
   { white: [B(1.3, 0.62, 1, 0, 0.38, 0, 0.06), B(0.5, 0.14, 1, -0.36, 0.76, 0, 0.05)], dark: [...mouths(), ...feet(), B(0.4, 0.02, 0.62, 0.28, 0.7, 0)], steel: [C(0.03, 0.9, -0.1, 0.86, 0.42), C(0.03, 0.9, -0.1, 0.86, -0.42)], // saw
     moves: [[{ white: [B(0.26, 0.2, 1.02, 0, 0, 0, 0.05)], steel: [C(0.3, 0.03, 0.2, 0, 0, 'z', 26)] }, (g, s) => g.position.set(0.02, 1.2 - 0.22 * dwell(s * 0.4), 0)]] },
@@ -111,7 +110,7 @@ export default async function floor(ctx) {
   // People: they carry parts through the tangle, and later stand inside the U.
   const crew = 5, bodies = new THREE.InstancedMesh(join([lathe([[0.001, 0], [0.085, 0], [0.1, 0.12], [0.075, 0.32], [0.045, 0.37], [0.001, 0.37]], 14)]), paint('#e2441a', 0.6, 0, { envMapIntensity: 0.6 }), crew), heads = new THREE.InstancedMesh(ball(0.075, 12), paint('#ffffff', 0.4), crew); for (const m of [bodies, heads]) { m.castShadow = true; m.frustumCulled = false; scene.add(m); }
 
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), S = new THREE.Vector3(), V = new THREE.Vector3(), rand = seeded(8), pick = new THREE.Raycaster(), flat = new THREE.Plane(UP, 0), shift = STEPS.map(() => [0, 0]);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), S = new THREE.Vector3(), V = new THREE.Vector3(), pick = new THREE.Raycaster(), flat = new THREE.Plane(UP, 0), shift = STEPS.map(() => [0, 0]);
   const put = (mesh, i, x, y, z, turn, sx, sy, sz) => mesh.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromAxisAngle(UP, turn), S.set(sx, sy, sz)));
   let phase = 0, held = -1, hold = [0, 0], spin = 0;
 

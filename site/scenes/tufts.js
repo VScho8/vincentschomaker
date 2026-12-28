@@ -3,8 +3,8 @@
 // worked out for the wing itself. Set too steep, the air lets go of the wing and the yarn flutters.
 import * as THREE from 'three';
 import { bar, rounded } from '../geometry.js';
-import { box, cyl } from '../toy.js';
-import { lerp, inv, smooth, damp, seeded, clamp } from '../kit.js';
+import { cyl } from '../toy.js';
+import { lerp, smooth, damp, seeded, clamp } from '../kit.js';
 import { stage, paint, solid, drawn, join, track, pause } from './stage.js';
 
 const NEAR = 1.75, FAR = -1.95, WALL = -2.35;            // the wing reaches from FAR to NEAR, the wall is behind it
@@ -61,7 +61,7 @@ const WOOL = /* glsl */`varying float s, side, speed; uniform float dark;
   }`;
 
 export default async function tufts(ctx) {
-  const { scene, camera, sun, ground } = stage(ctx, { wall: '#cfd8dd', glow: '#f4f8f9', base: '#bccad1', mirror: '#e8eef1', floor: -3.2, lamp: [-3.5, 6.5, 8], reach: 5, shade: 0.16, power: 2.7 });
+  const { scene, camera, ground } = stage(ctx, { wall: '#cfd8dd', glow: '#f4f8f9', base: '#bccad1', mirror: '#e8eef1', floor: -3.2, lamp: [-3.5, 6.5, 8], reach: 5, shade: 0.16, power: 2.7 });
   await pause();
   ground.visible = false;
   const wing = new THREE.Group(), rand = seeded(11); scene.add(wing);
@@ -155,8 +155,7 @@ export default async function tufts(ctx) {
     [0.4, { at: [-0.05, -0.05, -1], az: 5, el: -1, w: 5.2, h: 4.4 }],
     [0.56, { at: [0.7, 0, 1.2], az: 27, el: -21, w: 2.6, h: 2.5 }],
     [0.78, { at: [0.15, -0.1, 0], az: 42, el: -16, w: 5.6, h: 4.2 }],
-    [0.9, { at: [0, -0.1, 0], az: 5, el: -14, w: 6, h: 4.7 }],
-    [1, { at: [-0.1, -0.1, 0], az: -33, el: -13, w: 6.2, h: 5 }],
+    [1, { at: [0, -0.1, 0], az: 33, el: -13, w: 6, h: 4.6 }],
   ]);
   const P = new THREE.Vector3(), before = new THREE.Vector2(), last = new THREE.Vector2(); let wind = 0, stir = 0;
   return {

@@ -69,7 +69,7 @@ export default async function mould(ctx) {
   const top = new THREE.Group(), s = SIDE / 2 + 0.12, square = rounded([[-s, -s, 0.2], [s, -s, 0.2], [s, s, 0.2], [-s, s, 0.2]], 0, true, 6), block = bar(square, 0, 1.02, { bevel: 0.018, holes: [Array.from({ length: 24 }, (_, i) => [SPRUE[0] + 0.2 * Math.cos(i / 3.82), -SPRUE[1] + 0.2 * Math.sin(i / 3.82)])] }).rotateX(-Math.PI / 2);
   const alu = paint('#ccd2d6', 0.34, 1, { transparent: true }), frame = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true }), chrome = paint('#e6eaed', 0.18, 1), copper = paint('#c4703a', 0.34, 0.9), dark = paint('#2c3338', 0.4, 0.7);
   const cope = solid(block, alu, top); top.add(new THREE.LineSegments(new THREE.EdgesGeometry(block, 40), frame)); scene.add(top);
-  const bush = solid(lathe([[0.1, 0.72], [0.2, 0.72], [0.2, 1.04], [0.17, 1.05], [0.1, 0.98]], 30).translate(SPRUE[0], 0, SPRUE[1]), chrome, top);
+  solid(lathe([[0.1, 0.72], [0.2, 0.72], [0.2, 1.04], [0.17, 1.05], [0.1, 0.98]], 30).translate(SPRUE[0], 0, SPRUE[1]), chrome, top);
   for (const [x, z] of [[-1.78, 1.78], [1.78, -1.78]]) solid(lathe([[0.13, -0.3], [0.13, 0.34], [0.09, 0.44], [0.001, 0.44]], 26).translate(x, 0, z), chrome, low.group);
   const barrel = new THREE.Group(); barrel.position.set(SPRUE[0], 0, SPRUE[1]); top.add(barrel);
   solid(lathe([[0.001, 0], [0.075, 0], [0.1, 0.04], [0.2, 0.3], [0.34, 0.36], [0.34, 2.6], [0.4, 2.62], [0.4, 2.8], [0.17, 2.82]], 36), chrome, barrel); solid(join([0.75, 1.35, 1.95].map((y) => lathe([[0.36, y - 0.2], [0.41, y - 0.18], [0.41, y + 0.18], [0.36, y + 0.2]], 36))), copper, barrel);

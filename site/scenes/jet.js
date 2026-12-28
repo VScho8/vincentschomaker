@@ -3,7 +3,7 @@
 // into it, and they are lifted out of the bed. From then on scrolling takes over: the letters are
 // sintered, then the separator comes out of the same powder and is cut open.
 import * as THREE from 'three';
-import { bar, contour, rounded, arc, TAU } from '../geometry.js';
+import { bar, contour, rounded, TAU } from '../geometry.js';
 import { box, cyl } from '../toy.js';
 import { byId } from '../content.js';
 import { lerp, inv, clamp, smooth, seeded } from '../kit.js';
@@ -40,7 +40,7 @@ async function title() {
 export const steps = [[[0.16, 3.4], [0.34, 3.6], [0.45, 2.4], [0.57, 3]], [[0.68, 2.4]], [[0.79, 2.4], [0.89, 2.4]], [[1, 2.6]]];
 
 export default async function jet(ctx) {
-  const { scene, camera, sun } = stage(ctx, { wall: '#1a1d20', glow: '#4d545a', mirror: '#8f989f', floor: FLOOR, lamp: [-4, 9, 5], reach: 4.6, shade: 0.5, power: 2.6, map: 1536 });
+  const { scene, camera } = stage(ctx, { wall: '#1a1d20', glow: '#4d545a', mirror: '#8f989f', floor: FLOOR, lamp: [-4, 9, 5], reach: 4.6, shade: 0.5, power: 2.6, map: 1536 });
   await pause();
   const rand = seeded(5), { letters, picture } = await title(), rig = new THREE.Group(); scene.add(rig);
   const dark = paint('#2d3338', 0.42, 0.55), mid = paint('#59636a', 0.36, 0.7), steel = paint('#dfe4e7', 0.16, 1), orange = paint('#c23a00', 0.45, 0, { envMapIntensity: 0.5 });

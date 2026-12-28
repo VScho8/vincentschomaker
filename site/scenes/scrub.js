@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import * as E from '../engine.js';
 import { Bin, revolve, face } from '../geometry.js';
-import { cyl, box, lathe, pipe, slab, hose, ball } from '../toy.js';
-import { lerp, inv, clamp, smooth, seeded } from '../kit.js';
+import { cyl, box, lathe, pipe, slab } from '../toy.js';
+import { lerp, clamp, smooth, seeded } from '../kit.js';
 import { stage, paint, solid, drawn, lined, join, contact, track, pause } from './stage.js';
 
 const { BORE, DECK } = E, K = 2.4, LOW = 0.62, R = BORE * K, H = (DECK - LOW) * K, FLOOR = -1.5, TRAY = FLOOR + 0.12;

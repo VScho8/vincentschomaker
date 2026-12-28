@@ -5,7 +5,7 @@ import * as E from './engine.js';
 import { Bin, revolve, contour, split, face, disc, box, link, place } from './geometry.js';
 import { Gas } from './gas.js';
 
-const { BORE, DECK, THROW, DOME, pinAt, RIGHT, LEFT } = E, RAD = Math.PI / 180;
+const { BORE, DECK, THROW, DOME, pinAt } = E, RAD = Math.PI / 180;
 // `at` is the crank angle at which a cylinder fires: 1-6-2-4-3-5.
 export const CYL = [
   { n: 1, side: -1, z: 0.98, at: 0 }, { n: 2, side: -1, z: -0.2, at: 240 }, { n: 3, side: -1, z: -1.38, at: 480 },

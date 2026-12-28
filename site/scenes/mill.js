@@ -9,7 +9,7 @@ import { paint, solid, join, pause } from './stage.js';
 
 export const SIDE = 4.3, PART = 0.25;                    // side of the block; height of the parting line on the car
 export const SPRUE = [0.02, -1.26], RUNNER = 0.075;      // where the plastic comes in, and the channel's radius
-const N = 512, HALF = N / 2, ROUGH = 0.17, FINE = 0.062; // height map, cutter radii
+const N = 512, ROUGH = 0.17, FINE = 0.062; // height map, cutter radii
 // Two curved channels from the sprue to the ends of the wheel pins on that side.
 const GATES = [[0.895, -0.46], [-0.85, -0.485]];
 export const runners = GATES.map(([x, z]) => Array.from({ length: 25 }, (_, i) => { const t = i / 24, u = 1 - t, b = [u ** 3, 3 * u * u * t, 3 * u * t * t, t ** 3], dot = (...v) => v.reduce((s, q, k) => s + q * b[k], 0); return [dot(SPRUE[0], lerp(SPRUE[0], x, 0.62), x * 1.03, x), dot(SPRUE[1], SPRUE[1] - 0.03, SPRUE[1] + 0.12, z)]; }));

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { reflections } from '../studio.js';
-import { clamp } from '../kit.js';
+import { lerp, clamp } from '../kit.js';
 
 export function stage({ renderer }, { wall, glow = wall, base = wall, mirror = glow, floor = 0, lamp = [4, 8, 5], power = 2.4, reach = 5, shade = 0.3, share = 0.9, dim = 1, at = [0, 0, 0], map = 1024 }) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
