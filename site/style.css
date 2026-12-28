@@ -172,12 +172,12 @@ footer { font-size: 15px; color: var(--grey); }
 .act { pointer-events: auto; font-weight: 600; } .act .icon { color: var(--ember); }
 
 /* The title of the project that is about to be fired. */
-.charge { position: fixed; z-index: 2; left: 0; top: 0; overflow: clip; visibility: hidden; color: #fff; line-height: 1; font-family: var(--wide); pointer-events: none; }
+.charge { position: fixed; z-index: 2; left: 0; top: 0; overflow: clip; visibility: hidden; color: var(--ink); line-height: 1; font-family: var(--wide); pointer-events: none; }
 .charge .word { position: absolute; left: 0; top: 0; white-space: nowrap; font-kerning: none; transform-origin: 0 0; line-height: 1; } .charge i { font-style: normal; display: inline-block; }
 
 /* ---- Narrow windows: the scene lies over the top of the text */
 @media (max-width: 899px) and (min-height: 521px), (max-width: 639px) {
-  [data-page="project"] #view { z-index: 4; }
+  [data-page="project"] #view { z-index: 4; } .charge { z-index: 5; }
   .arrived .sound { display: none; }
   .arrived .brand { display: none; }
   .arrived .dock { width: 100%; background: none; box-shadow: none; justify-content: space-between; }

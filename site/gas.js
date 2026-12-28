@@ -43,7 +43,7 @@ export class Gas {
           float f = cloud(vec3(o * 6.0, time * 1.3)), e = grow * 0.95 - d + (f - 0.5) * 0.4 * min(1.0, grow * 5.0);
           float body = smoothstep(-0.03, 0.03, e) * smoothstep(0.0, 0.04, grow), heat = 0.24 + 0.95 * f + 0.5 * exp(-max(e, 0.0) * 12.0) - 0.12 * smoothstep(0.1, 0.5, e);
           vec3 fire = mix(burning(clamp(heat, 0.0, 1.0)), vec3(0.16, 0.2, 0.23) + 0.4 * f, ash), col = mix(vec3(0.55, 0.76, 0.86), vec3(0.93, 0.98, 1.0), f);
-          col = mix(col, fire, body); float a = mix(mist * (0.12 + 0.85 * f), mix(1.0, 0.25 + 0.6 * f, ash), body);
+          col = mix(col, fire, body); float a = mix(min(1.0, mist * (0.12 + 0.85 * f)), mix(1.0, 0.25 + 0.6 * f, ash), body);
           float crack = 0.018 / (0.02 + abs(o.y + (noise(vec3(o.x * 60.0, time * 40.0, 1.0)) - 0.5) * 0.05)) * smoothstep(0.05, 0.0, abs(o.x)), star = min(1.0, exp(-d * 11.0) * 1.4 + crack) * arc;
           col = mix(col, vec3(1.1, 1.5, 2.4), star); a = max(a, star);
           gl_FragColor = vec4(col, a * inside * fade);

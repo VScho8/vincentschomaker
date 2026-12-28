@@ -49,10 +49,12 @@ export function buildSection() {
     for (const c of CYL) d = Math.max(d, -box(x, z, c.side < 0 ? -1.2 : 0.4, c.side < 0 ? -0.4 : 1.2, c.z - 0.532, c.z + 0.532));
     return Math.max(d, -box(x, z, -0.19, 0.19, -3, 3));
   }, cc = bin();
-  for (const { outer, holes } of contour(wall, [-1, 1], [-2.2, 2], 0.014)) { const s = split(outer, -0.5, 0, holes); cc.add('bone', s.ends).add('cast', s.sides, { shade: () => 0.5 }); }
-  for (const [a, b] of [...BEARINGS.map((w) => [w - 0.1, w + 0.1]), [z0, z0 + 0.12], [z1 - 0.12, z1]]) for (const s of [-1, 1]) cc.add('bright', face([[0.168 * s, a], [0.19 * s, a], [0.19 * s, b], [0.168 * s, b]], 0.001), { shade: () => [0.85, 0.62, 0.36] });
-  cc.add('dark', face([[-0.86, z0], [0.86, z0], [0.86, z1], [-0.86, z1]], -0.72), { shade: () => 0.6 });
-  cc.into(root, [new THREE.Matrix4().makeRotationX(Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 1, -1))]);
+  // Drawn lying down: what runs along the engine is y here, and turned round.
+  const slab = (x0, x1, z0, z1) => [[x0, -z1], [x1, -z1], [x1, -z0], [x0, -z0]];
+  for (const { outer, holes } of contour((x, y) => wall(x, -y), [-1, 1], [-2, 2.2], 0.014)) { const s = split(outer, -0.72, 0, holes); cc.add('bone', s.ends).add('cast', s.sides, { shade: () => 0.5 }); }
+  for (const [a, b] of [...BEARINGS.map((w) => [w - 0.1, w + 0.1]), [z0, z0 + 0.12], [z1 - 0.12, z1]]) for (const x of [-0.19, 0.168]) cc.add('bright', face(slab(x, x + 0.022, a, b), 0.001), { shade: () => [0.85, 0.62, 0.36] });
+  cc.add('dark', face(slab(-0.8, 0.8, z0 + 0.06, z1 - 0.06), -0.72), { shade: () => 0.6 });
+  cc.into(root, [flat]);
 
   // Crank throws turn as one; pistons and rods follow the pins.
   const spin = new THREE.Group(), cr = bin();

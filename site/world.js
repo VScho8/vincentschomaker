@@ -25,13 +25,14 @@ const SCENES = {
 };
 // Side by side or stacked. style.css uses the same two conditions.
 const WIDE = matchMedia('(min-width: 900px) and (min-height: 560px)'), SPLIT = matchMedia('(min-width: 900px), (min-width: 640px) and (max-height: 520px)');
-// A journey into a project in seconds: the plug fires, the scene is open; and out of it: the text
+// A journey into a project in seconds: the camera has arrived and the title of the project stands in the
+// cylinder, the piston starts to squeeze it, the plug fires, the scene is open. And out of it: the text
 // has slid away, the scene is gone, the camera is back.
 // How the engine stands on the title: the direction it is seen from, and the room it takes from there
 // in its own units: width, height, and how far it reaches below the crankshaft.
 const HERO = { wide: { az: 25, el: 17, w: 7.4, h: 5.1, low: 2.04 }, narrow: { az: 21, el: 30, w: 7.3, h: 5.1, low: 2.04 } };
-const SPARK = 1.25, OPEN = 2.2, LET = 0.34, SHUT = 0.85, BACK = 1.55;
-const BURN = { mist: 0, arc: 0, grow: 1, ash: 0, fade: 1 }, FRESH = { mist: 0.85, arc: 0, grow: 0, ash: 0, fade: 1 }, SMOKE = { mist: 0, arc: 0, grow: 1, ash: 1, fade: 1 };
+const FLY = 0.7, READ = 1.6, SPARK = 2.4, OPEN = 3.3, LET = 0.34, SHUT = 0.85, BACK = 1.55;
+const BURN = { mist: 0, arc: 0, grow: 1, ash: 0, fade: 1 }, FRESH = { mist: 1.9, arc: 0, grow: 0, ash: 0, fade: 1 }, SMOKE = { mist: 0, arc: 0, grow: 1, ash: 1, fade: 1 };
 
 const html = document.documentElement, $ = (s) => document.querySelector(s);
 const canvas = $('#view'), overview = $('.overview'), pin = $('.pin'), caption = $('.caption'), pedal = $('.pedal'), RAD = Math.PI / 180;
@@ -97,7 +98,7 @@ function homePose(y) {
 }
 // Close to one cylinder. Where the text of the project is there before its scene, the flame burns
 // beside it.
-const nearPose = (q, push = 0) => ({ x: q.c.side * lerp(1.5, 1.95, push), y: 0, z: q.c.z, az: 0, el: 80, frame: Math.max(2.1, ((wide ? 3.5 : 2.7) * H) / W) * lerp(1, 0.6, push), fov: 15, sx: trip.aside && split ? trip.aside * ((room.x + room.w / 2) / W - 0.5) : 0, sy: 0, lift: 1, cut: 1 });
+const nearPose = (q, push = 0) => ({ x: q.c.side * lerp(wide ? 1.62 : 1.72, 1.95, push), y: 0, z: q.c.z, az: 0, el: 80, frame: Math.max(1.5, ((wide ? 2.5 : 1.8) * H) / W) * lerp(1, 0.7, push), fov: 15, sx: trip.aside && split ? trip.aside * ((room.x + room.w / 2) / W - 0.5) : 0, sy: 0, lift: 1, cut: 1 });
 // Degrees of crank angle per second. Among the projects the engine runs in slow motion.
 const pace = (y) => between([[0, 560], [at.about, 420], [at.over, 120], [at.overEnd, 120], [at.contact, 560], [1e9, 560]], y, lerp);
 
@@ -146,9 +147,10 @@ function go(id) {
 }
 function enter(q, clock = 0) {
   q.loading ??= prepare(q); trip.aside = clock ? 1 : 0;
-  // The crank carries on and comes to the top of this cylinder's stroke when the plug has to fire.
-  const start = clock ? q.c.at - 240 : crank, to = start + 180 + since(q.c.at - start - 180);
-  Object.assign(trip, { phase: 'in', q, next: null, clock, hole: 0, hurry: 1, late: 0, from: clock ? nearPose(q) : { ...cam }, turn: [start, Math.min(rate, 700), to] });
+  // The crank runs on to the bottom of this cylinder's stroke, creeps through it while the title can be
+  // read, and then squeezes it, once. Each entry is a time, an angle and a speed.
+  const low = crank + 100 + ((((q.c.at - 306 - crank) % 360) + 360) % 360);
+  Object.assign(trip, { phase: 'in', q, next: null, clock, hole: 0, hurry: 1, late: 0, from: clock ? nearPose(q) : { ...cam }, turn: [[0, crank, Math.min(rate, 700)], [FLY, low, 54], [READ, low + 48, 60], [SPARK, low + 206, 30]] });
 }
 function leave() { html.classList.remove('arrived'); Object.assign(trip, { phase: 'out', clock: SHUT * (1 - trip.hole ** (1 / 1.5)), hurry: 1, swapped: false, from: { ...cam } }); }
 function swap(id) { show(id); layout(); y = scrollY; }
@@ -177,8 +179,8 @@ function turn(dt) {
   const { phase, clock } = trip;
   if (phase === 'open') return;
   if (phase === 'in' && clock < SPARK) {
-    const [a, v, b] = trip.turn, u = clock / SPARK, u2 = u * u, u3 = u2 * u, m0 = v * SPARK, m1 = 40 * SPARK;
-    crank = (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * b + (u3 - u2) * m1; rate = 40;
+    const i = clock < FLY ? 1 : clock < READ ? 2 : 3, [t0, a, v] = trip.turn[i - 1], [t1, b, w] = trip.turn[i], l = t1 - t0, u = (clock - t0) / l, u2 = u * u, u3 = u2 * u;
+    crank = (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * v * l + (3 * u2 - 2 * u3) * b + (u3 - u2) * w * l; rate = 40;
     return;
   }
   const looking = Math.max(...stops.map((s) => s.heat));
@@ -191,7 +193,7 @@ const onScreen = (x, y, z) => { spot.set(x, y, z).project(camera); return [(spot
 
 function drawEngine(time, dt) {
   const { q, phase, clock, next, from } = trip, u = (a, b) => smooth(a, b, clock);
-  const p = phase === 'home' ? homePose(y) : phase === 'out' ? (next || trip.swapped ? blend(from, next ? nearPose(next) : homePose(y), u(next ? 0 : LET, BACK)) : from) : blend(from, nearPose(q, u(SPARK, OPEN)), u(0, 0.95));
+  const p = phase === 'home' ? homePose(y) : phase === 'out' ? (next || trip.swapped ? blend(from, next ? nearPose(next) : homePose(y), u(next ? 0 : LET, BACK)) : from) : blend(from, nearPose(q, u(SPARK, OPEN)), u(0, FLY + 0.15));
   Object.assign(cam, p);
   loose = damp(loose, phase === 'home' ? 1 - 0.8 * p.cut : 0, 3, dt);
   p.az += (mouse.x * 3 + Math.sin(time * 0.23) * 2) * loose; p.el += mouse.y * 1.6 * loose;
@@ -214,7 +216,7 @@ function drawEngine(time, dt) {
     if (phase === 'in') {
       if (s !== q) g.fade *= 1 - u(0, 0.5);
       else if (clock < SPARK) { g = mixGas(g, FRESH, u(0, 0.4)); if (clock > SPARK - 0.14) g.arc = 0.4 + 0.6 * (Math.sin(time * 90) > 0); }
-      else g = { ...BURN, mist: 0.85 * (1 - inv(SPARK, SPARK + 0.25, clock)), grow: inv(SPARK, SPARK + 0.34, clock), arc: 1 - inv(SPARK, SPARK + 0.12, clock) };
+      else g = { ...BURN, mist: FRESH.mist * (1 - inv(SPARK, SPARK + 0.25, clock)), grow: inv(SPARK, SPARK + 0.34, clock), arc: 1 - inv(SPARK, SPARK + 0.12, clock) };
     } else if (phase === 'out') g = s === q ? { ...SMOKE, fade: 1 - u(SHUT * 0.6, BACK) } : { ...g, fade: next ? 0 : g.fade * u(SHUT, BACK) };
     states[s.n - 1] = g;
   }
@@ -278,8 +280,8 @@ function words(open, t) {
     if (s.live !== live) el.style.visibility = (s.live = live) ? 'visible' : 'hidden';
     if (live) {
       const [a, b] = section.chamber(s.c, crank), [x0, y0] = onScreen(a.x, a.y, a.z), [x1, y1] = onScreen(b.x, b.y, b.z), w = Math.abs(x1 - x0), h = Math.abs(y1 - y0);
-      el.style.cssText = `visibility:visible;opacity:${smooth(0.3, 0.55, clock).toFixed(2)};width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform:translate(${Math.min(x0, x1).toFixed(1)}px,${Math.min(y0, y1).toFixed(1)}px)`;
-      s.charge.layout(w, h, 0.86, lerp(560, 880, inv(0.4, SPARK, clock)));
+      el.style.cssText = `visibility:visible;opacity:${smooth(FLY - 0.12, FLY + 0.12, clock).toFixed(2)};width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform:translate(${Math.min(x0, x1).toFixed(1)}px,${Math.min(y0, y1).toFixed(1)}px)`;
+      s.charge.layout(w, h, lerp(Math.min(0.84, s.charge.words.length * 0.3), 0.84, inv(READ, SPARK, clock)), lerp(660, 820, inv(READ, SPARK, clock)));
       s.charge.burn(inv(SPARK, SPARK + 0.2, clock) * 1.4, s.c.side);
     }
     // Sign and cards light up in the order in which the engine fires.
@@ -402,7 +404,7 @@ export async function start(fail) {
     quality.room(took / 1000); renderer.clear(); intro = 0;
   }
   html.classList.add('alive');
-  if (route.id) { intro = 1; enter(stops.find((s) => s.id === route.id), 0.8); } else if (y > V) intro = 1;
+  if (route.id) { intro = 1; enter(stops.find((s) => s.id === route.id), READ - 0.4); } else if (y > V) intro = 1;
   // Pointing at a card or at its cylinder lights that cylinder.
   for (const s of stops) for (const el of [s.card, s.bore]) {
     const on = (e) => { if (e.type === 'focus' && !el.matches(':focus-visible')) return; for (const o of stops) o.aim = o === s ? 1 : 0; s.card.classList.add('aimed'); s.lead[2]?.parentNode.classList.add('aimed'); s.loading ??= prepare(s); };
