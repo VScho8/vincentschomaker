@@ -60,7 +60,7 @@ function layout() {
   }
   const top = (el) => el.getBoundingClientRect().top + scrollY, fit = (w, h) => Math.max(h, (w * H) / W), phone = W < 560;
   const text = $('#about'), over = top(overview), overEnd = Math.max(over, over + overview.offsetHeight - V), rest = html.scrollHeight - V;
-  at = { over, overEnd, rest, contact: wide ? rest : top($('.contact')) + V * 0.1, about: wide ? top(text) - 84 : top($('.about')) - V * 0.3 };
+  at = { over, overEnd, rest, contact: wide ? rest : Math.min(top($('.contact')) + V * 0.1, html.scrollHeight - innerHeight - 2), about: wide ? top(text) - 84 : top($('.about')) - V * 0.3 };
   // The opened engine lies between the two columns of cards, or on narrow windows above the cards.
   const head = pin.querySelector('.head').offsetHeight, list = $('.cards').getBoundingClientRect(), left = stops[0].card.getBoundingClientRect().right;
   const box = wide ? { x: left, w: W - 2 * left, y: head, h: V - head - 84 } : { x: 0, w: W, y: head, h: list.top + scrollY - over - head - 16 };
