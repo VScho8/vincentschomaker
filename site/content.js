@@ -28,14 +28,14 @@ export const contact = {
   email: 'schomakervincent@gmail.com',
   linkedinLabel: 'LinkedIn',
   linkedin: { label: 'linkedin.com/in/vincentschomaker', href: 'https://www.linkedin.com/in/vincentschomaker' },
-  photo: { src: 'vincent.jpg', w: 1200, h: 1214, alt: 'Portrait of Vincent Schomaker' },
+  photo: { src: 'vincent.webp', w: 720, h: 728, alt: 'Portrait of Vincent Schomaker' },
 };
 
 export const projectsTitle = 'Selected Projects.';
 
 const p = (text) => ({ type: 'p', text });
 const h = (text) => ({ type: 'h', text });
-const img = (src, w, hgt, alt) => ({ type: 'img', src, w, h: hgt, alt });
+const img = (src, w, hgt, alt, small) => ({ type: 'img', src, w, h: hgt, alt, small }); // small: width of a second version, name-s.webp
 
 // Same order as the current site.
 export const projects = [
@@ -44,7 +44,7 @@ export const projects = [
     tag: 'Engine Manufacturing',
     title: 'Adjustable Cylinder Scrubbing Tool',
     line: 'First of its kind',
-    cover: { src: 'ln-head.jpg', w: 1800, h: 1350, alt: 'A gloved hand porting an air-cooled cylinder head with a die grinder' },
+    cover: { src: 'ln-head.webp', w: 1800, h: 1350, small: 1200, alt: 'A gloved hand porting an air-cooled cylinder head with a die grinder' },
     meta: { 'Tech Stack': 'CAD · 3D Printing · DFM · User-centred Design', 'My Role': 'Engineering Intern', Duration: 'Summer 2024', Status: 'Commercialised' },
     body: [
       p('In my first college summer I interned at LN Engineering, an aftermarket manufacturer of high-end road and racing Porsche parts. Surrounded by ex-racing engineers and precision machining equipment up to a 5-axis CNC, I developed SOP and took initiative to improve a bottleneck process.'),
@@ -60,17 +60,17 @@ export const projects = [
     tag: 'Student Leadership',
     title: 'Formula SAE',
     line: 'Formula Society of Automotive Engineers - Aerodynamics Subteam',
-    cover: { src: 'fsae-tufts.jpg', w: 696, h: 454, alt: 'Rear wing and bodywork of the race car covered in magenta yarn tufts for a flow test' },
+    cover: { src: 'fsae-tufts.webp', w: 696, h: 454, alt: 'Rear wing and bodywork of the race car covered in magenta yarn tufts for a flow test' },
     meta: { 'Tech Stack': 'ANSYS Fluent · Solidworks · Carbon Fibre', 'My Role': 'Engineer & Team Lead', Duration: 'Since 2023', Status: 'Ongoing' },
     body: [
       p("Even before I had started applying for university, Formula SAE had already been something I had in mind. I wanted to use it as an oportunity to learn something my degree wouldn't, and the aerodynamics subteam, with its carbon fibre manufacturing and advanced CFD simulations, stood out. In the three years I have been on the team, I have developed new skills in CAD and especially ANSYS Fluent, working through many 2D and 3D simulations while learning the intricacies of fluid dynamics. I worked on projects including the rear wing, diffusor and DRS."),
-      img('fsae-cfd.jpg', 723, 468, 'CFD velocity plot of a multi-element wing section'),
+      img('fsae-cfd.webp', 723, 468, 'CFD velocity plot of a multi-element wing section'),
       h('Leadership and Manufacturing'),
       p('On the manufacturing side, I learned to machine the moulds on CNC, lay up carbon fibre and cure it in a (homemade) oven. This past year I also took on a leadership role, guiding junior members through the design and manufacture process of the diffusor — assigning tasks, supporting their work and learning how to foster a good team environment.'),
-      img('fsae-grind.jpg', 1107, 830, 'Cutting a panel with an angle grinder at night'),
+      img('fsae-grind.webp', 1107, 830, 'Cutting a panel with an angle grinder at night'),
       h('Challenges'),
       p("The biggest challenges were making forward looking design decisions. While something could work in CFD simulations and be within the rules, manufacturing limitations and differences between the CAD and real life had to be accounted for throughout the entire design process. Even small mistakes could propagate throughout many different aspects, and hence special attention was taken to make sure what worked in CAD worked in real life. Another challenge was being part of developing a validation process, which had not been done before at my school's team. This included designing validation equipment, tests and informing data collection and aggregation. The aerodynamics packaging has met design specifications to achieve the desired lift and drag values in order to improve the laptimes of the car."),
-      img('fsae-team.jpg', 1615, 1298, 'The Northwestern Formula SAE team around car 112'),
+      img('fsae-team.webp', 1615, 1298, 'The Northwestern Formula SAE team around car 112', 1100),
     ],
   },
   {
@@ -78,12 +78,12 @@ export const projects = [
     tag: 'Process Optimization',
     title: 'Ingenics Consulting',
     line: 'Optimising production lines, layouts & strategy',
-    cover: { src: 'ingenics-hall.jpg', w: 2000, h: 1156, alt: 'A dark blue roadster on display in a bright, glass-walled hall' },
+    cover: { src: 'ingenics-hall.webp', w: 2000, h: 1156, small: 1200, alt: 'A dark blue roadster on display in a bright, glass-walled hall' },
     meta: { 'Tech Stack': 'Process Optimisation · Supply Chain · Product Strategy', 'My Role': 'Consulting Intern', Duration: 'Summer 2025', Status: 'Completed' },
     body: [
       { type: 'note', text: 'Please note: Certain information has been omitted due to confidentiality obligations and company policy.' },
       p('In the summer of 2025 I interned at Ingenics, a German engineering consultancy specialising in the automotive and aerospace sectors. It was my first exposure to manufacturing from the top down, and it reshaped how I think about what makes an operation efficient and how to look at a specific process in the big picture of the final product.'),
-      img('ingenics-yard.jpg', 1339, 752, 'A row of yellow construction machines parked in a yard'),
+      img('ingenics-yard.webp', 1339, 752, 'A row of yellow construction machines parked in a yard', 1000),
       h('Process Optimisation'),
       p('My work centred on process optimisation — improving production lines and plant layouts — alongside projects in packaging, supply chain and product strategy. This included extensive research on critical processes and workflows to arrive at a well-informed actionable plan. Working with major players in each industry, I saw how decisions at the plant level ripple through cost, throughput and quality. In particular, I developed a production line, considering lean principles and optimising for a short takt time and developed a revised layout on a factory floor to accommodate new equipment and a completely new process.'),
       h('Client Facing'),
@@ -95,7 +95,7 @@ export const projects = [
     tag: 'Manufacturing',
     title: 'Injection Moulding',
     line: 'Developing product, tooling and process',
-    cover: { src: 'mould-cars.jpg', w: 1900, h: 1425, alt: 'Twenty injection-moulded toy race cars in swirled colours on a workbench' },
+    cover: { src: 'mould-cars.webp', w: 1900, h: 1425, small: 1200, alt: 'Twenty injection-moulded toy race cars in swirled colours on a workbench' },
     meta: { 'Tech Stack': 'Siemens NX · Haas Mini Mill · CAM · DFM · Polypropylene', 'My Role': 'Engineer & Machinist', Duration: '1 Quarter', Status: 'Completed' },
     body: [
       p("Tasked with the freedom to injection mould anything we wanted, my team and I's shared passion for Formula 1 racing led us to create a toy racecar. I had always wondered how the toys I played for endless hours were made, and this gave me a great opportunity to walk through the entire process, from designing the parts to final injection moulding!"),

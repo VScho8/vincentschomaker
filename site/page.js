@@ -8,7 +8,7 @@ export const order = firing.map((n, k) => ({ n, k, project: byId[cylinders[n - 1
 
 const html = (text) => { const t = document.createElement('template'); t.innerHTML = text; return t.content.firstElementChild; };
 const button = (href, text, sign, className = 'button') => { const a = make('a', { href, className }, text); a[sign === 'left' ? 'prepend' : 'append'](html(icon(sign))); return a; };
-const still = (p, props) => picture({ src: `scene-${p.id}.webp`, w: 960, h: 720, alt: '' }, { loading: 'lazy', ...props });
+const still = (p, props) => picture({ src: `scene-${p.id}.webp`, w: 960, h: 720, alt: '', small: 480 }, props);
 
 // The six cylinders in their two banks, as the sign of the site. Each lights up when it fires.
 const mark = () => html(`<svg class="mark" viewBox="0 0 26 24" aria-hidden="true">${[3, 2, 1, 6, 5, 4].map((n, i) => `<rect data-n="${n}" x="${i < 3 ? 1 : 14}" y="${1 + (i % 3) * 8}" width="11" height="6" rx="1.6"/>`).join('')}</svg>`);
@@ -50,7 +50,7 @@ function reach() {
   const { photo, linkedin } = contact, row = (sign, label, a) => { a.prepend(html(icon(sign)), make('span', {}, make('small', { textContent: label }), make('b', { textContent: a.title }))); a.title = ''; a.className = 'way'; return a; };
   return make('section', { className: 'contact' }, make('div', { id: 'contact', className: 'sheet' },
     make('div', { className: 'hello' }, make('p', { className: 'label', textContent: contact.label }), make('h2', { textContent: contact.title })),
-    make('div', { className: 'who' }, picture(photo, { className: 'portrait', loading: 'lazy' }), make('div', {}, make('p', { className: 'role', textContent: contact.role }), make('p', { textContent: contact.intro }))),
+    make('div', { className: 'who' }, picture(photo, { className: 'portrait' }), make('div', {}, make('p', { className: 'role', textContent: contact.role }), make('p', { textContent: contact.intro }))),
     make('div', { className: 'ways' },
       row('mail', contact.emailLabel, make('a', { href: `mailto:${contact.email}`, title: contact.email }, html(icon('right')))),
       row('link', contact.linkedinLabel, make('a', { href: linkedin.href, target: '_blank', rel: 'noopener', title: linkedin.label }, html(icon('out'))))),
@@ -67,7 +67,6 @@ function project({ k, n, project: p }) {
   const article = make('article', { id: p.id, className: 'project', hidden: true }, still(p, { className: 'still' }),
     ...parts.map((list) => make('section', { className: 'part' }, make('div', { className: 'hold' }, ...list))),
     make('footer', { className: 'go' }, button('#projects', 'Back to projects', 'left', 'button light'), on));
-  for (const el of article.querySelectorAll('.part img')) el.loading = 'lazy';
   article.dataset.n = n;
   return article;
 }

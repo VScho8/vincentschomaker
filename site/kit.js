@@ -82,12 +82,19 @@ const ICONS = {
 };
 export const icon = (name) => `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 
-export function picture(item, props = {}) {
-  return make('img', { src: mediaUrl(item.src), width: item.w, height: item.h, alt: item.alt, decoding: 'async', ...props });
+// A picture is only fetched when it is about to be seen, and large ones come in the size that the window needs.
+export function picture({ src, w, h, alt, small }, props = {}) {
+  const set = small ? { sizes: 'auto, (min-width: 900px) 53vw, 100vw', srcset: `${mediaUrl(src.replace('.webp', '-s.webp'))} ${small}w, ${mediaUrl(src)} ${w}w` } : {};
+  return make('img', { loading: 'lazy', decoding: 'async', width: w, height: h, alt, ...set, src: mediaUrl(src), ...props });
 }
 
-// Films load and run only while they are on screen.
-const film = new IntersectionObserver((list) => { for (const { target, isIntersecting } of list) if (isIntersecting) target.play().catch(() => {}); else target.pause(); });
+// Films load and run only while they are on screen. Where motion is not wanted, the reader starts them.
+const film = new IntersectionObserver((list) => {
+  for (const { target: v, isIntersecting } of list) {
+    if (isIntersecting) v.poster ||= mediaUrl(v.dataset.poster);
+    if (!v.controls) { if (isIntersecting) v.play().catch(() => {}); else v.pause(); }
+  }
+}, { rootMargin: '200px' });
 
 // One block of a case study as an element: p, h3, figure (picture, picture grid or video).
 export function block(item) {
@@ -98,10 +105,10 @@ export function block(item) {
     case 'img': return make('figure', { className: 'shot' }, picture(item));
     case 'grid': return make('figure', { className: 'shots' }, ...item.items.map((i) => picture(i)));
     case 'video': {
-      const v = make('video', { muted: true, loop: true, controls: reduced.matches, playsInline: true, preload: 'none', poster: mediaUrl(item.poster), width: item.w, height: item.h });
-      v.setAttribute('aria-label', item.alt);
+      const v = make('video', { muted: true, loop: true, controls: reduced.matches, playsInline: true, preload: 'none', width: item.w, height: item.h });
+      v.setAttribute('aria-label', item.alt); v.dataset.poster = item.poster;
       v.append(make('source', { src: mediaUrl(item.src), type: 'video/mp4' }));
-      if (!reduced.matches) film.observe(v);
+      film.observe(v);
       return make('figure', { className: 'shot film' }, v);
     }
   }
