@@ -12,7 +12,9 @@ import { roofHalf, endMill, runners, SPRUE, RUNNER, SIDE, PART } from './mill.js
 
 const LEFT = 1, FLOOR = -1.09, OPEN = 3.7;               // length of the sprue, the bench, how far the mould opens
 const WAY = 1.55, FULL = LEFT + WAY + 2.05;              // how far the plastic runs: in the channels, in all
-const SHOTS = [{ from: 0.44, to: 0.56, fill: LEFT + WAY + 0.98, seed: 1.2, note: 'Short shot' }, { from: 0.56, to: 0.67, fill: FULL, seed: 3.4, note: 'Flash', flash: 1 }, { from: 0.67, to: 0.8, fill: FULL, seed: 4.1, note: 'Good part' }];
+const SHOTS = [{ from: 0.455, to: 0.575, fill: LEFT + WAY + 0.98, seed: 1.2, set: 'Default settings', note: 'Short shot' }, { from: 0.575, to: 0.685, fill: FULL, seed: 3.4, set: 'Hotter and longer', note: 'Flash', flash: 1 }, { from: 0.685, to: 0.8, fill: FULL, seed: 4.1, set: 'Tuned settings', note: 'Good part' }];
+// The drawing; its parting line; toolpath, roughing, finishing, runners; three shots; the wheels, and all 24 cars.
+export const steps = [[[0.045, 2.2]], [[0.115, 2.4]], [[0.195, 2.6], [0.3, 3.6], [0.4, 3.6], [0.436, 1.8]], [[0.563, 4.8], [0.674, 4.8], [0.8, 4.8]], [[0.93, 4], [1, 3]]];
 
 const flowing = (g, f) => { const p = g.attributes.position, a = new Float32Array(p.count); for (let i = 0; i < p.count; i++) a[i] = f(p.getX(i), p.getY(i), p.getZ(i)); g.setAttribute('flow', new THREE.BufferAttribute(a, 1)); g.setAttribute('part', new THREE.BufferAttribute(new Float32Array(p.count), 1)); g.deleteAttribute('uv'); return g; };
 // Everything that comes out of the mould in one piece.
@@ -57,7 +59,7 @@ export default async function mould(ctx) {
   // The drawing: plain grey with ink edges, the plane where the mould will part and the line it leaves.
   const cad = new THREE.Group(), grey = paint('#eef1f2', 0.62, 0, { transparent: true }), ink = new THREE.LineBasicMaterial({ color: '#16242c', transparent: true }), line = new THREE.MeshBasicMaterial({ color: '#e8380d', transparent: true });
   const drawing = mergeGeometries([carBody(), carCover().translate(COVER.x, COVER.y, 0), carHelmet().translate(HELMET.x, HELMET.y, 0)]);
-  solid(drawing, grey, cad); cad.add(new THREE.LineSegments(new THREE.EdgesGeometry(drawing, 32), ink)); scene.add(cad);
+  solid(drawing, grey, cad).renderOrder = -1; cad.add(new THREE.LineSegments(new THREE.EdgesGeometry(drawing, 32), ink)); scene.add(cad);
   const seam = new THREE.Mesh(join(contour(low.rim.edge, [-2.1, 2.1], [-1.4, 1.4], 0.03, false).flatMap(({ outer, holes }) => [outer, ...holes]).map((l) => hose(l.map(([x, z]) => [x, PART, -z]), 0.012, { seg: l.length * 2, rad: 6, closed: true }))), line);
   const sheet = new THREE.Mesh(bar(rounded([[-2.1, -1.35, 0.1], [2.1, -1.35, 0.1], [2.1, 1.35, 0.1], [-2.1, 1.35, 0.1]], 0), -0.002, 0.002).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }));
   cad.add(seam, sheet);
@@ -89,18 +91,20 @@ export default async function mould(ctx) {
   const grounded = contact(scene, 4.4, 2.6, [0, FLOOR, 0], 0.42);
 
   const path = track([
-    [0, { at: [0, 0.75, 0], az: -38, el: 20, w: 4.6, h: 3.4 }],
-    [0.11, { at: [0, 0.75, 0], az: -14, el: 24, w: 4.5, h: 3.4 }],
-    [0.19, { at: [0, 0, 0], az: -24, el: 42, w: 5.6, h: 4.4 }],
-    [0.3, { at: [0.1, -0.1, 0.1], az: 18, el: 46, w: 4.4, h: 3.2 }],
-    [0.4, { at: [-0.1, -0.1, 0], az: 30, el: 52, w: 3.5, h: 2.7 }],
-    [0.45, { at: [0, 0.7, -0.1], az: 30, el: 28, w: 5.8, h: 4.8 }],
-    [0.49, { at: [0, 0.4, -0.2], az: 26, el: 38, w: 5.2, h: 4.2 }],
-    [0.535, { at: [0, 1, 0], az: 14, el: 26, w: 5.4, h: 4.8 }],
-    [0.6, { at: [0, 0.5, -0.1], az: 0, el: 38, w: 5.2, h: 4.2 }],
-    [0.65, { at: [0, 1, 0], az: -14, el: 26, w: 5.4, h: 4.8 }],
-    [0.72, { at: [0, 0.5, -0.1], az: -26, el: 36, w: 5.2, h: 4.2 }],
-    [0.79, { at: [0, 1.1, 0], az: -34, el: 24, w: 4.8, h: 4 }],
+    [0, { at: [0, 0.75, 0], az: -46, el: 22, w: 4.7, h: 3.4 }],
+    [0.045, { at: [0, 0.75, 0], az: -30, el: 20, w: 4.4, h: 3.2 }],
+    [0.115, { at: [0, 0.7, 0], az: -10, el: 22, w: 4.6, h: 3.4 }],
+    [0.195, { at: [0, 0, 0], az: -24, el: 42, w: 5.6, h: 4.4 }],
+    [0.3, { at: [0.1, -0.1, 0.1], az: 18, el: 47, w: 4.5, h: 3.4 }],
+    [0.4, { at: [-0.1, -0.1, 0], az: 30, el: 52, w: 3.7, h: 2.9 }],
+    [0.436, { at: [0, 0, 0], az: 33, el: 48, w: 4.7, h: 3.7 }],
+    [0.468, { at: [0, 0.7, -0.1], az: 30, el: 28, w: 5.8, h: 4.8 }],
+    [0.505, { at: [0, 0.4, -0.2], az: 26, el: 38, w: 5.2, h: 4.2 }],
+    [0.563, { at: [0, 1, 0], az: 14, el: 26, w: 5.4, h: 4.8 }],
+    [0.62, { at: [0, 0.5, -0.1], az: 0, el: 38, w: 5.2, h: 4.2 }],
+    [0.674, { at: [0, 1, 0], az: -14, el: 26, w: 5.4, h: 4.8 }],
+    [0.735, { at: [0, 0.5, -0.1], az: -26, el: 36, w: 5.2, h: 4.2 }],
+    [0.8, { at: [0, 1.1, 0], az: -34, el: 24, w: 4.8, h: 4 }],
     [0.875, { at: [0, -0.55, 0], az: -30, el: 22, w: 4.6, h: 3 }],
     [0.93, { at: [0, -0.7, 0], az: -8, el: 20, w: 4.2, h: 2.6 }],
     [1, { at: [-4.7, -0.7, -4.6], az: 47, el: 32, w: 17.4, h: 9.6, fov: 30 }],
@@ -109,15 +113,17 @@ export default async function mould(ctx) {
     scene, camera, action: { label: 'New colours', from: 0.47, run() { dye(); others.attributes.hue.needsUpdate = true; SHOTS[2].seed = Math.floor(rand() * 8) + rand(); } },
     update({ t, time, dt }) {
       // Drawing, then block, toolpath and milling.
-      const gone = smooth(0.125, 0.165, t), here = smooth(0.1, 0.165, t), away = smooth(0.815, 0.86, t);
-      cad.visible = gone < 1; cad.position.y = 0.55 + 0.4 * gone; cad.rotation.y = lerp(-0.5, 0.3, inv(0, 0.13, t));
-      grey.opacity = ink.opacity = line.opacity = 1 - gone; grey.depthWrite = gone < 0.5;
-      const plane = smooth(0.02, 0.09, t); sheet.position.y = seam.position.y = 0; sheet.scale.setScalar(Math.max(0.001, plane)); sheet.position.y = PART; sheet.material.opacity = 0.42 * plane * (1 - gone); seam.visible = plane > 0.6; line.opacity = smooth(0.6, 1, plane) * (1 - gone);
+      const gone = smooth(0.118, 0.155, t), here = smooth(0.116, 0.166, t), away = smooth(0.815, 0.86, t);
+      cad.visible = gone < 1; cad.position.y = 0.55 + 0.4 * gone; cad.rotation.y = lerp(-1.75, -0.15, smooth(-0.004, 0.045, t)) + 0.45 * smooth(0.045, 0.115, t);
+      ink.opacity = 1 - gone; grey.opacity = lerp(0.12, 1, smooth(0.004, 0.036, t)) * (1 - gone); grey.depthWrite = gone < 0.5;
+      const plane = smooth(0.046, 0.105, t); sheet.position.y = seam.position.y = 0; sheet.scale.setScalar(Math.max(0.001, plane)); sheet.position.y = PART; sheet.material.opacity = 0.42 * plane * (1 - gone); seam.visible = plane > 0.6; line.opacity = smooth(0.6, 1, plane) * (1 - gone);
       low.group.visible = here > 0 && away < 1; low.group.position.x = lerp(9, 0, here) - 9 * away;
-      const pr = inv(0.2, 0.295, t), pf = inv(0.305, 0.395, t), pg = inv(0.402, 0.425, t); low.done.set(pr, pf, t >= 0.425 ? 1 : pg);
-      lines.forEach((l, i) => { const a = i ? smooth(0.283, 0.305, t) : smooth(0.165, 0.2, t), p = i ? pf : pr, n = l.geometry.attributes.position.count; l.visible = a > 0 && p < 1; l.geometry.setDrawRange(Math.floor(p * n), Math.max(0, Math.floor(a * n) - Math.floor(p * n))); l.material.opacity = 0.9; });
-      const work = (tool, a, b, tip) => { const up = 1 - smooth(a - 0.018, a, t) + smooth(b, b + 0.014, t), [x, y, z] = tip; tool.visible = up < 0.999; tool.position.set(x, y + up * 4, z); tool.rotation.y = -time * 22; return up < 0.02 ? tip : null; };
-      const cutting = work(big, 0.2, 0.295, low.tip('rough', pr)) ?? work(small, 0.305, 0.425, pg > 0 ? low.onRunner(pg) : low.tip('fine', pf)); if (cutting && !big.visible) big.visible = false; if (t < 0.29) small.visible = false; if (t > 0.312) big.visible = false;
+      const pr = inv(0.214, 0.284, t), pf = inv(0.32, 0.392, t), pg = inv(0.407, 0.424, t); low.done.set(pr, pf, pg);
+      lines.forEach((l, i) => { const a = i ? smooth(0.301, 0.32, t) : smooth(0.16, 0.193, t), p = i ? pf : pr, n = l.geometry.attributes.position.count; l.visible = a > 0 && p < 1; l.geometry.setDrawRange(Math.floor(p * n), Math.max(0, Math.floor(a * n) - Math.floor(p * n))); l.material.opacity = 0.9; });
+      const work = (tool, a, b, tip) => { const up = 1 - smooth(a - 0.018, a, t) + smooth(b, b + 0.011, t), [x, y, z] = tip; tool.visible = up < 0.999; tool.position.set(x, y + up * 4, z); tool.rotation.y = -time * 22; return up < 0.02 ? tip : null; };
+      // Between the car and the runners the small cutter is lifted across, and waits there in the pause.
+      const over = smooth(0.394, 0.406, t), [fx, fy, fz] = low.tip('fine', pf), [gx, gy, gz] = low.onRunner(pg), hop = 0.9 * Math.sin(Math.PI * over);
+      const cut = [work(big, 0.214, 0.284, low.tip('rough', pr)), work(small, 0.32, 0.424, [lerp(fx, gx, over), lerp(fy, gy, over) + hop, lerp(fz, gz, over)])], cutting = hop > 0.01 ? null : cut[0] ?? cut[1];
       if (cutting) {
         const d = Math.hypot(cutting[0] - before[0], cutting[2] - before[2]), go = d > 1.2 ? 0 : Math.min(7, d * 14 + (d > 0.002 ? 1 : 0));
         for (let i = 0; i < go; i++) { const a = rand() * 6.28, v = 0.6 + rand() * 1.5; chip[next] = { age: 0, x: cutting[0], y: Math.max(cutting[1], -0.2) + 0.04, z: cutting[2], vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1 + rand() * 1.6, r: rand() * 9, size: 0.6 + rand() }; next = (next + 1) % many; }
@@ -132,9 +138,9 @@ export default async function mould(ctx) {
       // Three shots.
       const n = Math.max(0, SHOTS.findLastIndex((q) => t >= q.from)), shot = SHOTS[n], k = t < SHOTS[0].from ? -1 : inv(shot.from, shot.to, t), last = n === 2;
       const shut = smooth(0, 0.14, k) * (1 - smooth(0.5, 0.63, k)), clear = smooth(0.1, 0.19, k) * (1 - smooth(0.46, 0.54, k)), down = smooth(0.1, 0.19, k) * (1 - smooth(0.46, 0.52, k)), pour = inv(0.2, 0.46, k);
-      top.visible = t > 0.42 && away < 1; top.position.set(-9 * away, lerp(OPEN + 1.6 * (1 - smooth(0.42, 0.44, t)), 0, shut), 0);
+      top.visible = t > 0.437 && away < 1; top.position.set(-9 * away, lerp(OPEN + 2.6 * (1 - smooth(0.437, 0.456, t)), 0, shut), 0);
       alu.opacity = lerp(1, 0.13, clear); frame.opacity = 0.75 * clear; alu.depthWrite = clear < 0.05; cope.castShadow = clear < 0.5; barrel.position.y = lerp(1.7, 0.98, down); plunger.position.y = lerp(0, -1.1 * (shot.fill / FULL), pour) * (1 - smooth(0.6, 0.9, k));
-      const lift = smooth(0.6, 0.76, k), leave = last ? 0 : smooth(0.9, 1, k) ** 1.4, snap = last ? smooth(0.79, 0.83, t) : 0, land = smooth(0.83, 0.88, t);
+      const lift = smooth(0.6, 0.76, k), leave = last ? 0 : smooth(0.9, 1, k) ** 1.4, snap = last ? smooth(0.802, 0.835, t) : 0, land = smooth(0.83, 0.88, t);
       shell.visible = k > 0.2 || t >= 0.8; gate.visible = shell.visible && snap < 1; flash.visible = shell.visible && !!shot.flash && k > 0.4; paintJob.seed.value = shot.seed;
       fill.value = t >= SHOTS[2].to || (k > 0.47 && shot.fill === FULL) ? 9 : Math.min(shot.fill, FULL * pour);
       car.position.set(-9 * leave, lerp(PART, 1.9, lift) - land * (1.9 - FLOOR), 0); car.rotation.set(t < SHOTS[2].to ? -Math.PI * (1 - smooth(0.62, 0.78, k)) : 0, last ? 0 : 2.75 * smooth(0.66, 0.9, k), 0); // the empty side turns to the front
@@ -147,7 +153,7 @@ export default async function mould(ctx) {
       const wide = smooth(0.93, 1, t); fleet.visible = wide > 0;
       if (wide > 0) { slots.forEach(([x, z, late], i) => fleet.setMatrixAt(i, M.makeTranslation(x - 24 * (1 - smooth(0, 1, clamp(inv(0.93, 0.99, t) * 1.7 - late))), FLOOR, z))); fleet.instanceMatrix.needsUpdate = true; }
       const reach = lerp(4.6, 12, wide), c = sun.shadow.camera; if (c.right !== reach) { c.left = c.bottom = -reach; c.right = c.top = reach; c.updateProjectionMatrix(); }
-      const note = t < 0.03 ? '' : t < 0.12 ? 'Parting line through the wheel pins' : t < 0.19 ? 'Toolpath' : t < 0.3 ? 'Roughing' : t < 0.4 ? 'Finishing' : t < 0.43 ? 'Runners and vents' : t < 0.8 ? (k > 0.52 ? shot.note : k > 0.18 ? 'Injecting' : '') : t < 0.86 ? 'Good part' : t < 0.94 ? 'Wheels: press fit' : '24 complete cars';
+      const note = t < 0.047 ? 'A toy race car' : t < 0.118 ? 'Parting line through the wheel pins' : t < 0.198 ? 'Toolpath' : t < 0.302 ? 'Roughing' : t < 0.402 ? 'Finishing' : t < 0.44 ? 'Runners and vents' : t < 0.803 ? (k > 0.52 ? shot.note : shot.set) : t < 0.935 ? 'Wheels: press fit' : '24 complete cars';
       return { shot: path(t), note };
     },
   };

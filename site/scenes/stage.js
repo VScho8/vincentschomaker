@@ -114,3 +114,6 @@ export function track(keys) {
     return { at: [v[0], v[1], v[2]], az: v[3], el: v[4], w: Math.exp(v[5]), h: Math.exp(v[6]), fov: v[7] };
   };
 }
+
+// A view between two others.
+export const between = (a, b, k) => (k <= 0 ? a : k >= 1 ? b : { at: a.at.map((v, i) => lerp(v, b.at[i], k)), ...Object.fromEntries(['az', 'el', 'w', 'h', 'fov'].map((n) => [n, lerp(a[n], b[n], k)])) });

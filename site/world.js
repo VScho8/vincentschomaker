@@ -249,7 +249,7 @@ function drawEngine(time, dt) {
 }
 
 function drawScene(q, t, time, dt) {
-  const { scene, camera: eye, update } = q.scene, full = trip.phase === 'open', { shot, note = '' } = update({ t, time, dt, mouse, wide: split, open: trip.hole, spin: extras.spin });
+  const { scene, camera: eye, update } = q.scene, full = trip.phase === 'open', { shot, note = '' } = update({ t, time, dt, mouse, wide: split, aspect: room.w / room.h, open: trip.hole, spin: extras.spin });
   q.note = note;
   shoot(eye, W, H, room, shot);
   if (quality.ratio > 0.8 || tick % 2 === 0) renderer.shadowMap.needsUpdate = true;

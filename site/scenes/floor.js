@@ -1,13 +1,13 @@
-// Cylinder 3, Ingenics: an invented factory as a model. The way of one part through its eight
-// machines starts as a tangle. The machines are lifted into a U-shaped line, the painted route turns
-// into a conveyor, and there is room for a ninth.
+// Cylinder 3, Ingenics: a factory as a model. The way of one part through its eight machines starts
+// as a tangle. The machines are lifted into a U-shaped line, the painted route turns into a
+// conveyor, and there is room for a ninth.
 import * as THREE from 'three';
 import { bar, rounded } from '../geometry.js';
 import { box, cyl, ball, lathe, hose } from '../toy.js';
 import { lerp, inv, clamp, smooth, damp, seeded } from '../kit.js';
-import { stage, paint, solid, join, drawn, track, pause } from './stage.js';
+import { stage, paint, solid, join, drawn, track, between, pause } from './stage.js';
 
-const W = 12, D = 7.8, METRES = 3, NEW = 4;              // size of the hall; one unit is three metres
+const W = 12, D = 7.8, NEW = 4;                          // size of the hall, and which machine comes last
 // Where each machine stands, [x, z, quarter turns]: in the tangle, in the U, and with the new one in it.
 export const STEPS = [
   [[-3.5, -2.35, 0], [-3.6, -1.75, 0], [-3.75, -1.75, 0]], [[2.5, 2.3, 1], [-1.2, -1.75, 0], [-1.55, -1.75, 0]], [[-1.2, 2.45, 2], [1.2, -1.75, 0], [0.65, -1.75, 0]], [[3.9, -2.1, 1], [3.6, -1.75, 0], [2.85, -1.75, 0]],
@@ -16,7 +16,10 @@ export const STEPS = [
 ];
 const ORDER = [0, 1, 6, 2, 7, 3, 5, 8];                  // a place has to be empty before the next machine lands on it
 const HOP = [0, 1, 0, 1, 0, 1, 0, 1].map((k) => 1.7 + k * 1.5);
-export const when = (i) => { const k = ORDER.indexOf(i); return [0.15 + k * 0.045, 0.27 + k * 0.045]; };
+// They move four at a time, with a pause between the two halves.
+export const when = (i) => { const k = ORDER.indexOf(i), t = k < 4 ? 0.12 + k * 0.03 : 0.31 + (k - 4) * 0.033; return [t, t + 0.09]; };
+// The route is drawn; four machines move, then the others, the conveyor comes, a ninth machine joins; more parts leave the hall.
+export const steps = [[[0.1, 3.4]], [[0.3, 3.4], [0.5, 3.4], [0.62, 2.2], [0.84, 3.6]], [[1, 3.4]]];
 // The aisles the part takes in the tangle, three corners for every leg.
 const DOOR = -7, AISLES = [
   [[-6.3, -1.9], [-5.6, -2.05], [-4.7, -2.3]], [[-1.7, -1.65], [-0.1, -1.1], [1.35, 0.7]], [[1.5, 2.45], [0.6, 2.5], [-0.2, 2.5]], [[0.2, 1.75], [1.2, 0.8], [2.5, -0.75]],
@@ -25,14 +28,14 @@ const DOOR = -7, AISLES = [
 
 // Where machine i is at moment t: x, height, z, turn.
 export function placeAt(i, t) {
-  const [a, u, v] = STEPS[i], join_ = smooth(0.66, 0.72, t);
-  if (i === NEW) return [v[0], 5.5 * (1 - smooth(0.73, 0.81, t)), v[1], v[2]];
+  const [a, u, v] = STEPS[i], join_ = smooth(0.63, 0.7, t);
+  if (i === NEW) return [v[0], 5.5 * (1 - smooth(0.715, 0.8, t)), v[1], v[2]];
   const [t0, t1] = when(i), k = inv(t0, t1, t), go = smooth(0.22, 0.78, k), hop = HOP[ORDER.indexOf(i)];
   return [lerp(lerp(a[0], u[0], go), v[0], join_), hop * smooth(0, 0.26, k) * (1 - smooth(0.74, 1, k)), lerp(lerp(a[1], u[1], go), v[1], join_), lerp(a[2], u[2], go)];
 }
 // The way of the part, as a smooth line through all machines that are part of it.
 export function routeAt(t, shift = []) {
-  const at = (i) => { const [x, , z] = placeAt(i, t); return [x + (shift[i]?.[0] ?? 0), z + (shift[i]?.[1] ?? 0)]; }, list = STEPS.map((_, i) => i).filter((i) => i !== NEW), straight = smooth(0.16, 0.56, t), on = smooth(0.7, 0.76, t), pts = [[DOOR, -1.75]];
+  const at = (i) => { const [x, , z] = placeAt(i, t); return [x + (shift[i]?.[0] ?? 0), z + (shift[i]?.[1] ?? 0)]; }, list = STEPS.map((_, i) => i).filter((i) => i !== NEW), straight = smooth(0.13, 0.52, t), on = smooth(0.69, 0.75, t), pts = [[DOOR, -1.75]];
   list.forEach((i, k) => {
     const p = pts.at(-1), q = at(i);
     if (k === 4) { const far = lerp(Math.max(p[0], q[0]) + 0.75, 4.6 + (shift[NEW]?.[0] ?? 0), on), mid = (shift[NEW]?.[1] ?? 0) * on; [[lerp(p[0], far, 0.72), p[1]], [far, mid], [lerp(q[0], far, 0.72), q[1]]].forEach((s, j) => pts.push([lerp(AISLES[k][j][0], s[0], straight), lerp(AISLES[k][j][1], s[1], straight)])); }
@@ -112,16 +115,25 @@ export default async function floor(ctx) {
   const put = (mesh, i, x, y, z, turn, sx, sy, sz) => mesh.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromAxisAngle(UP, turn), S.set(sx, sy, sz)));
   let phase = 0, held = -1, hold = [0, 0], spin = 0;
 
-  const path = track([
-    [0, { at: [-1.2, 0.2, 0.6], az: -36, el: 25, w: 9, h: 6 }],
-    [0.09, { at: [-0.4, 0.1, 0.2], az: -28, el: 38, w: 11.8, h: 7.8 }],
-    [0.2, { at: [-0.2, 0, 0], az: -12, el: 54, w: 12.7, h: 9 }],
-    [0.45, { at: [-0.2, 0, 0], az: 8, el: 56, w: 12.7, h: 9 }],
-    [0.6, { at: [-0.4, 0.2, 0], az: 24, el: 36, w: 12.4, h: 7.6 }],
-    [0.72, { at: [2.4, 0.5, 0], az: 34, el: 27, w: 7.4, h: 5.6 }],
-    [0.82, { at: [2.9, 0.5, 0], az: 48, el: 25, w: 6.8, h: 5.2 }],
-    [0.92, { at: [0.4, 0.2, 0], az: 32, el: 31, w: 11, h: 7 }],
-    [1, { at: [-1.7, 0.2, 0.2], az: 14, el: 31, w: 12.6, h: 7.6 }],
+  // The hall is long: in a broad window it lies across, in a tall one it leads away from the reader.
+  const broad = track([
+    [0, { at: [-0.9, 0.2, 0.6], az: -36, el: 26, w: 11, h: 6.4 }],
+    [0.1, { at: [-0.3, 0.1, 0.2], az: -26, el: 41, w: 12, h: 8 }],
+    [0.3, { at: [-0.2, 0, 0], az: -10, el: 53, w: 12.6, h: 9 }],
+    [0.5, { at: [-0.3, 0, 0], az: -2, el: 48, w: 12.6, h: 8.6 }],
+    [0.62, { at: [-0.3, 0.2, 0], az: -14, el: 36, w: 12.4, h: 7.6 }],
+    [0.72, { at: [2.4, 0.5, 0], az: -26, el: 28, w: 7.6, h: 5.6 }],
+    [0.84, { at: [2.9, 0.5, 0], az: -20, el: 26, w: 7.2, h: 5.2 }],
+    [1, { at: [-2.4, 0.2, 0.4], az: -34, el: 30, w: 13.6, h: 8 }],
+  ]), tall = track([
+    [0, { at: [-0.5, 0.2, 0.2], az: -62, el: 31, w: 9.5, h: 8.4 }],
+    [0.1, { at: [-0.1, 0, 0.1], az: -52, el: 45, w: 9.4, h: 10 }],
+    [0.3, { at: [-0.1, 0, 0], az: -58, el: 55, w: 9.2, h: 10.4 }],
+    [0.5, { at: [-0.1, 0, 0], az: -50, el: 50, w: 9.6, h: 10 }],
+    [0.62, { at: [-0.1, 0.2, 0], az: -54, el: 38, w: 9.2, h: 9 }],
+    [0.72, { at: [2.6, 0.5, 0], az: -40, el: 30, w: 5.8, h: 6 }],
+    [0.84, { at: [3, 0.5, 0], az: -32, el: 27, w: 5.6, h: 6 }],
+    [1, { at: [-3.2, 0.2, 0.4], az: -62, el: 30, w: 9.6, h: 8 }],
   ]);
   return {
     scene, camera, hint: 'Drag a machine to move it',
@@ -130,11 +142,11 @@ export default async function floor(ctx) {
     grab(ray) { held = this.over(ray); if (held < 0) return false; pick.ray.intersectPlane(flat, V); hold = [V.x - shift[held][0], V.z - shift[held][1]]; return true; },
     drag(ray) { if (held < 0 || !ray.intersectPlane(flat, V)) return; const at = machines[held].g.position, home = [at.x - shift[held][0], at.z - shift[held][1]]; shift[held] = [clamp(home[0] + V.x - hold[0], -W / 2 + 0.8, W / 2 - 0.8) - home[0], clamp(home[1] + V.z - hold[1], -D / 2 + 0.7, D / 2 - 0.7) - home[1]]; },
     drop() { held = -1; },
-    update({ t, time, dt }) {
-      const line = smooth(0.52, 0.6, t), drawnIn = inv(0, 0.075, t), rebuilt = smooth(0.12, 0.15, t) * (1 - smooth(0.57, 0.62, t)), landing = smooth(0.68, 0.71, t), closed = smooth(0.81, 0.85, t), flowing = t < 0.4 ? 1 - rebuilt : 1 - Math.max(rebuilt, landing * (1 - closed));
+    update({ t, time, dt, aspect }) {
+      const line = smooth(0.5, 0.58, t), drawnIn = inv(0, 0.085, t), rebuilt = smooth(0.1, 0.125, t) * (1 - smooth(0.57, 0.62, t)), landing = smooth(0.655, 0.69, t), closed = smooth(0.795, 0.835, t), flowing = t < 0.4 ? 1 - rebuilt : 1 - Math.max(rebuilt, landing * (1 - closed));
       shift.forEach((s, i) => { if (i !== held) { s[0] = damp(s[0], 0, 5, dt); s[1] = damp(s[1], 0, 5, dt); } });
       machines.forEach((m, i) => {
-        const [x, y, z, q] = placeAt(i, t), up = i === held ? 0.35 : 0; m.g.visible = i !== NEW || t > 0.725; m.lift = damp(m.lift ?? 0, up, 10, dt);
+        const [x, y, z, q] = placeAt(i, t), up = i === held ? 0.35 : 0; m.g.visible = i !== NEW || t > 0.71; m.lift = damp(m.lift ?? 0, up, 10, dt);
         m.g.position.set(x + shift[i][0], y + m.lift, z + shift[i][1]); m.body.rotation.y = (-q * Math.PI) / 2; m.busy += dt * flowing * (y > 0.01 ? 0 : 1) * (t > 0.6 ? 1.15 : 0.7); for (const [g, how] of m.moving) how(g, m.busy + i * 0.7);
         const front = z < -0.5 || i === NEW ? 0.92 : 0.92; m.n.position.set(x + shift[i][0] + (i === NEW ? -1.05 : 0), 0.012, z + shift[i][1] + (i === NEW ? 0 : front)); m.n.visible = m.g.visible; m.n.material.opacity = 1 - smooth(0.05, 0.6, y);
         const c = Math.cos(m.body.rotation.y), s = Math.sin(m.body.rotation.y); put(lamps, i, m.g.position.x + 0.5 * c - 0.46 * s, m.g.position.y + 1.4, m.g.position.z - 0.5 * s - 0.46 * c, 0, m.g.visible ? 1 : 0, m.g.visible ? 1 : 0, m.g.visible ? 1 : 0); lamps.setColorAt(i, tint.lerpColors(red, green, t < 0.4 ? (Math.sin(time * 1.3 + i * 2.4) > 0.3 ? 1 : 0) * (1 - rebuilt) : flowing));
@@ -156,17 +168,16 @@ export default async function floor(ctx) {
       const riding = 1 - rebuilt; parts.visible = riding > 0.01 && t > 0.03;
       const many = t < 0.4 ? 9 : 16; for (let i = 0; i < P; i++) { const k = (i / many + phase) % 1, p = curve.getPointAt(k), d = curve.getTangentAt(k), show = i < many && k < drawnIn ? riding * smooth(0, 0.02, k) * smooth(1, 0.985, k) * (inside(p) ? 0 : 1) : 0; put(parts, i, p.x, lerp(0.16, 0.41, line), p.z, Math.atan2(-d.z, d.x), show, show, show); parts.setColorAt(i, tint.lerpColors(raw, done, clamp(k * 1.15 - 0.08))); }
       parts.instanceMatrix.needsUpdate = parts.instanceColor.needsUpdate = dash.instanceMatrix.needsUpdate = rails.instanceMatrix.needsUpdate = legs.instanceMatrix.needsUpdate = true;
-      const full = t < 0.6 ? 5 : lerp(5, 32, smooth(0.6, 0.98, t)); for (let i = 0; i < 32; i++) { const s = smooth(i, i + 1, full); put(load, i, -9.4 + ((i % 14) >> 1) * 0.34, 0.3 + Math.floor(i / 14) * 0.25 + 1.2 * (1 - s), 1.75 + (i % 2 ? 0.17 : -0.17), 0, s, s, s); } load.instanceMatrix.needsUpdate = true;
+      const full = lerp(5, 32, smooth(0.84, 0.99, t)); for (let i = 0; i < 32; i++) { const s = smooth(i, i + 1, full); put(load, i, -9.4 + ((i % 14) >> 1) * 0.34, 0.3 + Math.floor(i / 14) * 0.25 + 1.2 * (1 - s), 1.75 + (i % 2 ? 0.17 : -0.17), 0, s, s, s); } load.instanceMatrix.needsUpdate = true;
 
       for (let i = 0; i < crew; i++) {
         // In the tangle they follow the route; in the U each looks after the machines on both sides.
-        const k = (i / crew + phase * 0.8 + 0.06) % 1, p = curve.getPointAt(k), d = curve.getTangentAt(k), inU = [lerp(-3.4, 2.4, i / (crew - 1)), 0.62 * Math.sin(time * 0.55 + i * 1.9)], w = smooth(0.12, 0.2, t), x = lerp(p.x - d.z * 0.34, inU[0], w), z = lerp(p.z + d.x * 0.34, inU[1], w), y = 0.03 * Math.abs(Math.sin(time * 7 + i)), big = drawnIn < 1 && t < 0.075 ? smooth(k, k + 0.05, drawnIn) : 1;
+        const k = (i / crew + phase * 0.8 + 0.06) % 1, p = curve.getPointAt(k), d = curve.getTangentAt(k), inU = [lerp(-3.4, 2.4, i / (crew - 1)), 0.62 * Math.sin(time * 0.55 + i * 1.9)], w = smooth(0.11, 0.2, t), x = lerp(p.x - d.z * 0.34, inU[0], w), z = lerp(p.z + d.x * 0.34, inU[1], w), y = 0.03 * Math.abs(Math.sin(time * 7 + i)), big = drawnIn < 1 ? smooth(k, k + 0.05, drawnIn) : 1;
         put(bodies, i, x, y, z, 0, big, big, big); put(heads, i, x, y + 0.43 * big, z, 0, big, big, big);
       }
       bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
 
-      const metres = Math.round((length * (t < 0.08 ? drawnIn : 1) * METRES) / 2) * 2;
-      return { shot: path(t), note: t < 0.13 ? (metres < 30 ? 'An invented factory' : `One part travels ${metres} m`) : t < 0.52 ? `Moving the machines: ${metres} m` : t < 0.66 ? `In a U-shaped line: ${metres} m` : t < 0.84 ? 'Room for a new machine' : 'More parts out of the same hall' };
+      return { shot: between(tall(t), broad(t), smooth(0.8, 1.2, aspect)) };
     },
   };
 }

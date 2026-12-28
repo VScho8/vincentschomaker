@@ -1,17 +1,17 @@
-// Cylinder 5, binder jetting. As soon as the scene opens, the printer builds the project's title
-// out of steel powder by itself, faster with every layer. From then on scrolling takes over: the
-// letters are dug out and sintered, then the separator comes out of the same powder and is cut open.
+// Cylinder 5, binder jetting. As soon as the scene opens, the printer finishes the project's title by
+// itself: a roller spreads the last layer of steel powder, the head comes back and prints the letters
+// into it, and they are lifted out of the bed. From then on scrolling takes over: the letters are
+// sintered, then the separator comes out of the same powder and is cut open.
 import * as THREE from 'three';
 import { bar, contour, rounded, arc, TAU } from '../geometry.js';
 import { box, cyl } from '../toy.js';
 import { byId } from '../content.js';
 import { lerp, inv, clamp, smooth, seeded } from '../kit.js';
-import { stage, paint, solid, join, drawn, track, pause } from './stage.js';
+import { stage, paint, solid, join, drawn, track, between, pause } from './stage.js';
 import { cyclone } from './cyclone.js';
 
 const BED = [4.5, 3.5], DEEP = 0.46, RIM = 0.42, FLOOR = -4.3, PARK = BED[0] / 2 + RIM + 0.62;
-const SWEEPS = [0.95, 0.68, 0.5, 0.38, 0.3, 0.25, 0.22, 0.2], ENDS = SWEEPS.reduce((l, v) => [...l, l.at(-1) + v], [0]), PRINT = ENDS.at(-1), LAYERS = 180;
-const CLEAR = 0.75;                                       // seconds to take the loose powder away
+const ROLL = [0.1, 1.05], JET = [1.15, 2.35], LIFT = [2.7, 3.7], END = 3.8; // seconds: the roller goes one way, the head comes back, the title rises
 const SAND = '#a3a8ab';
 
 // The title's four words, each stretched to the full width of the powder bed with the font's own
@@ -35,6 +35,9 @@ async function title() {
   const shapes = contour(field, [-BED[0] / 2, BED[0] / 2], [-BED[1] / 2, BED[1] / 2], 0.018, false).map(({ outer, holes }) => bar(outer, -DEEP + 0.03, 0, { holes, bevel: 0.012 }));
   return { letters: join(shapes).rotateX(-Math.PI / 2), picture: new THREE.CanvasTexture(c) };
 }
+
+// Sintering; the separator rises, is cut open, and gas and droplets come in; the vanes; the ring and the supports; all of it.
+export const steps = [[[0.16, 3.4], [0.34, 3.6], [0.45, 2.4], [0.57, 3]], [[0.68, 2.4]], [[0.79, 2.4], [0.89, 2.4]], [[1, 2.6]]];
 
 export default async function jet(ctx) {
   const { scene, camera, sun } = stage(ctx, { wall: '#1a1d20', glow: '#4d545a', mirror: '#8f989f', floor: FLOOR, lamp: [-4, 9, 5], reach: 4.6, shade: 0.5, power: 2.6, map: 1536 });
@@ -65,17 +68,23 @@ export default async function jet(ctx) {
   const powder = solid(new THREE.PlaneGeometry(...BED).rotateX(-Math.PI / 2), powderPaint, rig); powder.castShadow = false;
 
   const carriage = new THREE.Group(), long = BED[1] + 0.5; rig.add(carriage);
-  solid(join([box(0.62, 0.3, long + 0.3, 0.07).translate(0, 0.44, 0), box(1.5, 0.12, 0.34, 0.03).translate(0, 0.32, bz + 0.3), box(1.5, 0.12, 0.34, 0.03).translate(0, 0.32, -bz - 0.3)]), dark, carriage);
-  solid(box(0.5, 0.035, long - 0.6, 0.015).translate(0, 0.6, 0), orange, carriage);
-  const eye = new THREE.MeshBasicMaterial({ color: '#ff7a1a' }); solid(box(0.07, 0.03, BED[1] - 0.1, 0.01).translate(0, 0.29, 0), eye, carriage).castShadow = false;
-  const rollers = [-1, 1].map((s) => solid(cyl(0.12, BED[1] - 0.02, { seg: 26 }).rotateX(Math.PI / 2), steel, carriage, [s * 0.58, 0.125, 0]));
-  const heap = solid(cyl(0.1, BED[1] - 0.1, { seg: 14 }).rotateX(Math.PI / 2).scale(1.5, 0.8, 1), paint('#9a9fa2', 1), carriage);
+  // In the middle the print head, a bar of nozzles, and a roller at either side.
+  solid(join([box(0.5, 0.26, long + 0.3, 0.07).translate(0, 0.58, 0), box(1.62, 0.12, 0.34, 0.03).translate(0, 0.36, bz + 0.3), box(1.62, 0.12, 0.34, 0.03).translate(0, 0.36, -bz - 0.3), box(0.4, 0.2, 0.2, 0.03).translate(0, 0.46, bz + 0.3), box(0.4, 0.2, 0.2, 0.03).translate(0, 0.46, -bz - 0.3)]), dark, carriage);
+  solid(box(0.26, 0.14, BED[1] - 0.06, 0.02).translate(0, 0.4, 0), mid, carriage); solid(box(0.38, 0.035, long - 0.6, 0.015).translate(0, 0.72, 0), orange, carriage);
+  const eye = new THREE.MeshBasicMaterial({ color: '#ff7a1a' }); solid(box(0.1, 0.03, BED[1] - 0.1, 0.01).translate(0, 0.33, 0), eye, carriage).castShadow = false;
+  // Fine flutes in the rollers, so that one can see them turn.
+  const flutes = drawn(256, 4, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 4); for (let i = 0; i < 16; i++) { g.fillStyle = '#4d565c'; g.fillRect(i * 16, 0, 5, 4); } });
+  const fluted = paint('#e8ecee', 0.24, 0.9, { map: flutes }), ROLLER = 0.155, rollers = [-1, 1].map((s) => { const r = solid(new THREE.CylinderGeometry(ROLLER, ROLLER, BED[1] - 0.02, 40, 1, true).rotateX(Math.PI / 2), fluted, carriage, [s * 0.62, ROLLER, 0]); solid(join([cyl(0.05, long + 0.24, { seg: 14 }), cyl(ROLLER - 0.004, BED[1] - 0.026, { seg: 40 })]).rotateX(Math.PI / 2), steel, r); return r; });
+  // The powder that the roller pushes along: a long, uneven mound.
+  const mound = new THREE.PlaneGeometry(1, 1, 12, 90), spot = mound.attributes.position, lump = Array.from({ length: 24 }, () => [rand() * 6.3, 2 + rand() * 22, rand()]);
+  for (let i = 0; i < spot.count; i++) { const a = (spot.getX(i) + 0.5) * Math.PI, z = -spot.getY(i) * (BED[1] - 0.05), r = 0.115 + lump.reduce((q, [p, f, k]) => q + 0.0035 * k * Math.sin(z * f + p + a * k * 2), 0); spot.setXYZ(i, -Math.cos(a) * r * 1.9, Math.sin(a) * r, z); }
+  mound.computeVertexNormals(); const heap = solid(mound, paint('#b4b9bc', 0.95, 0, { map: grain, side: THREE.DoubleSide }), carriage);
   // Binder on its way from the nozzles to the powder.
-  const jets = new THREE.Mesh(new THREE.PlaneGeometry(BED[1] - 0.2, 0.28).rotateY(Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { time: { value: 0 }, inked, at: { value: 0 } },
+  const jets = new THREE.Mesh(new THREE.PlaneGeometry(BED[1] - 0.2, 0.32).rotateY(Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { time: { value: 0 }, inked, at: { value: 0 } },
     vertexShader: 'varying vec2 v; varying float z; void main() { v = uv; z = position.z; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec2 v; varying float z; uniform float time, at; uniform sampler2D inked;
       void main() { float on = texture2D(inked, vec2(at / ${BED[0].toFixed(2)} + 0.5, 0.5 - z / ${BED[1].toFixed(2)})).a, line = smoothstep(0.5, 0.2, abs(fract(z * 26.0) - 0.5)), drop = smoothstep(0.35, 0.5, fract(v.y * 3.0 + time * 9.0 + fract(sin(floor(z * 26.0) * 91.7) * 437.5))); gl_FragColor = vec4(1.0, 0.62, 0.3, on * line * drop * 0.9); }` }));
-  jets.position.y = 0.15; carriage.add(jets);
+  jets.position.y = 0.16; carriage.add(jets);
 
   // ---- The letters: brown green part first, then glowing, then steel.
   const iron = paint('#8d9194', 0.9, 0, { emissive: '#ff4200', emissiveIntensity: 0 }), sign = new THREE.Group(), type = solid(letters, iron, sign); type.castShadow = true; scene.add(sign);
@@ -91,50 +100,56 @@ export default async function jet(ctx) {
 
   await pause();
   const part = await cyclone(); scene.add(part.group);
-  const path = track([
-    [0, { at: [0, -0.1, 0.05], az: -13, el: 55, w: 5.7, h: 4.9 }],
-    [0.08, { at: [0, -0.1, 0.05], az: -24, el: 42, w: 5.5, h: 4.4 }],
-    [0.17, { at: [0, 0.75, 0], az: -20, el: 24, w: 5.4, h: 4.2 }],
-    [0.27, { at: [0, 0.95, 0], az: 6, el: 14, w: 5, h: 4 }],
-    [0.35, { at: [0, 0.95, 0], az: 24, el: 12, w: 5, h: 4 }],
-    [0.43, { at: [0, 0.3, 0], az: 16, el: 32, w: 5.6, h: 4.8 }],
-    [0.53, { at: [0, 1.2, 0], az: -14, el: 20, w: 4.6, h: 4.5 }],
-    [0.63, { at: [0, 1.4, 0], az: 0, el: 17, w: 4.2, h: 4.5 }],
-    [0.72, { at: [0, 1.15, 0], az: 7, el: 23, w: 3.1, h: 3.2 }],
-    [0.81, { at: [0.35, 2.05, 0], az: 14, el: 17, w: 1.9, h: 1.9 }],
-    [0.9, { at: [0.35, 1.3, 0], az: 44, el: 13, w: 3, h: 3.2 }],
+  const show = track([
+    [0, { at: [0, 0, 0.1], az: -26, el: 40, w: 5.6, h: 4.8 }],
+    [ROLL[1], { at: [-0.1, 0, 0.1], az: -34, el: 31, w: 5.3, h: 4.4 }],
+    [JET[1], { at: [0.1, 0, 0.1], az: -20, el: 33, w: 5.3, h: 4.4 }],
+    [END, { at: [0, 0.75, 0], az: -10, el: 22, w: 5.3, h: 4.2 }],
+  ]), path = track([
+    [0, { at: [0, 0.75, 0], az: -10, el: 22, w: 5.3, h: 4.2 }],
+    [0.09, { at: [0, 0.95, 0], az: 6, el: 14, w: 5, h: 4 }],
+    [0.16, { at: [0, 0.95, 0], az: 18, el: 13, w: 5, h: 4 }],
+    [0.24, { at: [0, 0.3, 0], az: 10, el: 30, w: 5.6, h: 4.8 }],
+    [0.34, { at: [0, 1.2, 0], az: -14, el: 20, w: 4.6, h: 4.5 }],
+    [0.45, { at: [0, 1.4, 0], az: 0, el: 17, w: 4.2, h: 4.5 }],
+    [0.57, { at: [0, 1.3, 0], az: 6, el: 20, w: 3.7, h: 3.9 }],
+    [0.68, { at: [0, 0.95, 0], az: -10, el: 27, w: 2.4, h: 2.4 }],
+    [0.79, { at: [0.35, 2.05, 0], az: 14, el: 17, w: 1.9, h: 1.9 }],
+    [0.89, { at: [0.3, 1.15, 0], az: 46, el: 13, w: 3, h: 3.2 }],
     [1, { at: [0, 1.4, 0], az: 58, el: 16, w: 4.3, h: 4.6 }],
   ]);
 
   let clock = 0, fresh = true;
   return {
-    scene, camera, turns: [0.5, 1], hint: 'Drag to turn it',
+    scene, camera, turns: [0.4, 1], hint: 'Drag to turn it',
     update({ t, time, dt, open = 1, spin = 0 }) {
-      // The printer runs on its own clock. Whoever scrolls on finds the title finished, and it
-      // prints again for whoever comes back from above.
-      if (fresh && t > 0.12) clock = PRINT + CLEAR; if (open > 0) fresh = false;
-      if (open === 0 && t === 0) { clock = 0; fresh = true; } else if (open > 0.3) clock += dt * (1 + 12 * smooth(0.005, 0.06, t));
-      const n = Math.min(SWEEPS.length - 1, ENDS.findLastIndex((e) => clock >= e)), k = inv(ENDS[n], ENDS[n + 1], clock), done = clock >= PRINT, way = n % 2 ? -1 : 1, x = lerp(-PARK, PARK, done ? 1 : k) * way;
-      const off = done ? smooth(PRINT, PRINT + 0.3, clock) : 0;
-      carriage.position.x = x + way * off * 0.1; edge.value.set(done ? 9 : x * way, done ? 9 : x * way + 0.58, way, n > 0 ? 1 : 0); rollers.forEach((r) => (r.rotation.z = -x / 0.12)); heap.position.set(way * 0.78, 0.05, 0); heap.visible = !done && Math.abs(x + way * 0.78) < bx;
-      jets.visible = !done && Math.abs(x) < bx; jets.material.uniforms.time.value = time; jets.material.uniforms.at.value = x; eye.color.set(done ? '#5b2a08' : '#ff7a1a');
+      // The printer runs on its own clock, faster for whoever scrolls on. Whoever arrives further down
+      // finds the title finished, and it is printed again for whoever opens the project again.
+      if (fresh && t > 0.02) clock = END; if (open > 0) fresh = false;
+      if (open === 0 && t === 0) { clock = 0; fresh = true; } else if (open > 0.6) clock = Math.min(END, clock + dt * (1 + 5 * smooth(0, 0.02, t)));
+      const c = clock, back = c > ROLL[1], way = back ? 1 : -1, x = back ? lerp(-PARK, PARK, smooth(...JET, c)) : lerp(PARK, -PARK, smooth(...ROLL, c)), done = c >= JET[1], up = smooth(ROLL[1] - 0.05, JET[0], c);
+      // Before the roller lies the print of the layer below, behind it fresh powder, and behind the head the new print.
+      carriage.position.x = x; edge.value.set(back ? (done ? 9 : x) : -9, back ? 9 : 0.62 - x, way, back ? 0 : 1);
+      rollers.forEach((r) => { r.position.y = ROLLER + 0.08 * up; r.rotation.z = (back ? 0.3 : 1.6) * x / ROLLER; });
+      heap.visible = !back && x < bx - 0.3 && x > 0.9 - bx; heap.position.set(-0.94, 0.02, 0); heap.scale.setScalar(lerp(0.75, 1.15, inv(-bx, bx, x)));
+      jets.visible = back && Math.abs(x) < bx; jets.material.uniforms.time.value = time; jets.material.uniforms.at.value = x; eye.color.set(back && !done ? '#ff7a1a' : '#5b2a08');
 
-      const dug = smooth(PRINT + 0.1, PRINT + CLEAR, clock), gone = inv(PRINT, PRINT + CLEAR + 0.35, clock);
-      cloud.visible = gone > 0 && gone < 1; cloud.material.uniforms.k.value = gone; powder.position.y = -dug * DEEP - 0.002 * (1 - dug); if (dug > 0) edge.value.w = 0;
-      type.visible = dug > 0; if (dug > 0) edge.value.set(-9, 9, 1, 0);
+      const dug = smooth(JET[1] - 0.05, LIFT[0] + 0.1, c), gone = inv(JET[1] - 0.1, LIFT[0] + 0.55, c);
+      cloud.visible = gone > 0 && gone < 1; cloud.material.uniforms.k.value = gone; powder.position.y = -dug * DEEP - 0.002 * (1 - dug); if (dug > 0) edge.value.set(-9, 9, 1, 0);
+      type.visible = dug > 0;
 
       // Out of the powder, through the furnace, and away.
-      const lift = smooth(0.08, 0.18, t), heat = inv(0.17, 0.34, t), glow = Math.sin(Math.PI * clamp(heat * 1.15)) ** 1.4 * (heat < 0.87 ? 1 : 0), cooled = smooth(0.45, 0.95, heat), leave = smooth(0.36, 0.45, t), shrink = 1 - 0.15 * smooth(0.1, 0.6, heat);
+      const lift = smooth(...LIFT, c), heat = inv(0.004, 0.15, t), glow = Math.sin(Math.PI * clamp(heat * 1.15)) ** 1.4 * (heat < 0.87 ? 1 : 0), cooled = smooth(0.45, 0.95, heat), leave = smooth(0.165, 0.24, t), shrink = 1 - 0.15 * smooth(0.1, 0.6, heat);
       sign.visible = leave < 1; sign.position.set(0, lift * 1.15 + leave * 6, -lift * 0.2); sign.rotation.x = lift * 1.02; type.scale.setScalar(shrink); type.position.y = 0.2 * lift;
       iron.emissiveIntensity = 0.82 * glow; warmth.material.opacity = 0.55 * glow * (1 - leave); type.castShadow = leave < 0.02; iron.color.copy(green).lerp(bright, cooled).lerp(hot, glow * 0.9); iron.metalness = cooled * 0.95; iron.roughness = lerp(0.92, 0.27, cooled);
 
       // The separator comes out of the same bed, then the printer goes.
-      const rise = smooth(0.42, 0.53, t), sink = smooth(0.52, 0.6, t); rig.position.y = -4.6 * sink; rig.visible = sink < 1;
+      const rise = smooth(0.225, 0.325, t), sink = smooth(0.34, 0.42, t); rig.position.y = -4.6 * sink; rig.visible = sink < 1;
       part.group.visible = rise > 0; part.group.position.y = lerp(-3.4, 0.05, rise); part.group.rotation.y = lerp(-1.1, 0, rise) + spin;
-      pour.visible = (lift > 0 && lift < 1) || (rise > 0 && t < 0.57); pour.material.uniforms.k.value = lift < 1 ? Math.sin(Math.PI * lift) * 0.5 : Math.sin(Math.PI * inv(0.42, 0.57, t)); pour.material.uniforms.time.value = time; pour.material.uniforms.base.value = -DEEP + rig.position.y * 0;
-      if (rise > 0) part.update({ open: smooth(0.57, 0.65, t), blow: smooth(0.58, 0.68, t), water: smooth(0.62, 0.72, t), time });
-      const note = !done ? `Printing layer ${Math.max(1, Math.round(LAYERS * (clock / PRINT) ** 1.7))} of ${LAYERS}` : t < 0.09 ? 'Loose powder removed' : t < 0.17 ? 'Green part' : t < 0.36 ? (heat < 0.6 ? 'Sintering: the part shrinks' : 'Solid steel') : t < 0.43 ? '' : t < 0.56 ? 'The separator, printed in one piece' : t < 0.64 ? 'Cut open' : t < 0.7 ? 'Gas and droplets come in from below' : t < 0.77 ? 'The spin throws the droplets against the wall' : t < 0.86 ? 'The water climbs over the rim' : 'Then it falls back down around the outside';
-      return { shot: path(t), note };
+      pour.visible = (lift > 0 && lift < 1) || (rise > 0 && rise < 1); pour.material.uniforms.k.value = lift < 1 ? Math.sin(Math.PI * lift) * 0.5 : Math.sin(Math.PI * rise); pour.material.uniforms.time.value = time; pour.material.uniforms.base.value = -DEEP;
+      if (rise > 0) part.update({ open: smooth(0.37, 0.445, t), blow: smooth(0.452, 0.53, t), water: smooth(0.475, 0.565, t), time });
+      const note = c < ROLL[1] ? 'Rolling out the last layer of powder' : !done ? 'Printing the last layer' : c < END - 0.4 && t < 0.02 ? 'Out of the powder' : heat < 0.05 ? 'Green part' : t < 0.17 ? (heat < 0.6 ? 'Sintering: the part shrinks' : 'Solid steel') : t < 0.35 ? 'The separator, printed in one piece' : t < 0.452 ? 'Cut open' : t < 0.58 ? 'Gas and droplets come in from below' : t < 0.69 ? 'The spin throws the droplets against the wall' : t < 0.8 ? 'The water climbs over the rim' : t < 0.9 ? 'Then it falls back down around the outside' : 'The clean gas goes straight on';
+      return { shot: c < END ? between(show(c), path(t), smooth(0, 0.03, t)) : path(t), note };
     },
   };
 }

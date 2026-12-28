@@ -77,6 +77,9 @@ function drill(tool, y) {
   solid(box(0.62, 1.2, 0.86, 0.1), body, at, [2.42, 1.66, 0]); solid(box(0.1, 0.9, 0.7, 0.03), trim, at, [2.75, 1.66, 0]);
 }
 
+// The chips, then the tool goes in and scrubs its way down, then out again and a look at the clean wall.
+export const steps = [[[0.1, 2.6]], [[0.26, 3], [0.62, 4.6]], [[0.88, 3.2], [1, 2]]];
+
 export default async function scrub(ctx) {
   const { scene, camera } = stage(ctx, { wall: '#8f9ba2', glow: '#eef1f2', base: '#b4bdc2', floor: FLOOR, lamp: [3.6, 8, 6], at: [0, 1.4, 0], reach: 5.6, shade: 0.34 });
   await pause();
@@ -168,21 +171,22 @@ export default async function scrub(ctx) {
 
   const move = track([
     [0, { at: [0.5, 8, 0], az: -44, el: 3, w: 6.6, h: 9.6 }],
-    [0.12, { at: [0, 5.5, 0], az: -30, el: 9, w: 4, h: 5.2 }],
-    [0.22, { at: [0, 3.9, 0], az: -20, el: 15, w: 3.9, h: 4.6 }],
-    [0.36, { at: [0, 2.3, 0], az: -9, el: 20, w: 3.5, h: 3.9 }],
-    [0.56, { at: [0, 0.75, 0], az: 9, el: 14, w: 3.9, h: 4.6 }],
-    [0.76, { at: [0, 1.9, 0], az: 22, el: 17, w: 4.6, h: 6.9 }],
-    [1, { at: [0, 1.25, 0], az: 31, el: 21, w: 3.9, h: 5.6 }],
+    [0.1, { at: [0, 3.5, 0], az: -24, el: 14, w: 3.7, h: 4.6 }],
+    [0.26, { at: [0, 3.5, 0], az: -14, el: 17, w: 3.9, h: 5 }],
+    [0.4, { at: [0, 2.3, 0], az: -4, el: 20, w: 3.6, h: 4.2 }],
+    [0.62, { at: [0, 0.75, 0], az: 9, el: 14, w: 4, h: 5 }],
+    [0.76, { at: [0, 1.9, 0], az: 20, el: 17, w: 4.6, h: 6.9 }],
+    [0.88, { at: [0, 1.9, 0], az: 26, el: 18, w: 4.4, h: 6.4 }],
+    [1, { at: [0, 1.7, 0], az: 34, el: 21, w: 3.3, h: 4.2 }],
   ]);
   let spin = 0, speed = 0;
   return {
     scene, camera,
     update({ t, dt, time }) {
-      const open = smooth(0.2, 0.25, t) * (1 - smooth(0.68, 0.73, t)), up = smooth(0.71, 0.93, t);
+      const open = smooth(0.205, 0.26, t) * (1 - smooth(0.62, 0.67, t)), up = smooth(0.655, 0.88, t);
       // Down through the bore with short strokes, and out at the top again.
-      const down = lerp(H + 0.75, H - TALL - 0.12, smooth(0.06, 0.22, t)), work = lerp(down, -0.5, smooth(0.25, 0.62, t)), stroke = 0.05 * Math.sin(time * 3.4) * open;
-      const base = lerp(work + stroke, H + 1.1, up), low = t < 0.7 ? work + 0.06 : -1;
+      const down = lerp(H + 0.75, H - TALL - 0.12, smooth(0.09, 0.215, t)), work = lerp(down, -0.5, smooth(0.26, 0.62, t)), stroke = 0.05 * Math.sin(time * 3.4) * open;
+      const base = lerp(work + stroke, H + 1.1, up), low = t < 0.64 ? work + 0.06 : -1;
       below.value = t < 0.215 ? 9 : low;
       tool.position.y = base;
       speed = lerp(speed, 1.2 + 9 * open, 1 - Math.exp(-3 * dt)); spin += dt * speed; turning.rotation.y = -spin;
@@ -196,7 +200,7 @@ export default async function scrub(ctx) {
         if (moved) mesh.instanceMatrix.needsUpdate = true;
       }
       first = false;
-      const note = t < 0.2 ? 'Honing leaves metal chips in the bore' : t < 0.25 ? '' : t < 0.64 ? 'The red pads scrub them out' : t < 0.76 ? '' : 'What stays is a clean crosshatch';
+      const note = t < 0.16 ? 'Honing leaves metal chips in the bore' : t < 0.68 ? 'The red pads scrub them out' : 'What stays is a clean crosshatch';
       return { shot: move(t), note };
     },
   };
