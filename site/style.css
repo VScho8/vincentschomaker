@@ -169,7 +169,7 @@ footer { font-size: 15px; color: var(--grey); }
 .pill button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; transition: background .16s, color .16s; }
 .pill button:disabled { opacity: .35; cursor: default; }
 .pill i { flex: none; background: radial-gradient(circle, rgb(255 255 255 / .75) 1.6px, transparent 2.1px) center / 7px 7px; }
-.tip { position: absolute; padding: 7px 12px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; font-size: 16px; line-height: 1.2; white-space: nowrap; pointer-events: none; opacity: 0; } html:not([data-sized]) .tip { animation: tip 11s 1.2s; }
+.tip { position: absolute; padding: 7px 12px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; font-size: 16px; line-height: 1.2; white-space: nowrap; pointer-events: none; opacity: 0; } .alive:not([data-sized]) .tip { animation: tip 11s 1.2s; }
 .open { display: none; align-items: center; gap: 8px; min-height: 44px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; font-size: 16px; line-height: 1.2; white-space: nowrap; box-shadow: var(--lift); transition: background .16s, color .16s; }
 [data-shut] .open { display: flex; }
 [data-shut] .drag, [data-shut] .pill, [data-shut] .tip { display: none; }
