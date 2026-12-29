@@ -222,7 +222,7 @@ footer { font-size: 15px; color: var(--grey); }
   .drag { inset: 0; border-radius: 22px; } .drag::before { left: -50vw; right: -50vw; top: 20px; height: 3px; }
   .pill { inset: 0; } .pill .icon { transform: rotate(90deg); } .pill i { width: 28px; height: 14px; }
   .tip { left: calc(100% + 8px); top: 50%; translate: 0 -50%; padding: 7px 9px; border-radius: 10px; font-size: 15px; } .tip .icon { display: none; }
-  .alive.arrived .grip { animation: appear .35s .5s backwards; }
+  .slid .grip { animation: appear .35s .5s backwards; }
   /* With the scene closed, its button takes the place of the menu. */
   [data-shut] { --scene: 72px !important; } [data-shut] .below, [data-shut].arrived .menu { display: none; }
   [data-shut].arrived .bar { padding-bottom: 12px; background: var(--paper); box-shadow: 0 1px 0 rgb(16 23 27 / .14); } [data-shut].arrived .back { padding-left: 0; box-shadow: none; }
@@ -284,7 +284,7 @@ footer { font-size: 15px; color: var(--grey); }
   .project::before { display: none; }
   .arrived:not(.alive, .flat) > body > .wait { left: calc((100vw - var(--col)) / 2); top: 50%; margin: 0; }
   .grip { --nx: 13px; --ny: 0px; top: 0; bottom: 0; right: calc(var(--col) - 10px); width: 20px; cursor: col-resize; }
-  .alive.arrived .grip { animation: arrive .6s cubic-bezier(.2, .8, .2, 1); --way: var(--col); }
+  .slid .grip { animation: arrive .6s cubic-bezier(.2, .8, .2, 1); --way: var(--col); }
   .drag { inset: 0; } .drag::before { inset: 0 8px; }
   .pill { left: 50%; top: 50%; translate: -50% -50%; flex-direction: column; width: 44px; height: 132px; } .pill i { width: 14px; height: 28px; }
   .tip { right: calc(100% + 18px); top: 50%; translate: 0 -50%; }
@@ -293,7 +293,7 @@ footer { font-size: 15px; color: var(--grey); }
   [data-shut] .grip { left: var(--left); right: auto; width: 60px; } .open { position: absolute; left: 8px; top: 50%; translate: 0 -50%; min-width: 44px; padding: 14px 0; flex-direction: column; justify-content: center; } .open span { writing-mode: vertical-rl; }
   /* The menu moves onto the sheet, so that nothing lies over the text. */
   [data-page="project"]:not(.arrived) .dock { opacity: 0; pointer-events: none; transition: none; }
-  .alive.arrived .dock { animation: arrive .6s cubic-bezier(.2, .8, .2, 1); }
+  .slid .dock { animation: arrive .6s cubic-bezier(.2, .8, .2, 1); }
   .arrived .dock { position: absolute; right: 0; top: 0; width: var(--col); height: 64px; padding: 0 calc(var(--gut) - 15px); padding-right: calc(var(--gut) - 15px + max(0px, var(--right) - 20px)); border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--line); justify-content: space-between; }
   .arrived .back { display: flex; margin: 0; } .arrived .menu { padding: 0; margin-left: auto; }
   .below { bottom: calc(var(--pad) * .8); max-width: calc(100vw - var(--col) - var(--pad) * 1.5); }

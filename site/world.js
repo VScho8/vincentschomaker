@@ -136,8 +136,8 @@ function frame(now) {
   const measured = quality.ask > 0 && !resting, from = measured && finished();
   y = damp(y, scrollY, 10, dt);
   travel(dt);
-  // Where the text is there before its scene, the blind goes up for it early.
-  const up = trip.phase === 'open' || (trip.phase === 'in' && trip.late && !split);
+  // Where the text is there before its scene, the blind is up for it.
+  const up = trip.phase === 'open' || (trip.phase === 'in' && trip.aside > 0 && !split);
   blind = split && !up ? 0 : damp(blind, up ? 1 : 0, up ? 6 : 20, dt);
   turn(dt);
   // The intro of a scene begins as soon as the flame has opened far enough to see it.
@@ -165,14 +165,14 @@ function go(id) {
   if (trip.phase === 'home') enter(q); else { trip.next = q; if (trip.phase !== 'out') leave(); }
 }
 function enter(q, clock = 0) {
-  // Whoever comes by a direct link starts beside the cylinder.
-  story.reset(); charge.set(q.title); trip.aside = clock ? 1 : 0; if (clock) Object.assign(cam, nearPose(q));
+  // Whoever comes by a direct link has the text already, and starts beside the cylinder.
+  story.reset(); charge.set(q.title); trip.aside = clock ? 1 : 0; if (clock) { Object.assign(cam, nearPose(q)); blind = split ? 0 : 1; }
   // The crank runs on to the bottom of this cylinder's stroke, creeps through it while the title can be
   // read, and then squeezes it, once. Each entry is a time, an angle and a speed.
   const low = crank + 100 + ((((q.c.at - 306 - crank) % 360) + 360) % 360);
   Object.assign(trip, { phase: 'in', q, next: null, clock, since: performance.now(), pace: 1, hole: 0, hurry: 1, late: false, from: { ...cam }, turn: [[0, crank, Math.min(rate, 700)], [FLY, low, 54], [READ, low + 48, 60], [SPARK, low + 206, 30]] });
 }
-function leave() { html.classList.remove('arrived', 'opened'); Object.assign(trip, { phase: 'out', aside: 0, clock: SHUT * (1 - trip.hole ** (1 / 1.5)), hurry: 1, swapped: false, from: { ...cam } }); }
+function leave() { html.classList.remove('arrived', 'opened', 'slid'); Object.assign(trip, { phase: 'out', aside: 0, clock: SHUT * (1 - trip.hole ** (1 / 1.5)), hurry: 1, swapped: false, from: { ...cam } }); }
 function swap(id) { show(id); layout(); y = scrollY; }
 
 function travel(dt) {
@@ -191,7 +191,8 @@ function travel(dt) {
     if (wait) trip.clock = Math.min(trip.clock, READ - 0.15);
     if (route.id !== q.id && trip.clock > 0.3) swap(q.id);
     if (wait && trip.clock > FLY && (performance.now() - trip.since) * trip.hurry > 2400) trip.late = true;
-    if (trip.clock > SPARK + 0.5 || trip.late) html.classList.add('arrived');
+    // The text slides in, unless it has been there from the start.
+    if ((trip.clock > SPARK + 0.5 || trip.late) && !html.classList.contains('arrived')) html.classList.add('arrived', 'slid');
     trip.hole = q.scene && !shut ? inv(SPARK + 0.12, OPEN, trip.clock) ** 1.6 : 0;
     if (trip.hole > 0.35) html.classList.add('opened');
     if (trip.clock >= OPEN) trip.phase = 'open';
@@ -266,7 +267,7 @@ function drawEngine(time, dt) {
   if (glow) lamp.color.set(warmest.arc > warmest.grow ? '#9cc4ff' : '#ff5a14');
   look(camera, W, H, p);
   if (!quality.weak || tick % (quality.ratio > 0.8 ? 3 : 6) === 0 || intro < 1) renderer.shadowMap.needsUpdate = true;
-  if (phase === 'in') behindBlind(() => renderer.render(home, camera)); else renderer.render(home, camera);
+  if (phase === 'in' || phase === 'open') behindBlind(() => renderer.render(home, camera)); else renderer.render(home, camera);
 }
 
 function drawScene(q, t, time, dt) {
