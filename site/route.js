@@ -30,6 +30,6 @@ export function show(id) {
 // `change(id)` decides when the swap happens. Without the engine that is at once.
 export function follow(change) {
   addEventListener('hashchange', () => { if (named() !== route.id) change(named()); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && route.id) location.hash = 'projects'; });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && route.id && !document.querySelector('dialog[open]')) location.hash = 'projects'; });
   return named();
 }

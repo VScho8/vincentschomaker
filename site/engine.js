@@ -285,10 +285,11 @@ export function rod() {
   const ends = (x, y, grow = 0) => Math.min(
     blend(disc(x, y, 0, 0, 0.232 - grow), link(x, y, 0.1, 0, ROD - 0.05, 0, 0.125 - grow, 0.085 - grow), 0.12),
     disc(x, y, ROD, 0, 0.152 - grow), box(x, y, -0.13, 0.13, -0.265 + grow, 0.265 - grow, 0.03));
-  const eyes = (x, y) => Math.min(disc(x, y, 0, 0, 0.166), disc(x, y, ROD, 0, 0.104));
+  const eyes = (x, y, grow = 0) => Math.min(disc(x, y, 0, 0, 0.166 + grow), disc(x, y, ROD, 0, 0.104 + grow));
   const pocket = (x, y) => Math.max(link(x, y, 0.1, 0, ROD - 0.05, 0, 0.09, 0.055), 0.29 - Math.hypot(x, y), 0.19 - Math.hypot(x - ROD, y));
   const make = (field, z) => contour(field, [-0.3, 1.42], [-0.3, 0.3], 0.012).forEach(({ outer, holes }) => b.add('steel', bar(outer, -z, z, { holes, bevel: z > 0.04 ? 0.01 : 0, crease: 0.6 }), { shade: () => (z > 0.04 ? 1 : 0.5) }));
-  make((x, y) => Math.max(ends(x, y), -eyes(x, y)), 0.02);
+  // The web between the two flanges ends inside them. Where both had the same edge, they would flicker.
+  make((x, y) => Math.max(ends(x, y, 0.012), -eyes(x, y, 0.012)), 0.02);
   make((x, y) => Math.max(ends(x, y), -eyes(x, y), -pocket(x, y)), 0.06);
   for (const s of [-1, 1]) b.add('dark', bolt(0.032, 0.05).rotateY(Math.PI), { at: [-0.13, s * 0.205, 0] });
   b.add('bright', revolve([[-0.062, 0.158], [-0.062, 0.168], [0.062, 0.168], [0.062, 0.158]], { seg: 32 }).rotateY(-Math.PI / 2), { shade: () => [0.85, 0.62, 0.36] });

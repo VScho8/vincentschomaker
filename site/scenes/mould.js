@@ -1,5 +1,6 @@
-// Cylinder 4, injection moulding, told in the order of the text: the drawing with its parting line,
-// the roof half of the mould being milled, three shots (one too short, one with flash, one good),
+// Cylinder 4, injection moulding. Toy cars race past, one of them slides to a stop and turns back into the
+// drawing it was made from. Then everything follows in the order of the text: the drawing with its parting
+// line, the roof half of the mould being milled, three shots (one too short, one with flash, one good),
 // the wheels pressed on, and the 24 finished cars. Helmet and roof scoop are part of the moulding.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -14,7 +15,15 @@ const LEFT = 1, FLOOR = -1.09, OPEN = 3.7;               // length of the sprue,
 const WAY = 1.55, FULL = LEFT + WAY + 2.05;              // how far the plastic runs: in the channels, in all
 const SHOTS = [{ from: 0.455, to: 0.575, fill: LEFT + WAY + 0.98, seed: 1.2, set: 'Default settings', note: 'Short shot' }, { from: 0.575, to: 0.685, fill: FULL, seed: 3.4, set: 'Hotter and longer', note: 'Flash', flash: 1 }, { from: 0.685, to: 0.8, fill: FULL, seed: 4.1, set: 'Tuned settings', note: 'Good part' }];
 // The drawing; its parting line; toolpath, roughing, finishing, runners; three shots; the wheels, and all 24 cars.
-export const steps = [[[0.045, 2.2]], [[0.115, 2.4]], [[0.195, 2.6], [0.3, 3.6], [0.4, 3.6], [0.436, 1.8]], [[0.563, 4.8], [0.674, 4.8], [0.8, 4.8]], [[0.93, 4], [1, 3]]];
+export const intro = 5.4, steps = [[[0.045, 2.2, 'create a toy racecar']], [[0.115, 2.4, 'the parting line to pass through them']], [[0.195, 2.6, 'we designed the toolpaths'], [0.3, 3.6, '3/4" end mills for bulk removal'], [0.4, 3.6, '1/16" for the car\'s intricate details'], [0.436, 1.8, 'Vents were added']],
+  [[0.563, 4.8, 'our first runs at default parameters produced short shots'], [0.674, 4.8, 'raising the melt temperature and injection time then introduced flash'], [0.8, 4.8, 'we iterated until the parameters gave consistent results']], [[0.93, 4, 'tangible, functional parts'], [1, 3, 'a finished product and a great souvenir']]];
+
+// The intro, in seconds: when the car is on its way in, where it slides, and when it is turned into a drawing.
+const HERE = [0.5, 2.35], SLIDE = [0.52, 1], SCAN = [2.85, 4.3], FAR = 17, FACING = -1.75;
+function racing(s) {
+  const k = 1 - (1 - inv(...HERE, s)) ** 2.5, turn = smooth(...SLIDE, k), rest = clamp(s - HERE[1] + 0.35);
+  return { x: FAR * (1 - k), z: lerp(-2.9, 0, smooth(0.3, 1, k)), facing: lerp(-Math.PI, FACING, turn) + 0.09 * turn * Math.sin(rest * 9) * Math.exp(-rest * 4) * +(rest > 0), roll: FAR * Math.min(k, SLIDE[0] + 0.1) / 0.25 };
+}
 
 const flowing = (g, f) => { const p = g.attributes.position, a = new Float32Array(p.count); for (let i = 0; i < p.count; i++) a[i] = f(p.getX(i), p.getY(i), p.getZ(i)); g.setAttribute('flow', new THREE.BufferAttribute(a, 1)); g.setAttribute('part', new THREE.BufferAttribute(new Float32Array(p.count), 1)); g.deleteAttribute('uv'); return g; };
 // Everything that comes out of the mould in one piece.
@@ -58,6 +67,13 @@ export default async function mould(ctx) {
   await pause();
   // The drawing: plain grey with ink edges, the plane where the mould will part and the line it leaves.
   const cad = new THREE.Group(), grey = paint('#eef1f2', 0.62, 0, { transparent: true }), ink = new THREE.LineBasicMaterial({ color: '#16242c', transparent: true }), line = new THREE.MeshBasicMaterial({ color: '#e8380d', transparent: true });
+  // A cut across the car's length: on one side of it there is still plastic, on the other already the drawing.
+  const still = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e4), made = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e4), pane = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.5).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); scene.add(pane);
+  skin.clippingPlanes = [made]; grey.clippingPlanes = ink.clippingPlanes = [still]; skin.clipShadows = grey.clipShadows = true;
+  // The marks its tyres leave where it slides.
+  const tyres = [], tie = [], MARKS = 70; for (let i = 0; i <= MARKS; i++) { const s = lerp(1.02, HERE[1], i / MARKS), { x, z, facing } = racing(s), c = Math.cos(facing), n = Math.sin(facing), q = racing(s + 0.01), d = Math.atan2(q.z - z, q.x - x); for (const w of WHEELS) { const px = x + w.x * c + (w.z + w.side * w.w / 2) * n, pz = z - w.x * n + (w.z + w.side * w.w / 2) * c; for (const e of [-1, 1]) tyres.push(px - Math.sin(d) * e * 0.13, FLOOR + 0.004, pz + Math.cos(d) * e * 0.13); } if (i) for (let w = 0; w < 4; w++) { const a = ((i - 1) * 4 + w) * 2, b = a + 8; tie.push(a, a + 1, b, a + 1, b + 1, b); } }
+  const track1 = new THREE.BufferGeometry(); track1.setAttribute('position', new THREE.Float32BufferAttribute(tyres, 3)); track1.setIndex(tie);
+  const rubber = new THREE.Mesh(track1, new THREE.MeshBasicMaterial({ color: '#4a2a06', transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide })); rubber.frustumCulled = false; scene.add(rubber);
   const drawing = mergeGeometries([carBody(), carCover().translate(COVER.x, COVER.y, 0), carHelmet().translate(HELMET.x, HELMET.y, 0)]);
   solid(drawing, grey, cad).renderOrder = -1; cad.add(new THREE.LineSegments(new THREE.EdgesGeometry(drawing, 32), ink)); scene.add(cad);
   const seam = new THREE.Mesh(join(contour(low.rim.edge, [-2.1, 2.1], [-1.4, 1.4], 0.03, false).flatMap(({ outer, holes }) => [outer, ...holes]).map((l) => hose(l.map(([x, z]) => [x, PART, -z]), 0.012, { seg: l.length * 2, rad: 6, closed: true }))), line);
@@ -109,12 +125,19 @@ export default async function mould(ctx) {
     [0.93, { at: [0, -0.7, 0], az: -8, el: 20, w: 4.2, h: 2.6 }],
     [1, { at: [-4.7, -0.7, -4.6], az: 47, el: 32, w: 17.4, h: 9.6, fov: 30 }],
   ]);
+  const come = track([
+    [0, { at: [1, -0.5, -2.8], az: -12, el: 7, w: 7, h: 4.4 }],
+    [1.3, { at: [0.3, -0.5, -1.6], az: -24, el: 10, w: 6.6, h: 4.2 }],
+    [2.4, { at: [0, -0.6, 0], az: -42, el: 15, w: 5.4, h: 3.6 }],
+    [3.2, { at: [0, -0.45, 0], az: -47, el: 17, w: 4.9, h: 3.4 }],
+    [intro, { at: [0, 0.75, 0], az: -46, el: 22, w: 4.7, h: 3.4 }],
+  ]);
   return {
     scene, camera, action: { label: 'New colours', from: 0.47, run() { dye(); others.attributes.hue.needsUpdate = true; SHOTS[2].seed = Math.floor(rand() * 8) + rand(); } },
     update({ t, time, dt }) {
       // Drawing, then block, toolpath and milling.
       const gone = smooth(0.118, 0.155, t), here = smooth(0.116, 0.166, t), away = smooth(0.815, 0.86, t);
-      cad.visible = gone < 1; cad.position.y = 0.55 + 0.4 * gone; cad.rotation.y = lerp(-1.75, -0.15, smooth(-0.004, 0.045, t)) + 0.45 * smooth(0.045, 0.115, t);
+      cad.visible = gone < 1; cad.position.y = 0.55 + 0.4 * gone; cad.rotation.y = lerp(FACING, -0.15, smooth(0, 0.045, t)) + 0.45 * smooth(0.045, 0.115, t);
       ink.opacity = 1 - gone; grey.opacity = lerp(0.12, 1, smooth(0.004, 0.036, t)) * (1 - gone); grey.depthWrite = gone < 0.5;
       const plane = smooth(0.046, 0.105, t); sheet.position.y = seam.position.y = 0; sheet.scale.setScalar(Math.max(0.001, plane)); sheet.position.y = PART; sheet.material.opacity = 0.42 * plane * (1 - gone); seam.visible = plane > 0.6; line.opacity = smooth(0.6, 1, plane) * (1 - gone);
       low.group.visible = here > 0 && away < 1; low.group.position.x = lerp(9, 0, here) - 9 * away;
@@ -149,12 +172,26 @@ export default async function mould(ctx) {
       wheels.forEach((w, j) => { const o = WHEELS[j], late = j < 2 ? 0 : 0.4, on = smooth(late, late + 0.6, press); w.visible = t > 0.855; w.position.set(o.x, o.y + 3.4 * (1 - drop), o.z + o.side * 0.75 * (1 - on)); w.rotation.z = (1 - drop) * 5 + (1 - on) * 1.6; });
       grounded.visible = t > 0.82; grounded.material.opacity = 0.42 * land;
 
-      // And the rest of the 24.
-      const wide = smooth(0.93, 1, t); fleet.visible = wide > 0;
+      // The intro.
+      const s = (t + 1) * intro, race = t < 0; rubber.visible = race && s < SCAN[1]; pane.visible = race && s > SCAN[0]; still.constant = made.constant = 1e4;
+      if (race) {
+        const at = racing(s), swept = lerp(1.95, -1.75, smooth(...SCAN, s)), rise = lerp(FLOOR, 0.55, smooth(SCAN[0] + 0.3, intro, s)), nx = Math.cos(at.facing), nz = -Math.sin(at.facing), mid = nx * at.x + nz * at.z;
+        paintJob.seed.value = SHOTS[2].seed; shell.visible = s < SCAN[1]; gate.visible = flash.visible = false; car.position.set(at.x, rise, at.z); car.rotation.set(0, at.facing, 0); fill.value = 9;
+        wheels.forEach((w, j) => { const o = WHEELS[j]; w.visible = s < SCAN[1]; w.position.set(o.x, o.y, o.z); w.rotation.z = -at.roll; });
+        cad.visible = s > SCAN[0]; cad.position.y = rise; cad.rotation.y = at.facing;
+        if (s > SCAN[0]) { still.normal.set(nx, 0, nz); still.constant = -swept - mid; made.normal.set(-nx, 0, -nz); made.constant = swept + mid; }
+        pane.position.set(at.x + nx * swept, rise + 0.5, at.z + nz * swept); pane.rotation.y = at.facing; pane.material.opacity = 0.55 * smooth(SCAN[0], SCAN[0] + 0.2, s) * (1 - smooth(SCAN[1] - 0.2, SCAN[1], s));
+        track1.setDrawRange(0, Math.floor(inv(1.02, HERE[1], s) * MARKS) * 24); rubber.material.opacity = 0.42 * (1 - smooth(...SCAN, s));
+        grounded.visible = Math.abs(at.x) < 0.5; grounded.material.opacity = 0.42 * smooth(HERE[1] - 0.4, HERE[1], s) * (1 - smooth(SCAN[0] + 0.3, SCAN[1], s));
+      }
+
+      // And the rest of the 24. In the intro five of them race past.
+      const wide = smooth(0.93, 1, t); fleet.visible = wide > 0 || (race && s < 1.8);
+      if (race && fleet.visible) { for (let i = 0; i < 23; i++) fleet.setMatrixAt(i, i < 5 ? M.makeRotationY(Math.PI + 0.02 * Math.sin(s * 7 + i)).setPosition(20 * (0.5 + i * 0.2 - s), FLOOR, i % 2 ? -5.6 : -3.5) : M.makeScale(0, 0, 0)); fleet.instanceMatrix.needsUpdate = true; }
       if (wide > 0) { slots.forEach(([x, z, late], i) => fleet.setMatrixAt(i, M.makeTranslation(x - 24 * (1 - smooth(0, 1, clamp(inv(0.93, 0.99, t) * 1.7 - late))), FLOOR, z))); fleet.instanceMatrix.needsUpdate = true; }
-      const reach = lerp(4.6, 12, wide), c = sun.shadow.camera; if (c.right !== reach) { c.left = c.bottom = -reach; c.right = c.top = reach; c.updateProjectionMatrix(); }
-      const note = t < 0.047 ? 'A toy race car' : t < 0.118 ? 'Parting line through the wheel pins' : t < 0.198 ? 'Toolpath' : t < 0.302 ? 'Roughing' : t < 0.402 ? 'Finishing' : t < 0.44 ? 'Runners and vents' : t < 0.803 ? (k > 0.52 ? shot.note : shot.set) : t < 0.935 ? 'Wheels: press fit' : '24 complete cars';
-      return { shot: path(t), note, still: t < 0.19 || t > 0.47 ? SHOTS[2].seed : '' };
+      const reach = lerp(4.6, 12, race ? 1 - smooth(1.6, 2.6, s) : wide), c = sun.shadow.camera; if (c.right !== reach) { c.left = c.bottom = -reach; c.right = c.top = reach; c.updateProjectionMatrix(); }
+      const note = t < 0.047 ? (race && s > SCAN[0] - 0.1 ? 'How are toys like this made?' : 'A toy race car') : t < 0.118 ? 'Parting line through the wheel pins' : t < 0.198 ? 'Toolpath' : t < 0.302 ? 'Roughing' : t < 0.402 ? 'Finishing' : t < 0.44 ? 'Runners and vents' : t < 0.803 ? (k > 0.52 ? shot.note : shot.set) : t < 0.935 ? 'Wheels: press fit' : '24 complete cars';
+      return { shot: race ? come(s) : path(t), note, still: t < 0.19 || t > 0.47 ? SHOTS[2].seed : '' };
     },
   };
 }

@@ -1,7 +1,7 @@
 // Builds the page from content.js: the title, about, projects and contact screens, and one article
 // for each project, which stays hidden until it is picked.
 import { site, about, contact, projectsTitle, byId, cylinders, firing } from './content.js';
-import { make, picture, block, metaList, icon } from './kit.js';
+import { make, picture, zoom, block, metaList, icon } from './kit.js';
 
 // Firing order: k is the place in it, n the cylinder.
 export const order = firing.map((n, k) => ({ n, k, project: byId[cylinders[n - 1]] }));
@@ -23,7 +23,7 @@ const header = () => make('header', { className: 'bar' },
 // A rev counter that is also the throttle: the engine revs for as long as it is held.
 const RAD = Math.PI / 180, spoke = (deg, r) => `${(50 + r * Math.sin(deg * RAD)).toFixed(1)} ${(50 - r * Math.cos(deg * RAD)).toFixed(1)}`;
 const throttle = () => make('button', { className: 'rev', type: 'button' }, html(`<svg class="dial" viewBox="0 0 100 100" aria-hidden="true"><circle class="face" cx="50" cy="50" r="49"/>
-  <path class="red" d="M${spoke(83, 42)}A42 42 0 0 1 ${spoke(120, 42)}"/><path class="ticks" d="${Array.from({ length: 17 }, (_, i) => `M${spoke(-120 + i * 15, 44)}L${spoke(-120 + i * 15, i % 2 ? 40 : 36)}`).join('')}"/>
+  <path class="red" d="M${spoke(97.5, 42)}A42 42 0 0 1 ${spoke(120, 42)}"/><path class="ticks" d="${Array.from({ length: 17 }, (_, i) => `M${spoke(-120 + i * 15, 44)}L${spoke(-120 + i * 15, i % 2 ? 40 : 36)}`).join('')}"/>
   ${Array.from({ length: 9 }, (_, i) => { const [x, y] = spoke(-120 + i * 30, 27.5).split(' '); return `<text x="${x}" y="${+y + 3.6}">${i}</text>`; }).join('')}<text class="unit" x="50" y="74">1000 rpm</text>
   <path class="needle" d="M48.2 58 49.4 12h1.2L51.8 58z"/><circle class="hub" cx="50" cy="50" r="6"/></svg>`), make('span', { textContent: 'Hold to rev' }));
 
@@ -62,7 +62,7 @@ function reach() {
 function project({ k, n, project: p }) {
   const next = order[(k + 1) % 6].project, on = button(`#${next.id}`, 'Next project', 'right');
   on.ariaLabel = `Next project: ${next.title}`;
-  const parts = [[make('header', {}, make('p', { className: 'label', textContent: p.tag }), make('h2', { textContent: p.title, tabIndex: -1 }), make('p', { className: 'line', textContent: p.line })), picture(p.cover, { className: 'cover' }), metaList(p)]];
+  const parts = [[make('header', {}, make('p', { className: 'label', textContent: p.tag }), make('h2', { textContent: p.title, tabIndex: -1 }), make('p', { className: 'line', textContent: p.line })), zoom(picture(p.cover, { className: 'cover' }), p.cover), metaList(p)]];
   for (const item of p.body) { if (item.type === 'h') parts.push([]); parts.at(-1).push(block(item)); }
   const article = make('article', { id: p.id, className: 'project', hidden: true }, still(p, { className: 'still' }),
     ...parts.map((list) => make('section', { className: 'part' }, make('div', { className: 'hold' }, ...list))),
@@ -71,13 +71,8 @@ function project({ k, n, project: p }) {
   return article;
 }
 
-// A project's title as the charge in its cylinder. The words are set letter by letter, so that the
-// flame can take them one at a time.
-const charge = ({ project: p }) => make('p', { className: 'charge' }, ...p.title.toUpperCase().split(' ').flatMap((word) => {
-  const w = make('span', { className: 'word' }, ...[...word].map((c) => make('i', { textContent: c })));
-  w.dataset.word = word;
-  return [w, ' '];
-}));
+// The title of the project that is about to be fired, as the charge in its cylinder. type.js draws it.
+const charge = () => html('<svg class="charge" aria-hidden="true"><linearGradient id="burn" gradientUnits="userSpaceOnUse" y1="0" y2="0"><stop stop-color="#ff5a14" stop-opacity="0"/><stop offset=".3" stop-color="#ffc060"/><stop offset=".6" stop-color="#8a2306"/><stop offset="1" stop-color="#10171b"/></linearGradient><path fill="url(#burn)"/></svg>');
 
 export function buildPage() {
   const $ = (s) => document.querySelector(s);
@@ -87,10 +82,9 @@ export function buildPage() {
   $('.home').append(person(), overview(), reach());
   $('main').append(...order.map(project));
   document.body.prepend(header());
-  document.body.append(wait(),
-    make('div', { className: 'charges', ariaHidden: 'true' }, ...order.map(charge)),
+  document.body.append(wait(), charge(),
     make('div', { className: 'below' }, // what the scene shows, and what can be tried there
       make('p', { className: 'caption', ariaHidden: 'true' }, html('<svg class="ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9" pathLength="1"/></svg>'), make('span')),
-      make('p', { className: 'hint' }, make('span')), make('button', { className: 'act', type: 'button' }, html(icon('drop')), make('span'))),
+      make('p', { className: 'hint' }, make('span')), make('button', { className: 'act', type: 'button' })),
     make('div', { className: 'pedal' }, throttle()));
 }
