@@ -109,7 +109,7 @@ const pace = (y) => between([[0, 560], [at.about, 420], [at.over, 120], [at.over
 let titled = false, y = 0, crank = 0, rate = 120, last = 0, tick = 0, running = false, intro = 0, warm = -1, loose = 1, blind = 0, noted = '', cards = 0, seen = 0, calm = 0, rested = 0, drawn = '', resting = false, stood = 0;
 const cam = {}, mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 // Where the visitor is: 'home', on the way 'in' to project q, in it ('open'), or on the way 'out'.
-const trip = { phase: 'home', q: null, next: null, clock: 0, hole: 0, hurry: 1, from: null, aside: 0, late: 0 };
+const trip = { phase: 'home', q: null, next: null, clock: 0, since: 0, pace: 1, hole: 0, hurry: 1, from: null, aside: 0, late: 0 };
 
 function frame(now) {
   if (!running) return;
@@ -160,9 +160,9 @@ function enter(q, clock = 0) {
   // The crank runs on to the bottom of this cylinder's stroke, creeps through it while the title can be
   // read, and then squeezes it, once. Each entry is a time, an angle and a speed.
   const low = crank + 100 + ((((q.c.at - 306 - crank) % 360) + 360) % 360);
-  Object.assign(trip, { phase: 'in', q, next: null, clock, hole: 0, hurry: 1, late: 0, from: { ...cam }, turn: [[0, crank, Math.min(rate, 700)], [FLY, low, 54], [READ, low + 48, 60], [SPARK, low + 206, 30]] });
+  Object.assign(trip, { phase: 'in', q, next: null, clock, since: performance.now(), pace: 1, hole: 0, hurry: 1, late: 0, from: { ...cam }, turn: [[0, crank, Math.min(rate, 700)], [FLY, low, 54], [READ, low + 48, 60], [SPARK, low + 206, 30]] });
 }
-function leave() { html.classList.remove('arrived'); Object.assign(trip, { phase: 'out', clock: SHUT * (1 - trip.hole ** (1 / 1.5)), hurry: 1, swapped: false, from: { ...cam } }); }
+function leave() { html.classList.remove('arrived'); Object.assign(trip, { phase: 'out', clock: SHUT * (1 - trip.hole ** (1 / 1.5)), pace: 1, hurry: 1, swapped: false, from: { ...cam } }); }
 function swap(id) { show(id); layout(); y = scrollY; }
 
 function travel(dt) {
@@ -171,7 +171,11 @@ function travel(dt) {
   if (q && phase !== 'out' && !shut) q.loading ??= prepare(q);
   if (phase === 'open') trip.hole = q.scene && !shut ? 1 : 0;
   if (phase === 'home' || phase === 'open') return;
-  trip.clock += dt * trip.hurry;
+  // What the graphics card still has to rehearse for this scene is done while the title can be read, for
+  // which it stands a little longer then. After that nothing holds up the piston and the flame.
+  const wait = phase === 'in' && trip.hurry === 1 && trip.clock < READ - 0.1 && performance.now() - trip.since < 3400 && rehearsals.some((r) => r.q === q);
+  trip.pace = damp(trip.pace, wait ? lerp(1, 0.04, inv(FLY, READ - 0.3, trip.clock)) : 1, 12, dt);
+  trip.clock += dt * trip.hurry * trip.pace;
   if (phase === 'in') {
     // It burns until the scene is there. The text does not wait for that.
     if (!q.scene && !q.failed && !shut && trip.clock > SPARK + 0.3) { trip.clock = SPARK + 0.3; trip.late += dt; }
@@ -376,8 +380,8 @@ async function ready(scene, eye) {
 const rehearsals = [];
 function rehearse(now) {
   const { phase, q, clock } = trip, job = phase === 'in' || phase === 'open' ? rehearsals.find((r) => r.q === q) : phase === 'home' && now - calm > 250 && now > rested && rehearsals[0];
-  // Nothing may hold up the title while it is squeezed.
-  if (!job || (phase === 'in' && clock > READ - 0.1 && clock < SPARK)) return;
+  // Nothing may hold up the way into the cylinder, nor the title while it is squeezed.
+  if (!job || (phase === 'in' && (clock < FLY || (clock > READ - 0.1 && clock < SPARK)))) return;
   const from = performance.now(); job.parts.shift()?.();
   // Whatever took long is followed by a rest, so that the engine keeps moving in between.
   rested = now + 4 * (finished() - from);
