@@ -390,9 +390,9 @@ async function ready(scene, eye) {
 }
 const rehearsals = [];
 function rehearse(now) {
-  const { phase, q, clock } = trip, job = phase === 'in' || phase === 'open' ? rehearsals.find((r) => r.q === q) : phase === 'home' && now - calm > 250 && now > rested && rehearsals[0];
-  // Nothing may hold up the way into the cylinder, nor the title while it is squeezed.
-  if (!job || (phase === 'in' && (clock < FLY || (clock > READ - 0.1 && clock < SPARK)))) return;
+  const { phase, q, clock, late, aside } = trip, job = phase === 'in' || phase === 'open' ? rehearsals.find((r) => r.q === q) : phase === 'home' && now - calm > 250 && now > rested && rehearsals[0];
+  // Nothing may hold up the way into the cylinder, the text when it comes, or the title while it is squeezed.
+  if (!job || (phase === 'in' && (clock < FLY || (late && aside < 0.97) || (clock > READ - 0.1 && clock < SPARK)))) return;
   const from = performance.now(); job.parts.shift()?.();
   // Whatever took long is followed by a rest, so that the engine keeps moving in between.
   rested = now + 4 * (finished() - from);
