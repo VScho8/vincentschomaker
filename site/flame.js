@@ -84,10 +84,12 @@ export class Flame {
     const picture = new THREE.FramebufferTexture(Math.floor(w * SHARE * ratio), Math.floor(h * SHARE * ratio));
     picture.minFilter = picture.magFilter = THREE.LinearFilter; this.u.map.value = picture;
   }
-  // Draws a scene and keeps the picture. The window has to be drawn over afterwards.
+  // Draws a scene and keeps the picture. The window is empty again afterwards, or in a narrow one the picture
+  // would lie over the text.
   take(renderer, scene, camera, w, h) {
     renderer.setViewport(0, 0, w * SHARE, h * SHARE); renderer.render(scene, camera);
     renderer.copyFramebufferToTexture(this.u.map.value); renderer.setViewport(0, 0, w, h);
+    renderer.clear();
   }
   draw(renderer, { x, y, r, w, h, time, smoke }) {
     this.u.centre.value.set(x, h - y); this.u.size.value.set(w, h); this.u.time.value = time % 600;
