@@ -73,6 +73,8 @@ export class Flame {
         a = thick * thick * (0.35 + 0.9 * f) * smoothstep(0.0, 0.3, r); a = clamp(a, 0.0, 1.0);
         open = smoothstep(-0.05, 0.4, e); a = max(a, open); seen = texture2D(map, v + bend * 0.02 * (1.0 - open)).rgb;
       }`);
+    // The picture on its own, for a cut within a scene.
+    this.plain = sheet('seen = texture2D(map, v).rgb; a = r;');
   }
   // How large the hole has to be before nothing but the scene is left in a window of w by h.
   static reach(w, h) { return Math.hypot(1, w / h) / 2 + 0.98; }
@@ -88,8 +90,12 @@ export class Flame {
     renderer.copyFramebufferToTexture(this.u.map.value); renderer.setViewport(0, 0, w, h);
   }
   draw(renderer, { x, y, r, w, h, time, smoke }) {
-    this.fire.visible = !smoke; this.smoke.visible = smoke;
-    this.u.centre.value.set(x, h - y); this.u.size.value.set(w, h); this.u.r.value = r; this.u.time.value = time % 600;
+    this.u.centre.value.set(x, h - y); this.u.size.value.set(w, h); this.u.time.value = time % 600;
+    this.show(renderer, smoke ? this.smoke : this.fire, r);
+  }
+  veil(renderer, a) { this.show(renderer, this.plain, a); }
+  show(renderer, sheet, r) {
+    for (const s of this.scene.children) s.visible = s === sheet; this.u.r.value = r;
     renderer.autoClear = false; renderer.render(this.scene, this.camera); renderer.autoClear = true;
   }
 }

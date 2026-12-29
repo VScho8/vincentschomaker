@@ -1,7 +1,7 @@
 // Building blocks for the engine: turned parts, rounded outlines, sweeps, and a bin that
 // merges everything of one material into one mesh.
 import * as THREE from 'three';
-import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const TAU = Math.PI * 2;
 export const RAD = Math.PI / 180;
@@ -91,6 +91,26 @@ export function face(points, z, holes) {
 }
 
 // A plate or bar: an outline pushed along z from z0 to z1, with softened edges.
+// Rounds corners that are flatter than `angle`. Every face counts by its size, so a long straight wall
+// stays flat right up to the small faces of the curve that it runs into, and reflects as one piece.
+export function creased(geometry, angle) {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry, p = g.attributes.position, n = new Float32Array(p.count * 3), least = Math.cos(angle) - 1e-3;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), faces = [], at = new Map(), keys = [];
+  for (let i = 0; i < p.count; i += 3) {
+    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+    const normal = c.clone().sub(b).cross(a.clone().sub(b)), size = normal.length();
+    if (size) normal.divideScalar(size);
+    faces.push({ normal, size });
+    for (const v of [a, b, c]) { const key = `${Math.round(v.x * 1e4)},${Math.round(v.y * 1e4)},${Math.round(v.z * 1e4)}`; keys.push(key); if (!at.has(key)) at.set(key, []); at.get(key).push(faces.length - 1); }
+  }
+  for (let i = 0; i < p.count; i++) {
+    const own = faces[(i / 3) | 0].normal; a.set(0, 0, 0);
+    for (const f of at.get(keys[i])) if (own.dot(faces[f].normal) > least) a.addScaledVector(faces[f].normal, faces[f].size);
+    a.normalize().toArray(n, i * 3);
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+  return g;
+}
 export function bar(points, z0, z1, { bevel = 0, holes = [], crease = 0.7 } = {}) {
   let g = new THREE.ExtrudeGeometry(shape(points, holes), {
     depth: z1 - z0 - bevel * 2, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel,
@@ -99,7 +119,7 @@ export function bar(points, z0, z1, { bevel = 0, holes = [], crease = 0.7 } = {}
   g.translate(0, 0, z0 + bevel);
   // Round the corners, but keep the two large faces truly flat.
   const flat = g.attributes.normal.array.slice();
-  g = toCreasedNormals(g, crease);
+  g = creased(g, crease);
   const n = g.attributes.normal.array;
   for (let i = 0; i < n.length; i += 3) if (Math.abs(flat[i + 2]) > 0.999) n.set([0, 0, Math.sign(flat[i + 2])], i);
   return g;
@@ -114,7 +134,7 @@ export function split(points, z0, z1, holes = []) {
     for (const name of ['position', 'normal']) p.setAttribute(name, new THREE.BufferAttribute(g.attributes[name].array.slice(start * 3, (start + count) * 3), 3));
     return p;
   };
-  return { ends: part(g.groups[0]), sides: toCreasedNormals(part(g.groups[1]), 0.7) };
+  return { ends: part(g.groups[0]), sides: creased(part(g.groups[1]), 0.7) };
 }
 
 // A pipe along a list of points.

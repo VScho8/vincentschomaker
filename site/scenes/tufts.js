@@ -1,10 +1,11 @@
-// Cylinder 2, Formula SAE: a tuft test. A carbon rear wing hangs in a wind tunnel whose wall is
-// covered in yarn. The fan starts and every tuft shows where the air goes, following a flow that is
-// worked out for the wing itself. Set too steep, the air lets go of the wing and the yarn flutters.
+// Cylinder 2, Formula SAE: a tuft test. The fan at the end of a wind tunnel starts and draws in the air. One
+// tuft of yarn after another lifts off the wall, and the camera goes along with them to a carbon rear wing.
+// There the yarn shows where the air goes, following a flow that is worked out for the wing itself. Set too
+// steep, the air lets go of the wing and the yarn flutters.
 import * as THREE from 'three';
 import { bar, rounded } from '../geometry.js';
-import { cyl } from '../toy.js';
-import { lerp, smooth, damp, seeded, clamp } from '../kit.js';
+import { cyl, lathe, box } from '../toy.js';
+import { lerp, smooth, damp, seeded, clamp, inv } from '../kit.js';
 import { stage, paint, solid, drawn, painted, join, track, pause } from './stage.js';
 
 const NEAR = 1.75, FAR = -1.95, WALL = -2.35;            // the wing reaches from FAR to NEAR, the wall is behind it
@@ -14,7 +15,7 @@ const PARTS = [{ c: 1.62, m: 0.1, th: 0.125, a: 0.01, x: -1.47, y: -0.36 }, { c:
 
 // What each part of the text shows: the air on the underside, then around the whole section as in the
 // simulation; the carbon from close up; the wing set too steep, and turned back.
-export const steps = [[[0.2, 3], [0.4, 3]], [[0.56, 2.8]], [[0.78, 3.4], [1, 3.2]]];
+export const intro = 5.6, steps = [[[0.2, 3, 'the aerodynamics subteam'], [0.4, 3, 'many 2D and 3D simulations']], [[0.56, 2.8, 'lay up carbon fibre']], [[0.78, 3.4, 'designing validation equipment, tests'], [1, 3.2, 'the desired lift and drag values']]];
 
 // A point on an element. side -1 is the lower surface, where a race car's wing does its work.
 function skin({ c, m, th, a, x, y }, u, side) {
@@ -37,10 +38,31 @@ function solveFlow() {
   return v.map(([x, y], i) => ({ x, y, front: rows[i][COUNT] / rows[i][i], below: rows[i][COUNT + 1] / rows[i][i] }));
 }
 
+// ---- The fan: twisted blades of laminated wood, as in large wind tunnels, in a round opening at the end.
+const OPEN = 2.12, HUB = 0.56;
+function blades(n) {
+  const U = [0, 0.03, 0.12, 0.27, 0.45, 0.63, 0.81, 1], rows = 12, pos = [], col = [], idx = [], wood = ['#c69055', '#a8713c', '#d2a06a', '#b57f49'].map((c) => new THREE.Color(c)), white = new THREE.Color('#eef2f4');
+  const g = new THREE.BufferGeometry(), at = [];
+  for (let i = 0; i < rows; i++) {
+    const k = i / (rows - 1), r = lerp(HUB - 0.03, OPEN - 0.05, k), a = lerp(1.02, 0.4, k ** 0.7), p = { c: 0.5 + 0.34 * Math.sin(Math.PI * (0.16 + 0.62 * k)), m: 0.05, th: lerp(0.17, 0.075, k), a: 0, x: 0, y: 0 };
+    for (const [u, side] of [...U.map((u) => [u, -1]), ...U.slice(1, -1).reverse().map((u) => [u, 1])]) { const [x, y] = skin(p, u, side), s = x - p.c * 0.42, turn = (s * Math.cos(a) - y * Math.sin(a)) / r; pos.push(r * Math.sin(turn), r * Math.cos(turn), -s * Math.sin(a) - y * Math.cos(a)); at.push(k); }
+  }
+  const m = pos.length / 3 / rows;
+  for (let i = 1; i < rows; i++) for (let j = 0; j < m; j++) { const a = (i - 1) * m + j, b = (i - 1) * m + ((j + 1) % m); idx.push(a, a + m, b, b, a + m, b + m); }
+  for (let j = 1; j < m - 1; j++) { const a = (rows - 1) * m; idx.push(a, a + j + 1, a + j); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  // Every strip of wood has its own shade, the tips are painted.
+  const one = g.toNonIndexed(), count = one.attributes.position.count; for (let i = 0; i < count; i++) { const j = Math.floor(i / 6), c = at[idx[i - (i % 3)]] > 0.86 ? white : wood[Math.min(j % m, m - 1 - (j % m)) % wood.length]; col.push(c.r, c.g, c.b); }
+  one.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const all = new THREE.BufferGeometry(); for (const name of ['position', 'normal', 'color']) { const list = []; for (let i = 0; i < n; i++) list.push(...(name === 'color' ? one : one.clone().rotateZ((i * Math.PI * 2) / n)).attributes[name].array); all.setAttribute(name, new THREE.Float32BufferAttribute(list, 3)); }
+  return all;
+}
+
 const YARN = /* glsl */`
   attribute vec3 root; attribute float seed; varying float s, side, speed;
-  uniform float time, air, loose, turn; uniform vec3 swirl[${COUNT}]; uniform vec3 eye, ray; uniform vec2 push; uniform float gust;
+  uniform float time, air, loose, turn, start; uniform vec3 swirl[${COUNT}]; uniform vec3 eye, ray; uniform vec2 push; uniform float gust;
   float hum(float f, float p) { return sin(time * f + seed * 61.0 + p) * 0.6 + sin(time * f * 1.73 + seed * 23.0 + p * 1.4) * 0.4; }
+  float flap(float p, float wild) { return mix(hum(9.0, p), hum(6.5, p), wild); }
   // How much of the visitor's cursor a point feels, and which way round it is pushed.
   float touch(vec3 p, out vec2 way) { vec3 q = p - eye, r = q - ray * dot(q, ray); way = vec2(-r.y, r.x) * 2.6 + push; return gust * exp(-dot(r, r) * 2.6); }
   // A thread as a curve: a leaves the surface, b is where the free end points.
@@ -61,7 +83,7 @@ const WOOL = /* glsl */`varying float s, side, speed; uniform float dark;
   }`;
 
 export default async function tufts(ctx) {
-  const { scene, camera, ground } = stage(ctx, { wall: '#cfd8dd', glow: '#f4f8f9', base: '#bccad1', mirror: '#e8eef1', floor: -3.2, lamp: [-3.5, 6.5, 8], reach: 5, shade: 0.16, power: 2.7 });
+  const { scene, camera, ground, sun } = stage(ctx, { wall: '#cfd8dd', glow: '#f4f8f9', base: '#bccad1', mirror: '#e8eef1', floor: -3.2, lamp: [-3.5, 6.5, 8], reach: 5, shade: 0.16, power: 2.7 });
   await pause();
   ground.visible = false;
   const wing = new THREE.Group(), rand = seeded(11); scene.add(wing);
@@ -73,7 +95,7 @@ export default async function tufts(ctx) {
     for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const i = Math.floor(x / cell), j = Math.floor(y / cell), over = (i + j) % 4 < 2, u = (over ? (x % cell) / cell : (y % cell) / cell) * 2 - 1, k = (y * w + x) * 4; im.data.set([128 + (over ? u * 92 : 0), 128 - (over ? 0 : u * 92), 235, 255], k); }
     g.putImageData(im, 0, 0);
   }, [13, 13]); weave.colorSpace = THREE.NoColorSpace;
-  const carbon = (more) => paint('#1b1f22', 0.3, 0.55, { normalMap: weave, normalScale: new THREE.Vector2(0.7, 0.7), envMapIntensity: 0.9, ...more }), black = carbon(), clear = carbon({ transparent: true }), purple = paint('#3f1d7a', 0.35, 0.1, { transparent: true }), steel = paint('#c4ccd1', 0.24, 1);
+  const carbon = (more) => paint('#1b1f22', 0.3, 0.55, { normalMap: weave, normalScale: new THREE.Vector2(0.7, 0.7), envMapIntensity: 0.9, ...more }), black = carbon(), clear = carbon({ transparent: true }), purple = paint('#3f1d7a', 0.35, 0.1, { transparent: true }), purple2 = () => paint('#4a2590', 0.3, 0.15), steel = paint('#c4ccd1', 0.24, 1);
   const U = Array.from({ length: 29 }, (_, i) => (1 - Math.cos((i / 28) * Math.PI)) / 2);
   const outline = (p) => [...U.map((u) => skin(p, u, -1)), ...U.slice(1, -1).reverse().map((u) => skin(p, u, 1))];
   for (const p of PARTS) solid(bar(outline(p), FAR, NEAR), black, wing);
@@ -101,9 +123,26 @@ export default async function tufts(ctx) {
   const needle = await dial((g) => { g.beginPath(); g.arc(0, 0, 422, 0, 7); g.stroke(); g.fillStyle = '#d8255c'; for (const w of [0, Math.PI]) { g.save(); g.rotate(w); g.beginPath(); g.moveTo(420, 0); g.lineTo(384, -14); g.lineTo(384, 14); g.fill(); g.restore(); } });
 
   await pause();
+  // The end of the tunnel with the fan, seen the way the air goes: z points against the wind.
+  const end = new THREE.Group(), rotor = new THREE.Group(), pale = paint('#dfe7eb', 0.5, 0.05), dark = paint('#2a343a', 0.7, 0.2); end.position.x = 10.35; end.rotation.y = -Math.PI / 2; scene.add(end); end.add(rotor); rotor.position.z = -0.42;
+  const ring = (r, n) => Array.from({ length: n }, (_, i) => [r * Math.cos((i / n) * Math.PI * 2), r * Math.sin((i / n) * Math.PI * 2)]), turned = (points, n = 64) => lathe(points, n).rotateX(Math.PI / 2);
+  solid(bar(rounded([[WALL, -3.5, 0.02], [2.7, -3.5, 0.4], [2.7, 3.9, 0.4], [WALL, 3.9, 0.02]], 0, true, 8), -0.16, 0, { bevel: 0.015, holes: [ring(OPEN + 0.12, 72)] }), pale, end);
+  solid(turned([[OPEN + 0.22, -0.01], [OPEN + 0.21, 0.05], [OPEN + 0.15, 0.085], [OPEN + 0.08, 0.075], [OPEN + 0.025, 0.01], [OPEN, -0.1], [OPEN, -0.2]], 96), purple2(), end);
+  solid(turned([[OPEN, -0.2], [OPEN, -1.7], [0, -1.7]], 72), dark, end); solid(turned([[OPEN + 0.1, -1.8], [OPEN + 0.1, -0.16]], 72), pale, end);
+  solid(join([...ring(OPEN + 0.42, 16).filter(([x]) => x > WALL + 0.1).map(([x, y]) => cyl(0.045, 0.05, { seg: 6 }).rotateX(Math.PI / 2).translate(x, y, 0.02))]), steel, end);
+  solid(join([turned([[HUB, -1.7], [HUB, -0.75], [HUB - 0.08, -0.72], [0, -0.72]], 40), ...[0, 1, 2, 3, 4].map((i) => box(0.05, OPEN - HUB, 0.5, 0.02).translate(0, (OPEN + HUB) / 2, -1.25).rotateZ((i * Math.PI * 2) / 5))]), dark, end);
+  const NOSE = Array.from({ length: 15 }, (_, i) => { const k = i / 14; return [HUB * Math.sqrt(1 - k ** 1.8), 0.2 + 0.72 * k]; });
+  solid(turned([[HUB - 0.06, -0.27], [HUB, -0.24], [HUB, 0.2], ...NOSE.slice(1)], 48), purple2(), rotor);
+  solid(blades(8), paint('#ffffff', 0.42, 0, { vertexColors: true }), rotor);
+  // A white spiral on the nose, as on a jet engine, shows from afar that it turns.
+  const line = new THREE.BufferGeometry(), curl = [], tie = [];
+  for (let i = 0; i <= 72; i++) { const k = i / 72, a = k * 6.6, w = 0.055 * Math.min(1, k * 5, (1 - k) * 4); for (const q of [k * 0.93 - w, k * 0.93 + w]) { const h = clamp(q, 0, 0.995), r = HUB * Math.sqrt(1 - h ** 1.8) + 0.007; curl.push(r * Math.cos(a), r * Math.sin(a), 0.207 + 0.72 * h); } if (i) tie.push(i * 2 - 2, i * 2, i * 2 - 1, i * 2 - 1, i * 2, i * 2 + 1); }
+  line.setAttribute('position', new THREE.Float32BufferAttribute(curl, 3)); line.setIndex(tie); line.computeVertexNormals(); solid(line, pale, rotor);
+
+  await pause();
   // ---- Yarn
   const swirl = Array.from({ length: COUNT }, () => new THREE.Vector3()), flow = solveFlow();
-  const u = { time: { value: 0 }, air: { value: 0 }, loose: { value: 0 }, turn: { value: 0 }, swirl: { value: swirl }, eye: { value: new THREE.Vector3() }, ray: { value: new THREE.Vector3(0, 0, -1) }, push: { value: new THREE.Vector2() }, gust: { value: 0 }, dark: { value: 0 } };
+  const u = { time: { value: 0 }, air: { value: 0 }, loose: { value: 0 }, turn: { value: 0 }, swirl: { value: swirl }, eye: { value: new THREE.Vector3() }, ray: { value: new THREE.Vector3(0, 0, -1) }, push: { value: new THREE.Vector2() }, gust: { value: 0 }, start: { value: 0 }, dark: { value: 0 } };
   const strand = (S, list) => {
     const g = new THREE.InstancedBufferGeometry(), pos = [], idx = []; for (let i = 0; i < S; i++) { pos.push(i / (S - 1), -1, 0, i / (S - 1), 0, 0, i / (S - 1), 1, 0); if (i) { const b = i * 3; idx.push(b - 3, b - 2, b, b - 2, b + 1, b, b - 2, b - 1, b + 1, b - 1, b + 2, b + 1); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
@@ -121,9 +160,11 @@ export default async function tufts(ctx) {
       // Behind a stalled wing the air tumbles.
       float c = cos(turn), n = sin(turn); vec2 q = root.xy - vec2(0.2 * c, 0.2 * n); q = vec2(q.x * 0.985 + q.y * 0.17, q.y * 0.985 - q.x * 0.17);
       float wake = loose * smoothstep(-0.5, 0.7, q.x) * exp(-pow((q.y + 0.1) / (0.42 + 0.2 * max(q.x, 0.0)), 2.0)) * (1.0 - 0.6 * smoothstep(2.0, 6.0, q.x));
-      v *= air * (1.0 - 0.72 * wake); float felt = touch(root, way); v += way * felt; speed = length(v);
-      float restless = 0.07 + 0.1 * (1.0 - air) * air * 8.0 + 1.9 * wake + 0.5 * felt, base = atan(v.y, v.x + 1e-4);
-      float a1 = base + restless * 0.55 * hum(4.0 + 5.0 * air, 0.0), a2 = base + restless * hum(4.0 + 5.0 * air, -1.3), pull = dot(v, v) * 3.4;
+      // The draught comes from the fan's end of the tunnel, and all of it wants to go through the opening there.
+      float draught = smoothstep(start, start + 5.0, root.x), sink = smoothstep(4.0, 10.0, root.x); v += sink * vec2(0.3, -0.17 * root.y);
+      v *= draught * (1.0 - 0.72 * wake); float felt = touch(root, way); v += way * felt; speed = length(v);
+      float restless = 0.07 + 1.1 * (1.0 - draught) * draught + 1.9 * wake + 0.5 * felt, base = atan(v.y, v.x + 1e-4);
+      float a1 = base + restless * 0.55 * hum(9.0, 0.0), a2 = base + restless * hum(9.0, -1.3), pull = dot(v, v) * 3.4;
       vec2 d1 = normalize(vec2(cos(a1), sin(a1)) * pull + vec2(0.0, -0.32)), d2 = normalize(vec2(cos(a2), sin(a2)) * pull + vec2(0.012 * hum(1.3, 2.0), -0.32));
       float near = smoothstep(-3.8, -2.5, root.y) * smoothstep(4.4, 3.2, root.y) * smoothstep(-6.2, -5.2, root.x); // the field thins out towards its edges
       vec3 at = root + shadow * vec3(0.022, -0.03, -0.008); draw(at, vec3(d1, 0.12 - shadow * 0.1), vec3(d2, 0.02), 0.2 * near, 0.0125 * near);
@@ -141,14 +182,19 @@ export default async function tufts(ctx) {
     void main() {
       vec2 way; float felt = touch((modelMatrix * vec4(root, 1.0)).xyz, way), wild = smoothstep(0.0, 0.3, loose * 1.32 - (1.0 - late)); wild = max(wild, felt * 0.8);
       vec3 across = cross(away, along), down = vec3(-sin(turn), -cos(turn), 0.0); speed = air * mix(1.35, 0.45, wild) + felt * 0.4;
-      float restless = mix(0.13, 2.5, wild), f = mix(9.0, 6.5, wild), a1 = restless * 0.6 * hum(f, 0.0), a2 = restless * hum(f, -1.4), lift1 = 0.06 + wild * (0.5 + 0.5 * hum(5.0, 1.0)), lift2 = 0.02 + wild * (0.4 + 0.7 * hum(6.0, 2.5));
+      float restless = mix(0.13 + 0.9 * (1.0 - air) * air, 2.5, wild), a1 = restless * 0.6 * flap(0.0, wild), a2 = restless * flap(-1.4, wild), lift1 = 0.06 + wild * (0.5 + 0.5 * hum(5.0, 1.0)), lift2 = 0.02 + wild * (0.4 + 0.7 * hum(6.0, 2.5));
       vec3 d1 = along * cos(a1) + across * sin(a1) + away * lift1, d2 = along * cos(a2) + across * sin(a2) + away * lift2; float pull = air * air * 3.4;
       draw(root + away * 0.012, normalize(d1 * pull + down * 0.35), normalize(d2 * pull + down * 0.4 + across * 0.02 * hum(1.2, 0.0)), 0.27, 0.0165);
     }`, wing);
   const strips = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.07), paint('#e9edef', 0.6, 0, { side: THREE.DoubleSide, transparent: true, opacity: 0.8 }), tape.length), M = new THREE.Matrix4();
   tape.forEach(([a, d, z], i) => { M.makeBasis(new THREE.Vector3(d[0], d[1], 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(d[1], -d[0], 0)).setPosition(a[0] + d[1] * 0.007, a[1] - d[0] * 0.007, z); strips.setMatrixAt(i, M); }); wing.add(strips);
 
-  const path = track([
+  const come = track([
+    [-1, { at: [10.1, 0, 0], az: -56, el: 3, w: 5.4, h: 5.4 }],
+    [-0.66, { at: [9.8, 0, -0.1], az: -51, el: 4, w: 5.1, h: 5.1 }],
+    [-0.34, { at: [4.9, 0, -0.9], az: -38, el: 7, w: 5.5, h: 4.9 }],
+    [0, { at: [-0.1, -0.1, 0], az: -38, el: 11, w: 6, h: 4.8 }],
+  ]), path = track([
     [0, { at: [-0.1, -0.1, 0], az: -38, el: 11, w: 6, h: 4.8 }],
     [0.1, { at: [0, -0.1, 0], az: 8, el: -10, w: 5.9, h: 4.6 }],
     [0.2, { at: [0, -0.1, -0.1], az: 45, el: -20, w: 5.2, h: 4 }],
@@ -157,12 +203,14 @@ export default async function tufts(ctx) {
     [0.78, { at: [0.15, -0.1, 0], az: 42, el: -16, w: 5.6, h: 4.2 }],
     [1, { at: [0, -0.1, 0], az: 33, el: -13, w: 6, h: 4.6 }],
   ]);
-  const P = new THREE.Vector3(), before = new THREE.Vector2(), last = new THREE.Vector2(); let wind = 0, stir = 0;
+  const P = new THREE.Vector3(), before = new THREE.Vector2(), last = new THREE.Vector2(); let spin = 0, stir = 0;
   return {
     scene, camera, stir: true, hint: 'Stir the air with your cursor',
-    update({ t, time, dt, mouse, open = 1 }) {
-      // The fan starts as soon as there is something to see; steeper and back again by scrolling.
-      wind = damp(wind, open > 0.45 || t > 0.02 ? 1 : 0, wind < 0.3 ? 0.9 : 1.6, dt); if (t > 0.05) wind = Math.max(wind, smooth(0.05, 0.12, t));
+    update({ t, time, dt, mouse }) {
+      // The fan gets up to speed, and the draught runs along the tunnel, up to the wing and past it.
+      const k = t + 1, from = lerp(11, -12, inv(0.3, 1.12, k) ** 1.15), wind = smooth(from, from + 5, 0), far = 1 - smooth(0.6, 0.95, k);
+      end.visible = t < 0.1; spin += dt * 8 * smooth(0.04, 0.62, k); rotor.rotation.z = spin; u.start.value = from;
+      if (sun.shadow.camera.right !== 5 + 6.8 * far) { sun.shadow.camera.right = 5 + 6.8 * far; sun.shadow.camera.top = 5 + 2.4 * far; sun.shadow.camera.updateProjectionMatrix(); }
       const tilt = 0.06 + 0.1 * smooth(0.05, 0.19, t) + 0.24 * smooth(0.6, 0.75, t) - 0.3 * smooth(0.8, 0.95, t), stall = smooth(0.2, 0.36, tilt);
       wing.rotation.z = needle.rotation.z = tilt; u.time.value = time % 900; u.air.value = wind; u.loose.value = stall; u.turn.value = tilt;
       const c = Math.cos(tilt), n = Math.sin(tilt), grip = 1 - 0.45 * stall; flow.forEach((f, i) => swirl[i].set(f.x * c - f.y * n, f.x * n + f.y * c, (f.front * c - f.below * n) * grip));
@@ -173,8 +221,8 @@ export default async function tufts(ctx) {
       P.set(last.x, last.y, 0.5).unproject(camera).sub(camera.position).normalize(); u.eye.value.copy(camera.position); u.ray.value.copy(P);
 
       const glass = smooth(0.24, 0.34, t) - smooth(0.41, 0.5, t); clear.opacity = purple.opacity = number.material.opacity = lerp(1, 0.07, glass); clear.depthWrite = glass < 0.5; front.castShadow = glass < 0.5; pen.opacity = 0.7 * glass; cut.material.opacity = glass; cut.visible = glass > 0;
-      const note = wind < 0.5 ? 'Fan off' : t < 0.12 ? 'Every tuft shows which way the air goes' : t < 0.3 ? 'Air sticks to the underside and pulls the car down' : t < 0.44 ? 'All four elements work together' : t < 0.6 ? 'Carbon fibre' : stall < 0.35 && t < 0.79 ? 'Turning the wing steeper' : t < 0.88 ? 'Too steep: the air lets go' : 'Turned back, it sticks again';
-      return { shot: path(t), note };
+      const note = t < -0.62 ? 'The fan starts' : t < -0.12 ? 'The draught lifts one tuft after another' : t < 0.12 ? 'Every tuft shows which way the air goes' : t < 0.3 ? 'Air sticks to the underside and pulls the car down' : t < 0.44 ? 'All four elements work together' : t < 0.6 ? 'Carbon fibre' : stall < 0.35 && t < 0.79 ? 'Turning the wing steeper' : t < 0.88 ? 'Too steep: the air lets go' : 'Turned back, it sticks again';
+      return { shot: t < 0 ? come(t) : path(t), note };
     },
   };
 }

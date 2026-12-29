@@ -2,6 +2,7 @@
 // loaded, and stays away where motion is not wanted or 3D is not available.
 import { buildPage } from './page.js';
 import { buildSplit } from './split.js';
+import { buildLarge } from './large.js';
 import { follow, named, route, show } from './route.js';
 import { CONTEXT, reduced } from './kit.js';
 
@@ -10,6 +11,7 @@ let world = null;
 
 buildPage();
 buildSplit();
+buildLarge();
 const settle = (id) => { show(id); html.classList.toggle('arrived', !!id); };
 const first = follow((id) => (world ? world.go(id) : settle(id)));
 if (first) settle(first); else if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
@@ -32,7 +34,7 @@ if (reduced.matches) plain();
 else {
   // The title comes first, so everything for the 3D part is only asked for once the typefaces are
   // there; but then all at once, instead of one file after the other as they name each other.
-  const parts = ['vendor/three/three.core', 'vendor/three/three.module', 'vendor/three/addons/utils/BufferGeometryUtils', 'world', 'engine', 'geometry', 'section', 'flame', 'gas', 'studio', 'view', 'type', 'extras', 'sound'];
+  const parts = ['vendor/three/three.core', 'vendor/three/three.module', 'vendor/three/addons/utils/BufferGeometryUtils', 'world', 'engine', 'geometry', 'section', 'flame', 'gas', 'studio', 'view', 'type', 'letters', 'extras', 'sound'];
   const typefaces = Promise.race([document.fonts.load('800 100px Anybody', 'VINCENT').catch(() => {}), new Promise((go) => setTimeout(go, 3000))]);
   typefaces.then(() => {
     for (const part of parts) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: new URL(`${part}.js`, import.meta.url) }));

@@ -28,7 +28,7 @@ export const contact = {
   email: 'schomakervincent@gmail.com',
   linkedinLabel: 'LinkedIn',
   linkedin: { label: 'linkedin.com/in/vincentschomaker', href: 'https://www.linkedin.com/in/vincentschomaker' },
-  photo: { src: 'vincent.webp', w: 720, h: 728, alt: 'Portrait of Vincent Schomaker' },
+  photo: { src: 'vincent.webp', w: 720, h: 821, alt: 'Portrait of Vincent Schomaker' },
 };
 
 export const projectsTitle = 'Selected Projects.';

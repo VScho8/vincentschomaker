@@ -7,7 +7,7 @@ import { bar, contour, rounded, TAU } from '../geometry.js';
 import { box, cyl } from '../toy.js';
 import { byId } from '../content.js';
 import { lerp, inv, clamp, smooth, seeded } from '../kit.js';
-import { stage, paint, solid, join, drawn, track, between, pause } from './stage.js';
+import { stage, paint, solid, join, drawn, track, pause } from './stage.js';
 import { cyclone } from './cyclone.js';
 
 const BED = [4.5, 3.5], DEEP = 0.46, RIM = 0.42, FLOOR = -4.3, PARK = BED[0] / 2 + RIM + 0.62;
@@ -37,7 +37,7 @@ async function title() {
 }
 
 // Sintering; the separator rises, is cut open, and gas and droplets come in; the vanes; the ring and the supports; all of it.
-export const steps = [[[0.16, 3.4], [0.34, 3.6], [0.45, 2.4], [0.57, 3]], [[0.68, 2.4]], [[0.79, 2.4], [0.89, 2.4]], [[1, 2.6]]];
+export const intro = END, steps = [[[0.16, 3.4], [0.34, 3.6, 'An axial-flow cyclone separator'], [0.45, 2.4, 'An axial-flow cyclone separator'], [0.57, 3, 'takes liquid out of a gas stream without any moving parts']], [[0.68, 2.4, 'The curved vanes and rounded channels inside']], [[0.79, 2.4, 'shortened the separator ring'], [0.89, 2.4, 'used fewer and thicker supports']], [[1, 2.6]]];
 
 export default async function jet(ctx) {
   const { scene, camera } = stage(ctx, { wall: '#1a1d20', glow: '#4d545a', mirror: '#8f989f', floor: FLOOR, lamp: [-4, 9, 5], reach: 4.6, shade: 0.5, power: 2.6, map: 1536 });
@@ -119,15 +119,11 @@ export default async function jet(ctx) {
     [1, { at: [0, 1.4, 0], az: 58, el: 16, w: 4.3, h: 4.6 }],
   ]);
 
-  let clock = 0, fresh = true;
   return {
     scene, camera, turns: [0.4, 1], hint: 'Drag to turn it',
-    update({ t, time, dt, open = 1, spin = 0 }) {
-      // The printer runs on its own clock, faster for whoever scrolls on. Whoever arrives further down
-      // finds the title finished, and it is printed again for whoever opens the project again.
-      if (fresh && t > 0.02) clock = END; if (open > 0) fresh = false;
-      if (open === 0 && t === 0) { clock = 0; fresh = true; } else if (open > 0.6) clock = Math.min(END, clock + dt * (1 + 5 * smooth(0, 0.02, t)));
-      const c = clock, back = c > ROLL[1], way = back ? 1 : -1, x = back ? lerp(-PARK, PARK, smooth(...JET, c)) : lerp(PARK, -PARK, smooth(...ROLL, c)), done = c >= JET[1], up = smooth(ROLL[1] - 0.05, JET[0], c);
+    update({ t, time, spin = 0 }) {
+      // The intro: the printer finishes the title.
+      const c = Math.min(END, (t + 1) * END), back = c > ROLL[1], way = back ? 1 : -1, x = back ? lerp(-PARK, PARK, smooth(...JET, c)) : lerp(PARK, -PARK, smooth(...ROLL, c)), done = c >= JET[1], up = smooth(ROLL[1] - 0.05, JET[0], c);
       // Before the roller lies the print of the layer below, behind it fresh powder, and behind the head the new print.
       carriage.position.x = x; edge.value.set(back ? (done ? 9 : x) : -9, back ? 9 : 0.62 - x, way, back ? 0 : 1);
       rollers.forEach((r) => { r.position.y = ROLLER + 0.08 * up; r.rotation.z = (back ? 0.3 : 1.6) * x / ROLLER; });
@@ -149,7 +145,7 @@ export default async function jet(ctx) {
       pour.visible = (lift > 0 && lift < 1) || (rise > 0 && rise < 1); pour.material.uniforms.k.value = lift < 1 ? Math.sin(Math.PI * lift) * 0.5 : Math.sin(Math.PI * rise); pour.material.uniforms.time.value = time; pour.material.uniforms.base.value = -DEEP;
       if (rise > 0) part.update({ open: smooth(0.37, 0.445, t), blow: smooth(0.452, 0.53, t), water: smooth(0.475, 0.565, t), time });
       const note = c < ROLL[1] ? 'Rolling out the last layer of powder' : !done ? 'Printing the last layer' : c < END - 0.4 && t < 0.02 ? 'Out of the powder' : heat < 0.05 ? 'Green part' : t < 0.17 ? (heat < 0.6 ? 'Sintering: the part shrinks' : 'Solid steel') : t < 0.35 ? 'The separator, printed in one piece' : t < 0.452 ? 'Cut open' : t < 0.58 ? 'Gas and droplets come in from below' : t < 0.69 ? 'The spin throws the droplets against the wall' : t < 0.8 ? 'The water climbs over the rim' : t < 0.9 ? 'Then it falls back down around the outside' : 'The clean gas goes straight on';
-      return { shot: c < END ? between(show(c), path(t), smooth(0, 0.03, t)) : path(t), note, still: c >= END && (rise === 0 || (rise === 1 && t < 0.45)) ? 'metal' : '' };
+      return { shot: t < 0 ? show(c) : path(t), note, still: c >= END && (rise === 0 || (rise === 1 && t < 0.45)) ? 'metal' : '' };
     },
   };
 }

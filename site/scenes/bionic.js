@@ -150,12 +150,17 @@ export const TOOLS = [
 // end of a step (see wrench.js) everything has come to rest, so nothing may overlap there.
 const beats = {}; let clock = 0;
 const beat = (name, length, gap = 0) => { beats[name] = [clock + gap, clock + gap + length]; clock += gap + length; };
-beat('show', 3); beat('lift', 1.4); beat('unspring', 1.5, -0.4); beat('pull', 1.2, -0.3); beat('unjaw', 3.2, -0.3); beat('split', 1.6, -0.3); beat('spread', 5); beat('measure', 5);
+beat('lift', 1.4); beat('unspring', 1.5, -0.4); beat('pull', 1.2, -0.3); beat('unjaw', 3.2, -0.3); beat('split', 1.6, -0.3); beat('spread', 5); beat('measure', 5);
 beat('inner', 2.4); beat('short', 1.5, -0.3); beat('on1', 1.8); beat('flip1', 2.4); beat('ram1', 3); beat('off1', 1.9); beat('stand', 1.8, -0.7); beat('seat', 1.1, -0.2);
 beat('plateA', 1.9); beat('long', 2.6, -0.4); beat('on2', 1.8); beat('flip2', 2.4); beat('unstand', 1.6); beat('spacer', 1.8); beat('plateB', 1.9, -0.3); beat('jaw', 5.6); beat('pin', 2.8, -0.7); beat('ram2', 5); beat('off2', 1.9);
 beat('on3', 1.8); beat('flip3', 2.4); beat('ram3', 4.6); beat('off3', 1.9); beat('spring', 3.8); beat('flex', 3); beat('over', 2.4, -0.1); beat('down', 1.2, -0.2); beat('close', 1.5); beat('turn', 2.6); beat('rest', 0.8);
 export const LENGTH = clock;
-export const clockAt = (t) => t * LENGTH, when = (name) => beats[name];
+// Before the first beat comes the intro, in seconds: the wrench closes on a bolt, turns it, takes a second
+// hold and turns it again. Then it lets go and is laid on the table, and the bolt goes to the side.
+export const INTRO = 6.6;
+const HOLD = Math.PI / 3, ASIDE = [-6.15, 2.5], early = (c, ...steps) => steps.reduce((sum, [a, b], i) => sum + (i % 2 ? -1 : 1) * smooth(a, b, c + INTRO), 0);
+const held1 = (c) => early(c, [0.5, 1.1], [2, 2.3], [2.8, 3.2], [4.1, 4.4]), turned1 = (c) => early(c, [1.15, 2]) + early(c, [3.25, 4.1]), swung = (c) => 1 - early(c, [1.15, 2], [2.25, 2.85], [3.25, 4.1]);
+export const clockAt = (t) => t * (t < 0 ? INTRO : LENGTH), when = (name) => beats[name];
 const run = (name, c) => inv(...beats[name], c), ease = (name, c) => smooth(...beats[name], c);
 
 // ---- The stack: the wrench as far as it is built, with whatever holds it. `at` is the point of the
@@ -176,6 +181,7 @@ function strike(name, c) {
   return { s: lerp(i ? i - 1 : LAND[name[3] - 1], i, smooth(0, 0.42, f)), press: smooth(0.42, 0.66, f) * (1 - smooth(0.74, 0.98, f)), near: smooth(a, a + 0.7, c) * (1 - smooth(b - 0.6, b, c)), done: (j, squash) => (u - j > 0.66 ? 1 : u < j ? 0 : clamp(1 - (1 - smooth(0.42, 0.66, u - j)) / squash)) };
 }
 function stackAt(c) {
+  if (c < 0) return { z: lerp(lerp(TABLE + 0.36, 3.1, early(c, [4.35, 5.1])), TABLE + 0.242, early(c, [5.5, 6.5])), flip: 0, at: mix2([0, 0], CENTRE, early(c, [4.85, 5.8])), yaw: HOLD * swung(c) };
   let s = { z: TABLE + 0.242, flip: 0, at: CENTRE, yaw: 0 };
   for (const [name, to, shape] of MOVES) {
     if (c < beats[name][0]) break;
@@ -190,7 +196,7 @@ function stackAt(c) {
   s.yaw = 0.9 * ease('turn', c);
   return s;
 }
-export const degreesAt = (c) => OPEN - (OPEN - SHUT - 1) * (Math.sin(run('show', c) * Math.PI) ** 2 + Math.sin(run('flex', c) * Math.PI) ** 2) - (OPEN - degAt(BOLT)) * ease('close', c);
+export const degreesAt = (c) => OPEN - (OPEN - SHUT - 1) * Math.sin(run('flex', c) * Math.PI) ** 2 - (OPEN - degAt(BOLT)) * (c < 0 ? held1(c) : ease('close', c));
 
 // Where something is: { x, y, z } on the bench with z up, then turned by yaw about the vertical,
 // flipped over by `flip` and turned by `turn` about its own axis.
@@ -236,7 +242,8 @@ const home = (id, dz = 0, face) => (c) => { const p = PARTS[id], deg = degreesAt
 const onBench = (id) => { const [x, y, turn, low] = PARTS[id].bench, pose = { x, y, z: low + 0.004, yaw: 0, flip: 0, turn }; return () => pose; };
 const all = Object.keys(PARTS), start = (name, i = 0, step = 0) => beats[name][0] + i * step;
 
-for (const id of all) go(id, -1, -1, home(id));
+const EVER = -99;
+for (const id of all) go(id, EVER, EVER, home(id));
 // Apart: along the axis of the stack, in the only order that works.
 const APART = { pin: 2.3, outerB: 0.8, spacer: 0.42, innerB: 0.13, short: 0.62, innerA: 0, outerA: -0.5, long: -1.2 }, high = (id) => APART[id] ?? APART[id.slice(0, -1)];
 for (let i = 0; i < 6; i++) {
@@ -260,9 +267,9 @@ for (let i = 0; i < 6; i++) { const a = start('jaw', i, 0.74); fetch(`jaw${i}`, 
 // The tools come from outside the picture and leave it again.
 const withStack = (c) => onStack(c, [0, 0], 0, 0), held = (c0) => { const p = withStack(c0); return () => p; }, off = (x, z, flip) => () => ({ x, y: 0.5, z, yaw: 0, flip, turn: 0 });
 const slide = (p, q, u) => ({ ...blendPose(p, q, smooth(0.2, 1, u)), z: p.z + 0.35 * smooth(0, 0.3, u) });
-const tool = (k, arrive, flip, last, leave) => { const id = `tool${k}`; go(id, -1, -1, off(14, 5.5, flip)); go(id, ...beats[arrive], withStack, over(1.6)); go(id, beats[last][1], beats[last][1], held(beats[last][1])); go(id, beats[leave][0] + 0.5, beats[leave][1], off(14, 1.2, flip + Math.PI), slide); };
+const tool = (k, arrive, flip, last, leave) => { const id = `tool${k}`; go(id, EVER, EVER, off(14, 5.5, flip)); go(id, ...beats[arrive], withStack, over(1.6)); go(id, beats[last][1], beats[last][1], held(beats[last][1])); go(id, beats[leave][0] + 0.5, beats[leave][1], off(14, 1.2, flip + Math.PI), slide); };
 tool(0, 'on1', 0, 'ram1', 'off1'); tool(1, 'on2', Math.PI, 'ram2', 'off2'); tool(2, 'on3', Math.PI * 2, 'ram3', 'off3');
-go('tool3', -1, -1, off(-14, 1.6, Math.PI)); go('tool3', ...beats.stand, held(beats.seat[1]), (p, q, u) => ({ ...blendPose(p, q, smooth(0, 0.86, u)), z: q.z + 0.3 * (1 - smooth(0.8, 1, u)) }));
+go('tool3', EVER, EVER, off(-14, 1.6, Math.PI)); go('tool3', ...beats.stand, held(beats.seat[1]), (p, q, u) => ({ ...blendPose(p, q, smooth(0, 0.86, u)), z: q.z + 0.3 * (1 - smooth(0.8, 1, u)) }));
 go('tool3', beats.seat[1], beats.seat[1], withStack); go('tool3', ...beats.unstand, off(-14, 5, Math.PI * 2), over(0));
 
 const whereIs = (id, c) => { const list = ways[id]; let i = list.length - 1; while (i > 0 && c < list[i].from) i--; const m = list[i]; return c >= m.to ? m.place(c) : m.how(list[i - 1].place(c), m.place(c), inv(m.from, m.to, c)); };
@@ -292,6 +299,8 @@ export function wrenchAt(t) {
     if (now && c < beats[name][1]) ram = lerp(TABLE + 8, seatOf(k) + top + REACH * (1 - s.press), s.near);
     ORDER[name].forEach((n, j) => { set[`${['short', 'long', 'pin'][k]}${n}`] = Math.max(riveted, now ? s.done(j, (tail - top) / REACH) : 0); });
   }
-  const bolt = smooth(beats.over[0], beats.over[0] + 1.7, c);
-  return { c, deg: degreesAt(c), poses, set, ram, spring: springAt(c), bolt: { x: 12 * (1 - bolt), y: 0, z: TABLE + 0.25 * smooth(0, 0.2, 1 - bolt), yaw: 0.9 * ease('turn', c) - outerTurn(degAt(BOLT)), shown: bolt > 0 }, measure: run('measure', c), ghost: smooth(beats.spring[0] + 1.2, beats.spring[0] + 2, c) * (1 - ease('over', c)), peg: ease('lift', c) - smooth(beats.off3[1] - 0.5, beats.off3[1], c) };
+  // The bolt: on the table while the wrench is at work, before that and after it on the side of the bench.
+  const away = c < 0 ? inv(4.75, 5.85, c + INTRO) : 1 - inv(beats.over[0] - 0.3, beats.over[0] + 1.8, c), far = smooth(0.12, 0.85, away), fits = outerTurn(degAt(BOLT));
+  const bolt = { x: ASIDE[0] * far, y: ASIDE[1] * far, z: TABLE * (1 - smooth(0.68, 1, away)) + 0.4 * smooth(0, 0.22, away) * (1 - smooth(0.7, 1, away)), yaw: lerp(c < 0 ? fits + HOLD * (1 - turned1(c)) : 0.9 * ease('turn', c) - fits, 0.2, smooth(0.15, 0.85, away)) };
+  return { c, deg: degreesAt(c), poses, set, ram, spring: springAt(c), bolt, measure: run('measure', c), ghost: smooth(beats.spring[0] + 1.2, beats.spring[0] + 2, c) * (1 - ease('over', c)), peg: ease('lift', c) - smooth(beats.off3[1] - 0.5, beats.off3[1], c) };
 }

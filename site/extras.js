@@ -1,15 +1,15 @@
 // Things a visitor can do but never has to: turn a part, move a machine, dye the plastic, rev the
 // engine, hear it. Nothing on the page waits for any of them.
 import * as THREE from 'three';
-import { clamp, damp, coarse, icon } from './kit.js';
+import { clamp, damp, coarse, icon, make } from './kit.js';
 import { EngineSound } from './sound.js';
 
-const html = document.documentElement, $ = (s) => document.querySelector(s), OWN = 'a, button, video, .bar, .grip';
+const html = document.documentElement, $ = (s) => document.querySelector(s), OWN = 'a, button, video, dialog, .bar, .grip';
 
 export class Extras {
   // `space` tells the size of the window and the part of it that a scene has for itself.
   constructor(space) {
-    Object.assign(this, { space, live: null, mode: '', spin: 0, speed: 0, revs: 0, dip: 0, held: false, loud: false, keys: 0, tick: 0, over: false });
+    Object.assign(this, { space, live: null, mode: '', spin: 0, speed: 0, revs: 0, dip: 0, cut: 0, held: false, loud: false, keys: 0, tick: 0, over: false });
     this.at = new THREE.Vector2(); this.caster = new THREE.Raycaster();
     this.hint = $('.hint'); this.act = $('.act'); this.needles = document.querySelectorAll('.needle');
     addEventListener('pointerdown', (e) => this.down(e));
@@ -28,7 +28,7 @@ export class Extras {
     const sound = $('.sound');
     sound.addEventListener('click', () => {
       this.loud = !this.loud; sound.setAttribute('aria-pressed', this.loud);
-      if (this.loud) (this.noise ??= new EngineSound()).start(); else this.noise.stop();
+      if (this.loud) (this.noise ??= new EngineSound()).start().catch(() => { this.loud = false; sound.remove(); }); else this.noise.stop();
     });
   }
 
@@ -77,15 +77,16 @@ export class Extras {
     if (text && this.told !== text) { this.told = text; this.hint.innerHTML = icon(made.stir ? 'air' : made.grab ? 'move' : 'turn'); this.hint.append(text); }
     this.hint.classList.toggle('on', !!text);
     const label = made?.action && live.t >= (made.action.from ?? 0) ? made.action.label : '';
-    if (label) this.act.lastElementChild.textContent = label;
+    if (label && this.does !== label) { this.does = label; this.act.innerHTML = icon(made.action.icon ?? 'drop'); this.act.append(make('span', { textContent: label })); }
     this.act.classList.toggle('on', !!label);
 
     this.held &&= stage > 0.5;
     this.dip = damp(this.dip, this.held ? 1 : 0, 7, dt);
-    this.revs = clamp(this.revs + (this.held ? 1.7 * (1.12 - this.revs) : -1.3 * (0.2 + this.revs)) * dt);
-    if (this.revs > 0.985) this.revs = 0.94; // the limiter
-    if (stage > 0.2 && ++this.beat % 2) for (const n of this.needles) n.style.transform = `rotate(${(-120 + 30 * (0.9 + this.revs * 6.9 + 0.03 * Math.sin(this.beat * 0.7))).toFixed(1)}deg)`;
-    if (this.loud) this.noise.update(this.revs, this.held, level);
+    // With the throttle open the engine runs up to its limiter, which takes the spark away for a moment.
+    this.cut -= dt; const pull = this.held && this.cut <= 0, rpm = 900 + 6400 * (this.revs = clamp(this.revs + (pull ? 1.55 * (1.35 - this.revs) : -0.75 * (0.28 + this.revs)) * dt));
+    if (this.revs > 0.985) this.cut = 0.045;
+    if (stage > 0.2 && ++this.beat % 2) for (const n of this.needles) n.style.transform = `rotate(${(-120 + 0.03 * (rpm + 30 * Math.sin(this.beat * 0.7))).toFixed(1)}deg)`;
+    if (this.loud) this.noise.update(rpm, this.held ? 1 : this.revs > 0.03 ? 0 : 0.13, this.cut > 0 ? 0 : 1, level);
   }
   beat = 0;
 }

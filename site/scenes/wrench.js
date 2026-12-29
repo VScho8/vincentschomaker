@@ -1,15 +1,15 @@
-// Cylinder 6, the Bionic Wrench. It comes apart, its parts are laid out and measured, and then one
+// Cylinder 6, the Bionic Wrench. Its six jaws close on a bolt and turn it. Then it comes apart, its parts are laid out and measured, and then one
 // person puts it back together, station by station, the way the report describes it. All positions
 // come from bionic.js; this file only gives the parts their looks, the light and the camera.
 import * as THREE from 'three';
 import { bar } from '../geometry.js';
 import { cyl, lathe, pipe as tube } from '../toy.js';
-import { lerp, inv, clamp, smooth } from '../kit.js';
+import { lerp, inv, smooth } from '../kit.js';
 import { stage, paint, solid, painted, join, lined, contact, track, pause } from './stage.js';
-import { PARTS, TOOLS, TABLE, JAW, BOLT, SPRING, LENGTH, inner, outer, springLine, when, wrenchAt } from './bionic.js';
+import { PARTS, TOOLS, TABLE, JAW, BOLT, SPRING, LENGTH, INTRO, inner, outer, springLine, when, wrenchAt } from './bionic.js';
 
 const UP = Math.PI / 2;
-const rod = (r, [z0, z1], x = 0, y = 0, bevel = 0.012) => cyl(r, z1 - z0, { seg: 32, b: bevel }).rotateX(UP).translate(x, y, (z0 + z1) / 2);
+const rod = (r, [z0, z1], x = 0, y = 0, bevel = 0.012) => cyl(r, z1 - z0, { seg: r > 0.4 ? 96 : 32, b: bevel }).rotateX(UP).translate(x, y, (z0 + z1) / 2);
 
 // The jaw is a U on its side, cut from one block: two arms that straddle the inner plates and a
 // solid end that grips. The gripping corners are chamfered and the tips rounded.
@@ -62,10 +62,14 @@ const STATIONS = [['inner', 'off1', 35, 'Inner arms'], ['stand', 'off2', 119, 'O
 // What each part of the text shows, as the beats that its steps end with: the wrench is taken apart and laid
 // out; its parts are measured; the first fixture; all the others in turn; the finished wrench at work.
 let done = 0;
-export const steps = [['split', 'spread'], ['measure'], ['short', 'flip1', 'seat'], ['long', 'flip2', 'plateB', 'pin', 'off2', 'flip3', 'off3', 'spring'], ['flex', 'rest']].map((list) => list.map((name) => {
-  const [a, b] = when(name), end = name === 'measure' ? lerp(a, b, 0.74) : b, seconds = (end - done) / 2.2; // the lines are still on the plates
+const SAID = {
+  split: 'took a LoggerHead Tools Bionic Wrench apart', spread: 'two inner plates, two outer plates, six jaws, two spacers and a spring', measure: 'marked each dimension green, yellow or red', short: 'inner arms', flip1: 'Each fixture goes on top of the loose parts and the whole stack is flipped over', seat: 'a standoff',
+  long: 'outer plates', flip2: 'outer plates', plateB: 'spacers', pin: 'jaws', off2: 'jaws', flip3: 'jaws', off3: 'jaws', spring: 'then the spring',
+};
+export const intro = INTRO, steps = [['split', 'spread'], ['measure'], ['short', 'flip1', 'seat'], ['long', 'flip2', 'plateB', 'pin', 'off2', 'flip3', 'off3', 'spring'], ['flex', 'rest']].map((list) => list.map((name) => {
+  const [a, b] = when(name), end = name === 'measure' ? lerp(a, b, 0.74) : b, seconds = (end - done) / 1.7; // the lines are still on the plates
   done = end;
-  return [end / LENGTH, seconds];
+  return [end / LENGTH, seconds, SAID[name]];
 }));
 
 export default async function wrench(ctx) {
@@ -115,7 +119,7 @@ export default async function wrench(ctx) {
   solid(join([rod(0.1, [0, 0.42], 0, 0, 0.02), rod(0.2, [0.4, 0.9], 0, 0, 0.03)]), bright, ram); solid(rod(0.34, [0.86, 9], 0, 0, 0.04), dark, ram);
   const bolt = new THREE.Group(); bench.add(bolt);
   const hex = Array.from({ length: 6 }, (_, i) => [(BOLT / Math.cos(UP / 3)) * Math.cos((i * UP) / 1.5), (BOLT / Math.cos(UP / 3)) * Math.sin((i * UP) / 1.5)]);
-  solid(join([bar(hex, 0.07, 0.6, { bevel: 0.03 }), rod(0.42, [0, 0.08], 0, 0, 0.015)]), paint('#cf9a34', 0.32, 0.95), bolt);
+  solid(join([bar(hex, 0.07, 0.6, { bevel: 0.03 }), rod(0.42, [0, 0.08], 0, 0, 0.015), ...[0, 1, 2].map((i) => bar([[0.09, -0.019], [0.2, -0.019], [0.2, 0.019], [0.09, 0.019]], 0.59, 0.622, { bevel: 0.006 }).rotateZ((i * UP) / 0.75 + UP / 3))]), paint('#cf9a34', 0.32, 0.95), bolt);
 
   const u = { p: { value: 0 }, a: { value: 0 } }, ink = new THREE.ShaderMaterial({ uniforms: u, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vertexShader: 'attribute float run; varying float vRun; varying vec3 vC; void main() { vRun = run; vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float p, a; varying float vRun; varying vec3 vC; void main() { if (vRun > p) discard; gl_FragColor = vec4(vC * (1.0 + 1.4 * smoothstep(p - 0.03, p, vRun) * step(p, 0.99)), a);\n#include <colorspace_fragment>\n}' });
   const lines = [['innerA', inner, -0.002], ['innerB', inner, 0.089], ['outerA', outer, -0.097], ['outerB', outer, 0.184]].map(([id, plate, z]) => { const m = new THREE.Mesh(marks(plate, z), ink); plates[id].add(m); return m; });
@@ -150,11 +154,19 @@ export default async function wrench(ctx) {
     [1, { at: [-1.75, 1.1, 2.1], az: 34, el: 40, w: 9.2, h: 5.8 }],
   ]);
 
+  // The intro begins close above the jaws and draws back.
+  const come = track([
+    [-INTRO, { at: [0, 1.4, 0], az: 8, el: 74, w: 2.5, h: 2.5 }],
+    [-INTRO + 1.6, { at: [-0.1, 1.4, 0.1], az: -2, el: 66, w: 3, h: 2.9 }],
+    [-INTRO + 4.2, { at: [-1.7, 1.4, 0.5], az: -22, el: 46, w: 9, h: 5.6 }],
+    [-INTRO + 5.4, { at: [-0.7, 1.9, 0.1], az: -24, el: 38, w: 9.4, h: 5.6 }],
+    [0, { at: [0, 1.2, 0], az: -20, el: 36, w: 8.8, h: 4.6 }],
+  ]);
   const tail = new THREE.Vector3(), tm = new THREE.Matrix4(), seat = new THREE.Matrix4();
   return {
     scene, camera, turns: [0, 1], hint: 'Drag to look around it',
     update({ t, spin = 0 }) {
-      const w = wrenchAt(clamp(t)), pose = w.poses, clear = w.ghost > 0.001;
+      const w = wrenchAt(t), pose = w.poses, clear = w.ghost > 0.001;
       if (glass.transparent !== clear) { glass.transparent = clear; glass.depthWrite = plates.outerA.castShadow = !clear; glass.needsUpdate = true; }
       glass.opacity = 1 - 0.8 * w.ghost;
       for (const id in plates) plates[id].matrix.copy(matrix(pose[id]));
@@ -167,14 +179,14 @@ export default async function wrench(ctx) {
       tools.forEach((g, k) => { const p = pose[`tool${k}`]; g.visible = Math.abs(p.x) < 13.9; g.matrix.copy(matrix(p)); });
       leaf.matrix.copy(matrix(w.spring)); spring.set(springLine(w.deg, w.spring.free, w.spring.out));
       peg.position.z = TABLE - 0.14 * (1 - w.peg); ram.position.z = w.ram; ram.visible = w.ram < TABLE + 7.5;
-      bolt.visible = w.bolt.shown; bolt.position.set(w.bolt.x, w.bolt.y, w.bolt.z); bolt.rotation.z = w.bolt.yaw;
+      bolt.position.set(w.bolt.x, w.bolt.y, w.bolt.z); bolt.rotation.z = w.bolt.yaw;
       u.p.value = smooth(0.02, 0.62, w.measure) * 1.3; u.a.value = 1 - smooth(0.86, 1, w.measure); for (const m of lines) m.visible = w.measure > 0 && w.measure < 1;
 
       let note = '', sum = 0;
       for (const [a, b, s, name] of STATIONS) { const from = when(a)[0], to = when(b)[1]; if (w.c >= from) { const now = Math.round(sum + s * inv(from, to, w.c)); note = `${name}, ${now} s`; } sum += s; }
-      if (w.c < when('inner')[0]) note = w.c > when('measure')[0] + 0.4 ? 'Tolerances: loose, medium, tight' : w.c > when('lift')[0] ? 'Taking it apart' : '';
+      if (w.c < when('inner')[0]) note = w.c < -2.3 ? 'Squeeze it, and six jaws close on the bolt' : w.c > when('measure')[0] + 0.4 ? 'Tolerances: loose, medium, tight' : w.c > when('lift')[0] ? 'Taking it apart' : '';
       if (w.c > when('flex')[0]) note = w.c > when('close')[0] ? 'Squeeze, and six jaws close' : w.c < when('over')[0] ? 'The spring opens it again' : '';
-      const shot = path(t);
+      const shot = t < 0 ? come(t * INTRO) : path(t);
       shot.az -= (spin * 180) / Math.PI;
       return { shot, note, still: 'all of it' };
     },
