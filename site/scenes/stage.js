@@ -64,9 +64,9 @@ export function lined(material, { axis = 'y', pitch = 0.02, strength = 0.35, tur
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 look; varying float vRun; varying vec3 vAxis;\nfloat rough1(float x) { return fract(sin(floor(x) * 91.7) * 43758.5453); }')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         float wave = look.z > 0.5 ? mix(rough1(vRun), rough1(vRun + 1.0), fract(vRun)) * 2.0 - 1.0 : sin(vRun * 6.2832);
-        normal = normalize(normal + vAxis * wave * look.y * (1.0 - smoothstep(0.3, 0.8, fwidth(vRun))));`);
+        normal = normalize(normal + vAxis * wave * look.y * (1.0 - smoothstep(0.12, 0.42, fwidth(vRun))));`);
   };
-  material.customProgramCacheKey = () => 'lined';
+  material.customProgramCacheKey = () => 'lined'; material.userData.look = lines.look.value;
   return material;
 }
 

@@ -6,7 +6,7 @@ import { bar } from '../geometry.js';
 import { cyl, lathe, pipe as tube } from '../toy.js';
 import { lerp, inv, smooth } from '../kit.js';
 import { stage, paint, solid, painted, join, lined, contact, track, pause } from './stage.js';
-import { PARTS, TOOLS, TABLE, JAW, BOLT, SPRING, LENGTH, INTRO, inner, outer, springLine, when, wrenchAt } from './bionic.js';
+import { PARTS, TOOLS, TABLE, ALONG, JAW, BOLT, SPRING, LENGTH, INTRO, inner, outer, springLine, when, wrenchAt } from './bionic.js';
 
 const UP = Math.PI / 2;
 const rod = (r, [z0, z1], x = 0, y = 0, bevel = 0.012) => cyl(r, z1 - z0, { seg: r > 0.4 ? 96 : 32, b: bevel }).rotateX(UP).translate(x, y, (z0 + z1) / 2);
@@ -57,16 +57,16 @@ function strip(n) {
 }
 
 // The report's times per station: 35, 119, 27 and 20 seconds, 201 in all.
-const STATIONS = [['inner', 'off1', 35, 'Inner arms'], ['stand', 'off2', 119, 'Outer arms and jaws'], ['on3', 'off3', 27, 'Riveting the jaws'], ['spring', 'spring', 20, 'Spring']];
+const STATIONS = [['inner', 'off1', 35, 'Inner arms'], ['stand', 'lay2', 119, 'Outer arms and jaws'], ['on3', 'lay3', 27, 'Riveting the jaws'], ['spring', 'spring', 20, 'Spring']];
 
 // What each part of the text shows, as the beats that its steps end with: the wrench is taken apart and laid
 // out; its parts are measured; the first fixture; all the others in turn; the finished wrench at work.
 let done = 0;
 const SAID = {
   split: 'took a LoggerHead Tools Bionic Wrench apart', spread: 'two inner plates, two outer plates, six jaws, two spacers and a spring', measure: 'marked each dimension green, yellow or red', short: 'inner arms', flip1: 'Each fixture goes on top of the loose parts and the whole stack is flipped over', seat: 'a standoff',
-  long: 'outer plates', flip2: 'outer plates', plateB: 'spacers', pin: 'jaws', off2: 'jaws', flip3: 'jaws', off3: 'jaws', spring: 'then the spring',
+  long: 'outer plates', flip2: 'outer plates', plateB: 'spacers', pin: 'jaws', lay2: 'jaws', flip3: 'jaws', lay3: 'jaws', spring: 'then the spring',
 };
-export const intro = INTRO, steps = [['split', 'spread'], ['measure'], ['short', 'flip1', 'seat'], ['long', 'flip2', 'plateB', 'pin', 'off2', 'flip3', 'off3', 'spring'], ['flex', 'rest']].map((list) => list.map((name) => {
+export const intro = INTRO, steps = [['split', 'spread'], ['measure'], ['short', 'flip1', 'seat'], ['long', 'flip2', 'plateB', 'pin', 'lay2', 'flip3', 'lay3', 'spring'], ['flex', 'rest']].map((list) => list.map((name) => {
   const [a, b] = when(name), end = name === 'measure' ? lerp(a, b, 0.74) : b, seconds = (end - done) / 1.7; // the lines are still on the plates
   done = end;
   return [end / LENGTH, seconds, SAID[name]];
@@ -116,7 +116,7 @@ export default async function wrench(ctx) {
   // The riveter: a steel table with a pin that the fixtures run on, and the tool above it.
   solid(join([rod(1.3, [0.62, TABLE], 0, 0, 0.03), rod(1.02, [0, 0.62], 0, 0, 0.02)]), turned, bench); contact(scene, 3.6, 3.6, [0, 0, 0], 0.55);
   const peg = solid(rod(0.1, [-0.3, 0.12], 0, 0, 0.02), bright, bench), ram = new THREE.Group(); bench.add(ram);
-  solid(join([rod(0.1, [0, 0.42], 0, 0, 0.02), rod(0.2, [0.4, 0.9], 0, 0, 0.03)]), bright, ram); solid(rod(0.34, [0.86, 9], 0, 0, 0.04), dark, ram);
+  solid(join([rod(0.1, [0, 0.42], 0, 0, 0.02), rod(0.2, [0.4, 0.9], 0, 0, 0.03)]), bright, ram); solid(rod(0.34, [0.86, 14], 0, 0, 0.04), dark, ram);
   const bolt = new THREE.Group(); bench.add(bolt);
   const hex = Array.from({ length: 6 }, (_, i) => [(BOLT / Math.cos(UP / 3)) * Math.cos((i * UP) / 1.5), (BOLT / Math.cos(UP / 3)) * Math.sin((i * UP) / 1.5)]);
   solid(join([bar(hex, 0.07, 0.6, { bevel: 0.03 }), rod(0.42, [0, 0.08], 0, 0, 0.015), ...[0, 1, 2].map((i) => bar([[0.09, -0.019], [0.2, -0.019], [0.2, 0.019], [0.09, 0.019]], 0.59, 0.622, { bevel: 0.006 }).rotateZ((i * UP) / 0.75 + UP / 3))]), paint('#cf9a34', 0.32, 0.95), bolt);
@@ -131,7 +131,7 @@ export default async function wrench(ctx) {
     [T('split'), { at: [0.2, 3.5, 0], az: -38, el: 13, w: 9.6, h: 6.6 }],
     [T('spread'), { at: [0, 0.1, 0.2], az: -5, el: 61, w: 12.9, h: 13.6 }],
     [T('measure', 0.74), { at: [0, 0.1, 0.3], az: 3, el: 58, w: 12.6, h: 13.2 }],
-    [T('short'), { at: [-0.1, 2.1, 0.5], az: -16, el: 38, w: 10.2, h: 6.6 }],
+    [T('short'), { at: [-0.1, 1.1, 0.5], az: -16, el: 38, w: 10.2, h: 6.6 }],
     [T('flip1'), { at: [0, 2.2, 0], az: -30, el: 29, w: 9.8, h: 6.4 }],
     [T('ram1', 0.5), { at: [1.3, 1.9, 0], az: -24, el: 33, w: 7.6, h: 5 }],
     [T('seat'), { at: [0, 2.1, 0.2], az: 2, el: 33, w: 9.8, h: 6.4 }],
@@ -142,13 +142,15 @@ export default async function wrench(ctx) {
     [T('pin'), { at: [2.4, 1.9, -0.2], az: -5, el: 53, w: 4.6, h: 4 }],
     [T('ram2', 0.25), { at: [1.3, 1.9, 0], az: -18, el: 40, w: 7.6, h: 5.2 }],
     [T('ram2', 0.9), { at: [-0.9, 1.9, 0], az: -27, el: 37, w: 8.2, h: 5 }],
-    [T('off2'), { at: [0, 2.3, 0], az: -24, el: 34, w: 9.4, h: 6 }],
+    [T('off2', 0.7), { at: [0, 2.2, 0], az: -25, el: 34, w: 9.4, h: 6 }],
+    [T('lay2'), { at: [0, 1.2, 0], az: -22, el: 36, w: 9, h: 5.6 }],
     [T('flip3'), { at: [-2.7, 2.2, 0.1], az: -12, el: 34, w: 10.6, h: 6.6 }],
     [T('ram3', 0.5), { at: [-0.4, 1.9, 0], az: 12, el: 40, w: 5.6, h: 4.4 }],
-    [T('off3'), { at: [0, 2.4, 0], az: -20, el: 38, w: 9.4, h: 6 }],
-    [T('spring', 0.5), { at: [-2.6, 2.8, -1], az: -48, el: 38, w: 7.8, h: 4.8 }],
-    [T('spring'), { at: [-0.8, 2.8, -0.4], az: -30, el: 54, w: 8.6, h: 5.4 }],
-    [T('flex'), { at: [-0.3, 2.8, 0], az: -12, el: 57, w: 8.8, h: 5.6 }],
+    [T('off3', 0.7), { at: [0, 2.3, 0], az: -14, el: 38, w: 9.4, h: 6 }],
+    [T('lay3'), { at: [0, 1.2, 0], az: -20, el: 38, w: 9, h: 5.6 }],
+    [T('spring', 0.5), { at: [-2.6, 1.3, -0.4], az: -44, el: 40, w: 8, h: 5 }],
+    [T('spring'), { at: [-0.8, 1.2, -0.2], az: -30, el: 54, w: 8.6, h: 5.4 }],
+    [T('flex'), { at: [-0.3, 1.2, 0.1], az: -12, el: 57, w: 8.8, h: 5.6 }],
     [T('down'), { at: [-0.3, 1.5, 0], az: 14, el: 50, w: 4.4, h: 3.6 }],
     [T('close'), { at: [-0.1, 1.3, 0.1], az: 24, el: 54, w: 3.4, h: 2.9 }],
     [1, { at: [-1.75, 1.1, 2.1], az: 34, el: 40, w: 9.2, h: 5.8 }],
@@ -178,14 +180,14 @@ export default async function wrench(ctx) {
       for (const o of [jaws, bores, pins, longs, shorts, tails, spacers]) o.instanceMatrix.needsUpdate = true;
       tools.forEach((g, k) => { const p = pose[`tool${k}`]; g.visible = Math.abs(p.x) < 13.9; g.matrix.copy(matrix(p)); });
       leaf.matrix.copy(matrix(w.spring)); spring.set(springLine(w.deg, w.spring.free, w.spring.out));
-      peg.position.z = TABLE - 0.14 * (1 - w.peg); ram.position.z = w.ram; ram.visible = w.ram < TABLE + 7.5;
+      peg.position.z = TABLE - 0.14 * (1 - w.peg); ram.position.z = w.ram; ram.visible = w.ram < TABLE + ALONG - 0.5;
       bolt.position.set(w.bolt.x, w.bolt.y, w.bolt.z); bolt.rotation.z = w.bolt.yaw;
       u.p.value = smooth(0.02, 0.62, w.measure) * 1.3; u.a.value = 1 - smooth(0.86, 1, w.measure); for (const m of lines) m.visible = w.measure > 0 && w.measure < 1;
 
       let note = '', sum = 0;
       for (const [a, b, s, name] of STATIONS) { const from = when(a)[0], to = when(b)[1]; if (w.c >= from) { const now = Math.round(sum + s * inv(from, to, w.c)); note = `${name}, ${now} s`; } sum += s; }
-      if (w.c < when('inner')[0]) note = w.c < -2.3 ? 'Squeeze it, and six jaws close on the bolt' : w.c > when('measure')[0] + 0.4 ? 'Tolerances: loose, medium, tight' : w.c > when('lift')[0] ? 'Taking it apart' : '';
-      if (w.c > when('flex')[0]) note = w.c > when('close')[0] ? 'Squeeze, and six jaws close' : w.c < when('over')[0] ? 'The spring opens it again' : '';
+      if (w.c < when('inner')[0]) note = w.c < -2.3 ? 'Squeeze it, and six jaws close on the bolt' : w.c > when('measure')[0] + 0.4 ? 'Tolerances: loose, medium, tight' : w.c > when('lift')[0] ? 'Taking it apart' : 'Let go, and a spring opens it';
+      if (w.c > when('flex')[0]) note = w.c > when('close')[0] ? 'Squeeze, and six jaws close' : w.c < when('over')[0] + 0.3 ? 'The spring opens it again' : 'Back to the bolt';
       const shot = t < 0 ? come(t * INTRO) : path(t);
       shot.az -= (spin * 180) / Math.PI;
       return { shot, note, still: 'all of it' };

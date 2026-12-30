@@ -1,14 +1,16 @@
 // Cylinder 5, binder jetting. As soon as the scene opens, the printer finishes the project's title by
 // itself: a roller spreads the last layer of steel powder, the head comes back and prints the letters
 // into it, and they are lifted out of the bed. From then on scrolling takes over: the letters are
-// sintered, then the separator comes out of the same powder and is cut open.
+// sintered, then the separator comes out of the same powder and is cut open. At the end it grows into
+// its full size, one of dozens in a pressure vessel.
 import * as THREE from 'three';
 import { bar, contour, rounded, TAU } from '../geometry.js';
 import { box, cyl } from '../toy.js';
 import { byId } from '../content.js';
 import { lerp, inv, clamp, smooth, seeded } from '../kit.js';
 import { stage, paint, solid, join, drawn, track, pause } from './stage.js';
-import { cyclone } from './cyclone.js';
+import { cyclone, SLIM } from './cyclone.js';
+import { vessel, TUBE } from './vessel.js';
 
 const BED = [4.5, 3.5], DEEP = 0.46, RIM = 0.42, FLOOR = -4.3, PARK = BED[0] / 2 + RIM + 0.62;
 const ROLL = [0.1, 1.05], JET = [1.15, 2.35], LIFT = [2.7, 3.7], END = 3.8; // seconds: the roller goes one way, the head comes back, the title rises
@@ -36,14 +38,20 @@ async function title() {
   return { letters: join(shapes).rotateX(-Math.PI / 2), picture: new THREE.CanvasTexture(c) };
 }
 
-// Sintering; the separator rises, is cut open, and gas and droplets come in; the vanes; the ring and the supports; all of it.
-export const intro = END, steps = [[[0.16, 3.4], [0.34, 3.6, 'An axial-flow cyclone separator'], [0.45, 2.4, 'An axial-flow cyclone separator'], [0.57, 3, 'takes liquid out of a gas stream without any moving parts']], [[0.68, 2.4, 'The curved vanes and rounded channels inside']], [[0.79, 2.4, 'shortened the separator ring'], [0.89, 2.4, 'used fewer and thicker supports']], [[1, 2.6]]];
+// Sintering; the separator rises, is cut open, and gas and droplets come in; the vanes; the ring, the supports and the
+// channels; the small version, the tube that it is at full size, many of those on one plate, and the vessel around them.
+export const intro = END, steps = [
+  [[0.16, 3.4], [0.34, 4, 'An axial-flow cyclone separator'], [0.45, 2.4, 'An axial-flow cyclone separator'], [0.57, 3, 'takes liquid out of a gas stream without any moving parts']],
+  [[0.68, 2.6, 'The curved vanes and rounded channels inside']],
+  [[0.79, 2.6, 'shortened the separator ring'], [0.89, 2.6, 'used fewer and thicker supports'], [1, 2.6, 'rounded the interior channels']],
+  [[1.1, 2.8, 'We printed a small version'], [1.2, 3.2], [1.32, 4.2], [1.46, 4.6, 'what better geometry is worth to a customer']],
+];
 
 export default async function jet(ctx) {
   const { scene, camera } = stage(ctx, { wall: '#1a1d20', glow: '#4d545a', mirror: '#8f989f', floor: FLOOR, lamp: [-4, 9, 5], reach: 4.6, shade: 0.5, power: 2.6, map: 1536 });
   await pause();
   const rand = seeded(5), { letters, picture } = await title(), rig = new THREE.Group(); scene.add(rig);
-  const dark = paint('#2d3338', 0.42, 0.55), mid = paint('#59636a', 0.36, 0.7), steel = paint('#dfe4e7', 0.16, 1), orange = paint('#c23a00', 0.45, 0, { envMapIntensity: 0.5 });
+  const dark = paint('#2d3338', 0.42, 0.55), mid = paint('#59636a', 0.36, 0.7), steel = paint('#d3d9dd', 0.34, 1), orange = paint('#c23a00', 0.45, 0, { envMapIntensity: 0.5 });
 
   await pause();
   // ---- The printer: a cabinet with the powder bed in its top, two rails, and a carriage with a
@@ -71,19 +79,18 @@ export default async function jet(ctx) {
   // In the middle the print head, a bar of nozzles, and a roller at either side.
   solid(join([box(0.5, 0.26, long + 0.3, 0.07).translate(0, 0.58, 0), box(1.62, 0.12, 0.34, 0.03).translate(0, 0.36, bz + 0.3), box(1.62, 0.12, 0.34, 0.03).translate(0, 0.36, -bz - 0.3), box(0.4, 0.2, 0.2, 0.03).translate(0, 0.46, bz + 0.3), box(0.4, 0.2, 0.2, 0.03).translate(0, 0.46, -bz - 0.3)]), dark, carriage);
   solid(box(0.26, 0.14, BED[1] - 0.06, 0.02).translate(0, 0.4, 0), mid, carriage); solid(box(0.38, 0.035, long - 0.6, 0.015).translate(0, 0.72, 0), orange, carriage);
-  const eye = new THREE.MeshBasicMaterial({ color: '#ff7a1a' }); solid(box(0.1, 0.03, BED[1] - 0.1, 0.01).translate(0, 0.33, 0), eye, carriage).castShadow = false;
-  // Fine flutes in the rollers, so that one can see them turn.
-  const flutes = drawn(256, 4, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 4); for (let i = 0; i < 16; i++) { g.fillStyle = '#4d565c'; g.fillRect(i * 16, 0, 5, 4); } });
-  const fluted = paint('#e8ecee', 0.24, 0.9, { map: flutes }), ROLLER = 0.155, rollers = [-1, 1].map((s) => { const r = solid(new THREE.CylinderGeometry(ROLLER, ROLLER, BED[1] - 0.02, 40, 1, true).rotateX(Math.PI / 2), fluted, carriage, [s * 0.62, ROLLER, 0]); solid(join([cyl(0.05, long + 0.24, { seg: 14 }), cyl(ROLLER - 0.004, BED[1] - 0.026, { seg: 40 })]).rotateX(Math.PI / 2), steel, r); return r; });
+  const lit = new THREE.Color('#ff7a1a'), unlit = new THREE.Color('#5b2a08'), eye = new THREE.MeshBasicMaterial(); solid(box(0.1, 0.03, BED[1] - 0.1, 0.01).translate(0, 0.33, 0), eye, carriage).castShadow = false;
+  // The rollers are smooth: stripes on something that spins this fast would only flash.
+  const ROLLER = 0.155, rollers = [-1, 1].map((s) => solid(join([cyl(0.05, long + 0.24, { seg: 14 }), cyl(ROLLER, BED[1] - 0.02, { seg: 48, b: 0.012 })]).rotateX(Math.PI / 2), steel, carriage, [s * 0.62, ROLLER, 0]));
   // The powder that the roller pushes along: a long, uneven mound.
   const mound = new THREE.PlaneGeometry(1, 1, 12, 90), spot = mound.attributes.position, lump = Array.from({ length: 24 }, () => [rand() * 6.3, 2 + rand() * 22, rand()]);
   for (let i = 0; i < spot.count; i++) { const a = (spot.getX(i) + 0.5) * Math.PI, z = -spot.getY(i) * (BED[1] - 0.05), r = 0.115 + lump.reduce((q, [p, f, k]) => q + 0.0035 * k * Math.sin(z * f + p + a * k * 2), 0); spot.setXYZ(i, -Math.cos(a) * r * 1.9, Math.sin(a) * r, z); }
   mound.computeVertexNormals(); const heap = solid(mound, paint('#b4b9bc', 0.95, 0, { map: grain, side: THREE.DoubleSide }), carriage);
   // Binder on its way from the nozzles to the powder.
-  const jets = new THREE.Mesh(new THREE.PlaneGeometry(BED[1] - 0.2, 0.32).rotateY(Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { time: { value: 0 }, inked, at: { value: 0 } },
+  const jets = new THREE.Mesh(new THREE.PlaneGeometry(BED[1] - 0.2, 0.32).rotateY(Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { inked, at: { value: 0 } },
     vertexShader: 'varying vec2 v; varying float z; void main() { v = uv; z = position.z; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec2 v; varying float z; uniform float time, at; uniform sampler2D inked;
-      void main() { float on = texture2D(inked, vec2(at / ${BED[0].toFixed(2)} + 0.5, 0.5 - z / ${BED[1].toFixed(2)})).a, line = smoothstep(0.5, 0.2, abs(fract(z * 26.0) - 0.5)), drop = smoothstep(0.35, 0.5, fract(v.y * 3.0 + time * 9.0 + fract(sin(floor(z * 26.0) * 91.7) * 437.5))); gl_FragColor = vec4(1.0, 0.62, 0.3, on * line * drop * 0.9); }` }));
+    fragmentShader: `varying vec2 v; varying float z; uniform float at; uniform sampler2D inked;
+      void main() { float on = textureLod(inked, vec2(at / ${BED[0].toFixed(2)} + 0.5, 0.5 - z / ${BED[1].toFixed(2)}), 6.0).a, w = fwidth(z * 20.0), line = mix(0.62 + 0.38 * cos(z * 125.66), 0.62, smoothstep(0.12, 0.35, w)); gl_FragColor = vec4(1.0, 0.62, 0.3, on * line * mix(0.35, 0.8, v.y)); }` }));
   jets.position.y = 0.16; carriage.add(jets);
 
   // ---- The letters: brown green part first, then glowing, then steel.
@@ -94,12 +101,14 @@ export default async function jet(ctx) {
 
   // Loose powder: a cloud that is drawn off sideways, and powder pouring off what comes out of the bed.
   const spots = (n, f) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: n }, f).flat(), 3)); return g; };
-  const dusty = (g, vertex) => { const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 }, time: { value: 0 }, base: { value: 0 } }, vertexShader: `uniform float k, time, base; varying float a; void main() { vec3 p = position; ${vertex} vec4 e = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * e; gl_PointSize = clamp(46.0 / -e.z, 1.5, 5.0); }`, fragmentShader: 'varying float a; void main() { if (a < 0.02 || length(gl_PointCoord - 0.5) > 0.5) discard; gl_FragColor = vec4(0.74, 0.76, 0.78, a); }' })); m.frustumCulled = false; scene.add(m); return m; };
+  const dusty = (g, vertex) => { const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 }, time: { value: 0 }, base: { value: 0 } }, vertexShader: `uniform float k, time, base; varying float a; void main() { vec3 p = position; ${vertex} vec4 e = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * e; gl_PointSize = clamp(95.0 / -e.z, 3.5, 10.0); }`, fragmentShader: 'varying float a; void main() { float soft = smoothstep(0.5, 0.05, length(gl_PointCoord - 0.5)); if (a * soft < 0.01) discard; gl_FragColor = vec4(0.74, 0.76, 0.78, a * soft * 0.55); }' })); m.frustumCulled = false; scene.add(m); return m; };
   const cloud = dusty(spots(1500, () => [(rand() - 0.5) * BED[0], rand(), (rand() - 0.5) * BED[1]]), 'float l = clamp(k * 1.9 - p.y * 0.9, 0.0, 1.0); a = l * (1.0 - l) * 3.4; p = vec3(p.x + l * l * (3.4 + p.y * 2.0), 0.02 + l * (0.3 + 1.6 * p.y) + 0.12 * sin(p.z * 9.0 + l * 5.0), p.z);');
   const pour = dusty(spots(1300, () => { const q = rand() * TAU, r = lerp(0.35, 1.75, Math.sqrt(rand())); return [r * Math.sin(q), rand(), r * Math.cos(q)]; }), 'float l = fract(p.y + time * 0.9); a = k * (1.0 - l) * step(base, base + 3.0 * (1.0 - l * l) * p.y) * 0.9; p.y = base + 2.6 * fract(p.y * 7.31) * k * (1.0 - l * l);');
 
   await pause();
   const part = await cyclone(); scene.add(part.group);
+  await pause();
+  const plant = await vessel(rand, { section: part.section, dark, mid }), BIG = SLIM / TUBE; scene.add(plant.group);
   const show = track([
     [0, { at: [0, 0, 0.1], az: -26, el: 40, w: 5.6, h: 4.8 }],
     [ROLL[1], { at: [-0.1, 0, 0.1], az: -34, el: 31, w: 5.3, h: 4.4 }],
@@ -117,18 +126,22 @@ export default async function jet(ctx) {
     [0.79, { at: [0.35, 2.05, 0], az: 14, el: 17, w: 1.9, h: 1.9 }],
     [0.89, { at: [0.3, 1.15, 0], az: 46, el: 13, w: 3, h: 3.2 }],
     [1, { at: [0, 1.4, 0], az: 58, el: 16, w: 4.3, h: 4.6 }],
+    [1.1, { at: [0, 1.35, 0], az: 32, el: 19, w: 4.2, h: 4.2 }],
+    [1.2, { at: [0, 2.45, 0], az: 20, el: 15, w: 4.2, h: 6.2 }],
+    [1.32, { at: [0, 0.6, 0], az: 14, el: 27, w: 5.6, h: 4.8 }],
+    [1.46, { at: [-0.18, -1.32, 0], az: 16, el: 17, w: 3.3, h: 6.6 }],
   ]);
 
   return {
-    scene, camera, turns: [0.4, 1], hint: 'Drag to turn it',
+    scene, camera, turns: [0.4, 1.5], hint: 'Drag to turn it',
     update({ t, time, spin = 0 }) {
       // The intro: the printer finishes the title.
       const c = Math.min(END, (t + 1) * END), back = c > ROLL[1], way = back ? 1 : -1, x = back ? lerp(-PARK, PARK, smooth(...JET, c)) : lerp(PARK, -PARK, smooth(...ROLL, c)), done = c >= JET[1], up = smooth(ROLL[1] - 0.05, JET[0], c);
       // Before the roller lies the print of the layer below, behind it fresh powder, and behind the head the new print.
       carriage.position.x = x; edge.value.set(back ? (done ? 9 : x) : -9, back ? 9 : 0.62 - x, way, back ? 0 : 1);
-      rollers.forEach((r) => { r.position.y = ROLLER + 0.08 * up; r.rotation.z = (back ? 0.3 : 1.6) * x / ROLLER; });
-      heap.visible = !back && x < bx - 0.3 && x > 0.9 - bx; heap.position.set(-0.94, 0.02, 0); heap.scale.setScalar(lerp(0.75, 1.15, inv(-bx, bx, x)));
-      jets.visible = back && Math.abs(x) < bx; jets.material.uniforms.time.value = time; jets.material.uniforms.at.value = x; eye.color.set(back && !done ? '#ff7a1a' : '#5b2a08');
+      for (const r of rollers) r.position.y = ROLLER + 0.08 * up;
+      const pile = lerp(0.8, 1.15, inv(-bx, bx, x)) * smooth(bx + 0.35, bx - 0.9, x) * smooth(0.55 - bx, 1.7 - bx, x); heap.visible = !back && pile > 0.01; heap.position.set(-0.94 + 0.1 * (1 - pile), 0.004, 0); heap.scale.set(pile, pile, 1);
+      jets.visible = back && Math.abs(x) < bx; jets.material.uniforms.at.value = x; eye.color.copy(unlit).lerp(lit, back ? smooth(PARK, PARK - 0.4, Math.abs(x)) : 0);
 
       const dug = smooth(JET[1] - 0.05, LIFT[0] + 0.1, c), gone = inv(JET[1] - 0.1, LIFT[0] + 0.55, c);
       cloud.visible = gone > 0 && gone < 1; cloud.material.uniforms.k.value = gone; powder.position.y = -dug * DEEP - 0.002 * (1 - dug); if (dug > 0) edge.value.set(-9, 9, 1, 0);
@@ -141,11 +154,18 @@ export default async function jet(ctx) {
 
       // The separator comes out of the same bed, then the printer goes.
       const rise = smooth(0.225, 0.325, t), sink = smooth(0.34, 0.42, t); rig.position.y = -4.6 * sink; rig.visible = sink < 1;
-      part.group.visible = rise > 0; part.group.position.y = lerp(-3.4, 0.05, rise); part.group.rotation.y = lerp(-1.1, 0, rise) + spin;
+      // It turns once while it closes and grows. Then it is one of the tubes of the vessel, and the view draws back from it.
+      const full = t > 1.2, big = (2.6 / BIG) ** smooth(1.2, 1.32, t) * (1 / 2.6) ** smooth(1.32, 1.46, t), away = smooth(1.3, 1.46, t) * big * BIG, c1 = Math.cos(spin), s1 = Math.sin(spin), [px, pz] = plant.ours, at = [px * c1 + pz * s1, pz * c1 - px * s1];
+      part.group.visible = rise > 0; part.group.position.set(at[0] * away, lerp(-3.4, 0.05, rise), at[1] * away); part.group.rotation.y = lerp(-1.1, 0, rise) + spin + TAU * smooth(1.03, 1.19, t); part.group.scale.setScalar(big);
+      plant.group.visible = full;
+      if (full) {
+        plant.group.scale.setScalar(big * BIG); plant.group.rotation.y = spin; plant.group.position.set(at[0] * (away - big * BIG), 0.05, at[1] * (away - big * BIG));
+        plant.update({ grow: smooth(1.2, 1.265, t), stand: inv(1.235, 1.318, t), hang: inv(1.325, 1.4, t), shut: inv(1.36, 1.445, t), blow: smooth(1.425, 1.46, t), time });
+      }
       pour.visible = (lift > 0 && lift < 1) || (rise > 0 && rise < 1); pour.material.uniforms.k.value = lift < 1 ? Math.sin(Math.PI * lift) * 0.5 : Math.sin(Math.PI * rise); pour.material.uniforms.time.value = time; pour.material.uniforms.base.value = -DEEP;
-      if (rise > 0) part.update({ open: smooth(0.37, 0.445, t), blow: smooth(0.452, 0.53, t), water: smooth(0.475, 0.565, t), time });
-      const note = c < ROLL[1] ? 'Rolling out the last layer of powder' : !done ? 'Printing the last layer' : c < END - 0.4 && t < 0.02 ? 'Out of the powder' : heat < 0.05 ? 'Green part' : t < 0.17 ? (heat < 0.6 ? 'Sintering: the part shrinks' : 'Solid steel') : t < 0.35 ? 'The separator, printed in one piece' : t < 0.452 ? 'Cut open' : t < 0.58 ? 'Gas and droplets come in from below' : t < 0.69 ? 'The spin throws the droplets against the wall' : t < 0.8 ? 'The water climbs over the rim' : t < 0.9 ? 'Then it falls back down around the outside' : 'The clean gas goes straight on';
-      return { shot: t < 0 ? show(c) : path(t), note, still: c >= END && (rise === 0 || (rise === 1 && t < 0.45)) ? 'metal' : '' };
+      if (rise > 0) part.update({ open: smooth(0.37, 0.445, t) * (1 - smooth(1.02, 1.075, t)), blow: smooth(0.452, 0.53, t) + smooth(1, 1.04, t), wet: smooth(0.475, 0.565, t) * (1 - smooth(1, 1.035, t)), slim: smooth(1.105, 1.19, t), time });
+      const note = c < ROLL[1] ? 'Rolling out the last layer of powder' : !done ? 'Printing the last layer' : c < END - 0.4 && t < 0.02 ? 'Out of the powder' : heat < 0.05 ? 'Green part' : t < 0.17 ? (heat < 0.6 ? 'Sintering: the part shrinks' : 'Solid steel') : t < 0.35 ? 'The separator, printed in one piece' : t < 0.452 ? 'Cut open' : t < 0.58 ? 'Gas and droplets come in from below' : t < 0.69 ? 'The vanes make them spin' : t < 0.8 ? 'The droplets hit the walls of the turnaround' : t < 0.9 ? 'Then they fall back down around the outside' : t < 1.01 ? 'The clean gas goes straight on' : t < 1.11 ? 'The small version we printed' : t < 1.21 ? 'It grows into the full-size version' : t < 1.33 ? 'Many of them work side by side' : 'Installed in a multi-cyclone separator';
+      return { shot: t < 0 ? show(c) : path(t), note, still: c >= END && (rise === 0 || (rise === 1 && t < 0.45) || (t > 1.04 && t < 1.42)) ? 'metal' : '' };
     },
   };
 }

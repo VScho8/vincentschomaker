@@ -101,9 +101,17 @@ export const MARBLE = /* glsl */`
     col = mix(col, tone(row, 3), smoothstep(0.72, 0.94, c) * 0.92);
     float fold = 1.0 - abs(sin(p.x * 2.3 + p.y * 1.4)), vein = fold * fold; vein *= vein; vein *= vein;
     return mix(col, tone(row, 4), vein * 0.62 * smoothstep(0.1, 0.7, b + a * 0.4));
+  }
+  // From one set of colours to another, k from 0 to 1: the plastic is stirred, and the new colours come up in it here sooner and there later.
+  vec3 dyed(vec3 p, float was, float now, float part, float k) {
+    if (k >= 1.0) return marble(p, now, part);
+    p += 0.17 * sin(3.1416 * k) * sin(p.yzx * 3.1 + vec3(0.0, 2.0, 4.0) + k * 5.0);
+    float late = 0.5 + 0.25 * sin(p.x * 2.3 + 1.7 * sin(p.z * 2.9)) + 0.25 * sin(p.z * 3.1 - p.x * 1.4 + 2.2 * sin(p.y * 2.0));
+    return mix(marble(p, was, part), marble(p, now, part), smoothstep(0.0, 1.0, k * 1.7 - late * 0.7));
   }`;
 
-export const paintJob = { seed: { value: 1 }, last: { value: 1 }, wipe: { value: 9 }, palette: { value: palette } };
+// `seed` picks the colours and their pattern, `last` those from before, and `dyeing` says how far the change is.
+export const paintJob = { seed: { value: 1 }, last: { value: 1 }, dyeing: { value: 1 }, palette: { value: palette } };
 
 export function marbled({ instanced = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0, envMapIntensity: 1.1 });
@@ -111,15 +119,13 @@ export function marbled({ instanced = false } = {}) {
     Object.assign(s.uniforms, paintJob, m.userData.uniforms);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute float part; varying float vPart; varying vec3 vAt; ${instanced ? 'attribute float hue; varying float vHue;' : ''}`)
+        attribute float part; varying float vPart; varying vec3 vAt; ${instanced ? 'attribute vec2 hue; varying vec2 vHue;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvPart = part; vAt = position; ${instanced ? 'vHue = hue;' : ''}`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vPart; varying vec3 vAt; ${instanced ? 'varying float vHue;' : 'uniform float seed, last, wipe, melt;'}\n${MARBLE}`)
+      .replace('#include <common>', `#include <common>\nvarying float vPart; varying vec3 vAt; uniform float dyeing; ${instanced ? 'varying vec2 vHue;' : 'uniform float seed, last, melt;'}\n${MARBLE}`)
       .replace('#include <color_fragment>', instanced
-        ? 'diffuseColor.rgb = marble(vAt, vHue, vPart);'
-        : `float line = vAt.x + 0.25 * sin(vAt.z * 7.0 + vAt.y * 5.0) - wipe;
-           diffuseColor.rgb = marble(vAt, line < 0.0 ? seed : last, vPart);
-           diffuseColor.rgb += vec3(1.0, 0.9, 0.7) * smoothstep(0.09, 0.0, abs(line)) * 0.8;`)
+        ? 'diffuseColor.rgb = dyed(vAt, vHue.y, vHue.x, vPart, dyeing);'
+        : 'diffuseColor.rgb = dyed(vAt, last, seed, vPart, dyeing);')
       .replace('#include <emissivemap_fragment>', instanced ? '' : 'totalEmissiveRadiance += (diffuseColor.rgb * 0.6 + vec3(1.0, 0.28, 0.04) * 0.75) * melt;');
   };
   m.userData.uniforms = instanced ? {} : { melt: { value: 0 } };

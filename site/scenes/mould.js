@@ -13,7 +13,7 @@ import { roofHalf, endMill, runners, SPRUE, RUNNER, SIDE, PART } from './mill.js
 
 const LEFT = 1, FLOOR = -1.09, OPEN = 3.7;               // length of the sprue, the bench, how far the mould opens
 const WAY = 1.55, FULL = LEFT + WAY + 2.05;              // how far the plastic runs: in the channels, in all
-const SHOTS = [{ from: 0.455, to: 0.575, fill: LEFT + WAY + 0.98, seed: 1.2, set: 'Default settings', note: 'Short shot' }, { from: 0.575, to: 0.685, fill: FULL, seed: 3.4, set: 'Hotter and longer', note: 'Flash', flash: 1 }, { from: 0.685, to: 0.8, fill: FULL, seed: 4.1, set: 'Tuned settings', note: 'Good part' }];
+const SHOTS = [{ from: 0.455, to: 0.575, fill: LEFT + WAY + 0.98, set: 'Default settings', note: 'Short shot' }, { from: 0.575, to: 0.685, fill: FULL, set: 'Hotter and longer', note: 'Flash', flash: 1 }, { from: 0.685, to: 0.8, fill: FULL, set: 'Tuned settings', note: 'Good part' }];
 // The drawing; its parting line; toolpath, roughing, finishing, runners; three shots; the wheels, and all 24 cars.
 export const intro = 5.4, steps = [[[0.045, 2.2, 'create a toy racecar']], [[0.115, 2.4, 'the parting line to pass through them']], [[0.195, 2.6, 'we designed the toolpaths'], [0.3, 3.6, '3/4" end mills for bulk removal'], [0.4, 3.6, '1/16" for the car\'s intricate details'], [0.436, 1.8, 'Vents were added']],
   [[0.563, 4.8, 'our first runs at default parameters produced short shots'], [0.674, 4.8, 'raising the melt temperature and injection time then introduced flash'], [0.8, 4.8, 'we iterated until the parameters gave consistent results']], [[0.93, 4, 'tangible, functional parts'], [1, 3, 'a finished product and a great souvenir']]];
@@ -100,10 +100,13 @@ export default async function mould(ctx) {
 
   await pause();
   // The 24 finished cars. The first one is the car from the mould.
-  const hue = new Float32Array(23), others = wholeCar({ flap: false }), fleet = new THREE.InstancedMesh(others, marbled({ instanced: true }), 23), slots = [];
+  const hue = new Float32Array(46), others = wholeCar({ flap: false }), fleet = new THREE.InstancedMesh(others, marbled({ instanced: true }), 23), slots = [];
   for (let j = 0; j < 6; j++) for (let i = 0; i < 4; i++) if (i || j) slots.push([-i * 3.75 - (j % 2) * 0.6, -j * 2.25, i * 0.13 + rand() * 0.3]);
-  const dye = () => { for (let i = 0; i < 23; i++) hue[i] = Math.floor(rand() * 8) + rand(); }; dye();
-  others.setAttribute('hue', new THREE.InstancedBufferAttribute(hue, 1)); fleet.castShadow = fleet.receiveShadow = true; fleet.frustumCulled = false; scene.add(fleet);
+  // Colours: those of the three shots, now and before, and for every other car the same as a pair. New ones fade in.
+  const FADE = 1.9, any = () => Math.floor(rand() * 8) + rand(); let dyes = [1.2, 3.4, 4.1], were = dyes, again = false;
+  const dye = () => { for (let i = 0; i < 23; i++) { hue[i * 2 + 1] = hue[i * 2]; hue[i * 2] = any(); } }; dye(); dye();
+  const recolour = () => { if (paintJob.dyeing.value < 1) { again = true; return; } dye(); others.attributes.hue.needsUpdate = true; were = dyes; dyes = dyes.map(any); paintJob.dyeing.value = 0; };
+  others.setAttribute('hue', new THREE.InstancedBufferAttribute(hue, 2)); paintJob.dyeing.value = 1; fleet.castShadow = fleet.receiveShadow = true; fleet.frustumCulled = false; scene.add(fleet);
   const grounded = contact(scene, 4.4, 2.6, [0, FLOOR, 0], 0.42);
 
   const path = track([
@@ -133,8 +136,9 @@ export default async function mould(ctx) {
     [intro, { at: [0, 0.75, 0], az: -46, el: 22, w: 4.7, h: 3.4 }],
   ]);
   return {
-    scene, camera, action: { label: 'New colours', from: 0.47, run() { dye(); others.attributes.hue.needsUpdate = true; SHOTS[2].seed = Math.floor(rand() * 8) + rand(); } },
+    scene, camera, action: { label: 'New colours', from: 0.47, run: recolour },
     update({ t, time, dt }) {
+      if (paintJob.dyeing.value < 1) { paintJob.dyeing.value = Math.min(1, paintJob.dyeing.value + dt / FADE); if (again && paintJob.dyeing.value === 1) { again = false; recolour(); } }
       // Drawing, then block, toolpath and milling.
       const gone = smooth(0.118, 0.155, t), here = smooth(0.116, 0.166, t), away = smooth(0.815, 0.86, t);
       cad.visible = gone < 1; cad.position.y = 0.55 + 0.4 * gone; cad.rotation.y = lerp(FACING, -0.15, smooth(0, 0.045, t)) + 0.45 * smooth(0.045, 0.115, t);
@@ -164,7 +168,7 @@ export default async function mould(ctx) {
       top.visible = t > 0.437 && away < 1; top.position.set(-9 * away, lerp(OPEN + 2.6 * (1 - smooth(0.437, 0.456, t)), 0, shut), 0);
       alu.opacity = lerp(1, 0.13, clear); frame.opacity = 0.75 * clear; alu.depthWrite = clear < 0.05; cope.castShadow = clear < 0.5; barrel.position.y = lerp(1.7, 0.98, down); plunger.position.y = lerp(0, -1.1 * (shot.fill / FULL), pour) * (1 - smooth(0.6, 0.9, k));
       const lift = smooth(0.6, 0.76, k), leave = last ? 0 : smooth(0.9, 1, k) ** 1.4, snap = last ? smooth(0.802, 0.835, t) : 0, land = smooth(0.83, 0.88, t);
-      shell.visible = k > 0.2 || t >= 0.8; gate.visible = shell.visible && snap < 1; flash.visible = shell.visible && !!shot.flash && k > 0.4; paintJob.seed.value = shot.seed;
+      shell.visible = k > 0.2 || t >= 0.8; gate.visible = shell.visible && snap < 1; flash.visible = shell.visible && !!shot.flash && k > 0.4; paintJob.seed.value = dyes[n]; paintJob.last.value = were[n];
       fill.value = t >= SHOTS[2].to || (k > 0.47 && shot.fill === FULL) ? 9 : Math.min(shot.fill, FULL * pour);
       car.position.set(-9 * leave, lerp(PART, 1.9, lift) - land * (1.9 - FLOOR), 0); car.rotation.set(t < SHOTS[2].to ? -Math.PI * (1 - smooth(0.62, 0.78, k)) : 0, last ? 0 : 2.75 * smooth(0.66, 0.9, k), 0); // the empty side turns to the front
       gate.position.set(-9 * snap ** 2.4, 0.5 * snap * (1 - snap), 1.6 * smooth(0, 0.45, snap)); gate.rotation.y = -0.5 * snap;
@@ -176,7 +180,7 @@ export default async function mould(ctx) {
       const s = (t + 1) * intro, race = t < 0; rubber.visible = race && s < SCAN[1]; pane.visible = race && s > SCAN[0]; still.constant = made.constant = 1e4;
       if (race) {
         const at = racing(s), swept = lerp(1.95, -1.75, smooth(...SCAN, s)), rise = lerp(FLOOR, 0.55, smooth(SCAN[0] + 0.3, intro, s)), nx = Math.cos(at.facing), nz = -Math.sin(at.facing), mid = nx * at.x + nz * at.z;
-        paintJob.seed.value = SHOTS[2].seed; shell.visible = s < SCAN[1]; gate.visible = flash.visible = false; car.position.set(at.x, rise, at.z); car.rotation.set(0, at.facing, 0); fill.value = 9;
+        paintJob.seed.value = dyes[2]; paintJob.last.value = were[2]; shell.visible = s < SCAN[1]; gate.visible = flash.visible = false; car.position.set(at.x, rise, at.z); car.rotation.set(0, at.facing, 0); fill.value = 9;
         wheels.forEach((w, j) => { const o = WHEELS[j]; w.visible = s < SCAN[1]; w.position.set(o.x, o.y, o.z); w.rotation.z = -at.roll; });
         cad.visible = s > SCAN[0]; cad.position.y = rise; cad.rotation.y = at.facing;
         if (s > SCAN[0]) { still.normal.set(nx, 0, nz); still.constant = -swept - mid; made.normal.set(-nx, 0, -nz); made.constant = swept + mid; }
@@ -191,7 +195,7 @@ export default async function mould(ctx) {
       if (wide > 0) { slots.forEach(([x, z, late], i) => fleet.setMatrixAt(i, M.makeTranslation(x - 24 * (1 - smooth(0, 1, clamp(inv(0.93, 0.99, t) * 1.7 - late))), FLOOR, z))); fleet.instanceMatrix.needsUpdate = true; }
       const reach = lerp(4.6, 12, race ? 1 - smooth(1.6, 2.6, s) : wide), c = sun.shadow.camera; if (c.right !== reach) { c.left = c.bottom = -reach; c.right = c.top = reach; c.updateProjectionMatrix(); }
       const note = t < 0.047 ? (race && s > SCAN[0] - 0.1 ? 'How are toys like this made?' : 'A toy race car') : t < 0.118 ? 'Parting line through the wheel pins' : t < 0.198 ? 'Toolpath' : t < 0.302 ? 'Roughing' : t < 0.402 ? 'Finishing' : t < 0.44 ? 'Runners and vents' : t < 0.803 ? (k > 0.52 ? shot.note : shot.set) : t < 0.935 ? 'Wheels: press fit' : '24 complete cars';
-      return { shot: race ? come(s) : path(t), note, still: t < 0.19 || t > 0.47 ? SHOTS[2].seed : '' };
+      return { shot: race ? come(s) : path(t), note, still: (t < 0.19 || t > 0.47) && paintJob.dyeing.value === 1 ? dyes[2] : '' };
     },
   };
 }

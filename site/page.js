@@ -65,7 +65,7 @@ function project({ k, n, project: p }) {
   const parts = [[make('header', {}, make('p', { className: 'label', textContent: p.tag }), make('h2', { textContent: p.title, tabIndex: -1 }), make('p', { className: 'line', textContent: p.line })), zoom(picture(p.cover, { className: 'cover' }), p.cover), metaList(p)]];
   for (const item of p.body) { if (item.type === 'h') parts.push([]); parts.at(-1).push(block(item)); }
   const article = make('article', { id: p.id, className: 'project', hidden: true }, still(p, { className: 'still' }),
-    ...parts.map((list) => make('section', { className: 'part' }, make('div', { className: 'hold' }, ...list))),
+    ...parts.map((list) => make('section', { className: 'part' }, ...list)),
     make('footer', { className: 'go' }, button('#projects', 'Back to projects', 'left', 'button light'), on));
   article.dataset.n = n;
   return article;
@@ -83,8 +83,8 @@ export function buildPage() {
   $('main').append(...order.map(project));
   document.body.prepend(header());
   document.body.append(wait(), charge(),
-    make('div', { className: 'below' }, // what the scene shows, and what can be tried there
-      make('p', { className: 'caption', ariaHidden: 'true' }, html('<svg class="ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9" pathLength="1"/></svg>'), make('span')),
+    make('div', { className: 'below' }, // what the scene shows and how far it is, and what can be tried there
+      make('p', { className: 'caption', ariaHidden: 'true' }, make('span'), make('span', { className: 'track' })),
       make('p', { className: 'hint' }, make('span')), make('button', { className: 'act', type: 'button' })),
     make('div', { className: 'pedal' }, throttle()));
 }
