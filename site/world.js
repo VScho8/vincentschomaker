@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { order } from './page.js';
 import { route, show } from './route.js';
 import { Charge } from './type.js';
-import { Story, keep } from './story.js';
+import { Story } from './story.js';
 import { lerp, inv, smooth, damp, coarse, CONTEXT, Quality } from './kit.js';
 import { look, shoot } from './view.js';
 import { light } from './studio.js';
@@ -36,7 +36,7 @@ const FLY = 0.7, READ = 1.6, SPARK = 2.4, OPEN = 3.3, LET = 0.34, SHUT = 0.85, B
 const BURN = { mist: 0, arc: 0, grow: 1, ash: 0, fade: 1 }, FRESH = { mist: 1.9, arc: 0, grow: 0, ash: 0, fade: 1 }, SMOKE = { mist: 0, arc: 0, grow: 1, ash: 1, fade: 1 };
 
 const html = document.documentElement, $ = (s) => document.querySelector(s);
-const canvas = $('#view'), overview = $('.overview'), pin = $('.pin'), caption = $('.caption'), pedal = $('.pedal'), RAD = Math.PI / 180;
+const canvas = $('#view'), overview = $('.overview'), pin = $('.pin'), caption = $('.caption'), track = $('.track'), pedal = $('.pedal'), RAD = Math.PI / 180;
 const stops = order.map(({ n, project }) => ({
   n, c: CYL[n - 1], id: project.id, title: project.title, aim: 0, heat: 0,
   article: document.getElementById(project.id), card: $(`.card[data-n="${n}"]`), bore: $(`.bores [data-n="${n}"]`), lead: document.querySelectorAll(`.leads [data-n="${n}"] path`), sign: $(`.mark [data-n="${n}"]`),
@@ -54,7 +54,8 @@ function layout() {
     // The scene gets what the text leaves free: the left of a wide window, the top of a narrow one. A
     // heading counts as read once it has come up a third of the way.
     const { article, steps, intro } = stops.find((s) => s.id === route.id), high = parseFloat(getComputedStyle(article).paddingTop);
-    room = split ? { x: 0, y: 0, w: W - article.offsetWidth, h: H, cut: H } : { x: 0, y: 56, w: W, h: high - 56, cut: high };
+    // On phones the model stands above the caption, which lies over the lowest part of the picture.
+    const low = H <= 520; room = split ? { x: 0, y: low ? 54 : 0, w: W - article.offsetWidth, h: low ? H - 112 : H, cut: H } : { x: 0, y: 56, w: W, h: (high - 56) * 0.8, cut: high };
     story.lay(article, shut ? null : steps, { view: H, intro, ...(split ? { top: 76, line: H * 0.66 } : { top: high + 34, line: high + (H - high) * 0.7 }) });
     return;
   }
@@ -113,7 +114,7 @@ function nearPose(q, push = 0) {
 const pace = (y) => between([[0, 560], [at.about, 420], [at.over, 120], [at.overEnd, 120], [at.contact, 560], [1e9, 560]], y, lerp);
 
 // ---- One frame
-let titled = false, y = 0, crank = 0, rate = 120, last = 0, tick = 0, running = false, intro = 0, warm = -1, loose = 1, blind = 0, noted = '', cards = 0, seen = 0, calm = 0, rested = 0, drawn = '', resting = false, stood = 0;
+let titled = false, y = 0, crank = 0, rate = 120, last = 0, tick = 0, running = false, intro = 0, warm = -1, loose = 1, blind = 0, noted = null, cards = 0, seen = 0, calm = 0, rested = 0, drawn = '', resting = false, stood = 0;
 const cam = {}, mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 // Where the visitor is: 'home', on the way 'in' to project q, in it ('open'), or on the way 'out'.
 const trip = { phase: 'home', q: null, next: null, clock: 0, since: 0, pace: 1, hole: 0, hurry: 1, from: null, aside: 0, late: false };
@@ -326,10 +327,18 @@ function words(open) {
     const lit = phase === 'home' ? rate > 1500 || since(crank - s.c.at) < 140 : s === q;
     if (s.lit !== lit) { s.lit = lit; s.sign.classList.toggle('on', lit); s.card.classList.toggle('firing', lit); }
   }
-  const note = open ? q.note ?? '' : '';
-  if (note !== noted) { if (note) caption.lastElementChild.textContent = note; caption.classList.toggle('on', !!note); noted = note; }
-  if (open) caption.style.setProperty('--t', story.part.toFixed(3));
+  // The bar is always there while an animation is; a scene without words of its own shows it alone.
+  const note = open ? q.note ?? null : null;
+  if (note !== noted) { if (note) caption.firstElementChild.textContent = note; caption.classList.toggle('on', note !== null); caption.classList.toggle('bare', note === ''); noted = note; }
+  if (open) progress(q);
   pedal.classList.toggle('on', wide && phase === 'home' && y > at.contact - V * 0.35);
+}
+
+// The bar below the caption: how far the animation is. It has a section for the intro and one for every part of the text.
+let barred = null, filled = 0;
+function progress(q) {
+  if (barred !== q.steps) { barred = q.steps; filled = -1; track.replaceChildren(document.createElement('b'), ...story.zones.filter((z) => z.opens && z.r0).map((z) => { const i = document.createElement('i'); i.style.left = `${(z.r0 * 100).toFixed(2)}%`; return i; })); }
+  if (Math.abs(story.done - filled) > 4e-4 || (story.there && story.done !== filled)) track.firstElementChild.style.transform = `scaleX(${(filled = story.done).toFixed(4)})`;
 }
 
 // ---- Loading. A scene is built when its project is picked or pointed at, and on computers also
@@ -346,7 +355,7 @@ async function prepare(q) {
   try {
     const { default: build, steps, intro } = await SCENES[q.id]();
     Object.assign(q, { steps, intro });
-    if (route.id === q.id) keep(q.article, split, layout);
+    if (route.id === q.id) layout();
     const made = await build({ renderer }), { scene, camera: eye } = made;
     shoot(eye, W, H, { x: 0, y: 0, w: W, h: H }, made.update({ t: 0, time: 0, dt: 0.016, mouse, wide: split, open: 0, spin: 0 }).shot);
     await compiled(scene, eye);

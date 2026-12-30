@@ -139,25 +139,29 @@ footer { font-size: 15px; color: var(--grey); }
 .project { position: relative; z-index: 3; overflow-anchor: none; scroll-margin-top: 100vh; min-height: 100vh; padding-top: var(--scene); opacity: 0; transform: translateY(70px); transition: opacity .25s, transform .34s cubic-bezier(.5, 0, .9, .6); }
 .arrived .project { opacity: 1; transform: none; transition: opacity .35s, transform .6s cubic-bezier(.2, .8, .2, 1); }
 .project::before { content: ""; position: absolute; inset: var(--scene) 0 0; z-index: -1; background: var(--paper); }
-/* A part of the text can be longer than what it holds: then that stays in view while the scene moves on. */
-.hold { position: sticky; display: flow-root; }
-.hold > * { margin-inline: var(--gut); }
-.hold > * + * { margin-top: 1.1em; }
-.hold > header { padding-top: 26px; }
+.part { display: flow-root; }
+.part > * { margin-inline: var(--gut); }
+.part > * + * { margin-top: 1.1em; }
+.part > header { padding-top: 26px; }
 .project h2 { font-size: clamp(34px, 3.5vw, 56px); margin: .16em 0 .3em; }
 .project h3 { font-size: clamp(25px, 1.95vw, 32px); font-variation-settings: "wdth" 88; padding-top: .9em; }
 .line { font-weight: 500; font-size: clamp(19px, 1.45vw, 23px); line-height: 1.32; }
-.hold > .zoom { margin-inline: 0; margin-top: 24px; border-radius: 0; } .cover { width: 100%; max-height: 52svh; object-fit: cover; }
+.part > .zoom { margin-inline: 0; margin-top: 24px; border-radius: 0; } .cover { width: 100%; max-height: 52svh; object-fit: cover; }
 .meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; border-bottom: 1px solid var(--line); }
-.meta div { padding: 13px 0; border-top: 1px solid var(--line); } .hold > .meta { margin-top: 24px; margin-bottom: 24px; } .meta div:nth-child(-n + 2) { border-top: 0; }
+.meta div { padding: 13px 0; border-top: 1px solid var(--line); } .part > .meta { margin-top: 24px; margin-bottom: 24px; } .meta div:nth-child(-n + 2) { border-top: 0; }
 .meta dt { font-size: 14px; line-height: 1.4; color: var(--grey); } .meta dd { font-weight: 600; line-height: 1.38; }
 .note { font-weight: 600; padding: 12px 16px; border-radius: 12px; background: var(--mist); line-height: 1.45; }
-.hold > figure { margin-block: 1.7em; }
-/* The words that the animation is showing at the moment. */
-.said { background: linear-gradient(rgb(242 88 27 / .3), rgb(242 88 27 / .3)) 0 90% / 0 .46em no-repeat; transition: background-size .5s; }
-.said.on { background-size: 100% .46em; transition: background-size .9s .15s; }
+.part > figure { margin-block: 1.7em; }
+/* The words that the animation has just come to: a line runs in below them and the letters warm up, for a moment only. */
+.said { background: linear-gradient(90deg, var(--spark), #ff9d52) 0 94% / 0 .13em no-repeat; }
+.said.on { animation: said 2.8s; }
+@keyframes said {
+  0% { background-size: 0 .13em; background-position: 0 94%; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+  26%, 66% { background-size: 100% .13em; color: var(--ember); } 66% { background-position: 0 94%; animation-timing-function: cubic-bezier(.6, 0, .7, .3); }
+  66.1% { background-position: 100% 94%; animation-timing-function: cubic-bezier(.6, 0, .7, .3); } 100% { background-size: 0 .13em; background-position: 100% 94%; }
+}
 .zoom { position: relative; display: block; width: 100%; padding: 0; border-radius: 10px; cursor: zoom-in; --tall: 78svh; } .zoom > img, .zoom > video { display: block; } .shots .zoom { --tall: 52svh; }
-.zoom .icon { position: absolute; right: max(10px, calc((100% - var(--tall) * var(--ratio)) / 2 + 10px)); bottom: 10px; width: 36px; height: 36px; padding: 9px; border-radius: 50%; background: rgb(16 23 27 / .62); color: #fff; transition: background .16s, color .16s, scale .16s; } .hold > .zoom .icon { right: 14px; bottom: 14px; }
+.zoom .icon { position: absolute; right: max(10px, calc((100% - var(--tall) * var(--ratio)) / 2 + 10px)); bottom: 10px; width: 36px; height: 36px; padding: 9px; border-radius: 50%; background: rgb(16 23 27 / .62); color: #fff; transition: background .16s, color .16s, scale .16s; } .part > .zoom .icon { right: 14px; bottom: 14px; }
 .shot img, .shot video { width: 100%; max-height: 78svh; object-fit: contain; border-radius: 10px; }
 .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: center; }
 .shots img { width: 100%; max-height: 52svh; object-fit: contain; border-radius: 8px; }
@@ -194,9 +198,12 @@ footer { font-size: 15px; color: var(--grey); }
 .below { position: fixed; z-index: 5; left: var(--pad); display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 8px; pointer-events: none; }
 .below > * { display: none; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; border-radius: 12px; font-size: 17px; line-height: 1.2; background: var(--paper); box-shadow: var(--lift); }
 .arrived .below > .on { display: flex; }
-.below .caption { background: var(--ink); color: #fff; font-weight: 600; padding-left: 10px; }
-.ring { width: 24px; height: 24px; flex: none; transform: rotate(-90deg); fill: none; stroke: rgb(255 255 255 / .25); stroke-width: 3; }
-.ring circle + circle { stroke: var(--spark); stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--t, 0)); }
+.below .caption { flex-direction: column; align-items: stretch; gap: 10px; width: 26rem; max-width: 100%; padding: 11px 16px 15px; background: var(--ink); color: #fff; font-weight: 600; text-wrap: balance; }
+/* How far the animation is: one section for its intro and one for every part of the text, each as long as it takes. */
+.caption.bare { min-height: 0; padding: 15px 16px; } .caption.bare > :first-child { display: none; }
+.track { position: relative; height: 6px; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / .24); }
+.track b { position: absolute; inset: 0; background: var(--spark); transform-origin: 0 0; }
+.track i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--ink); }
 .act { pointer-events: auto; font-weight: 600; } .act .icon { color: var(--ember); }
 
 /* A picture from the text in its large view. */
@@ -216,8 +223,8 @@ footer { font-size: 15px; color: var(--grey); }
   .arrived .dock { width: 100%; background: none; box-shadow: none; justify-content: space-between; }
   .arrived .back, .arrived .menu { height: 48px; border-radius: 14px; background: var(--paper); box-shadow: var(--lift); margin: 0; } .arrived .back { display: flex; padding: 0 14px 0 12px; }
   .below { top: calc(var(--scene) - 32px); right: var(--pad); transform: translateY(-100%); flex-wrap: nowrap; }
-  .below > * { font-size: 16px; min-height: 40px; } .below .act { flex: none; }
-  .below .caption.on ~ .hint { display: none; }
+  .below > * { font-size: 16px; min-height: 40px; } .below .act { flex: none; } .below .caption { gap: 7px; padding: 8px 14px 12px; } .below .caption.bare { padding: 14px; }
+  .below .caption.on:not(.bare) ~ .hint { display: none; }
   .grip { --nx: 0px; --ny: 9px; top: calc(var(--scene) - 22px); left: 50%; width: 128px; height: 44px; margin-left: -64px; cursor: row-resize; }
   .drag { inset: 0; border-radius: 22px; } .drag::before { left: -50vw; right: -50vw; top: 20px; height: 3px; }
   .pill { inset: 0; } .pill .icon { transform: rotate(90deg); } .pill i { width: 28px; height: 14px; }
@@ -273,7 +280,7 @@ footer { font-size: 15px; color: var(--grey); }
   .base { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .tagline { font-size: clamp(15px, 4.4svh, 18px); line-height: 1.26; text-wrap: balance; }
   .base .go { gap: 8px; } .base .button, .base .rev { min-height: 44px; font-size: 16px; } .base .dial { width: 36px; height: 36px; }
-  .below .caption.on ~ .hint { display: none; }
+  .below .caption.on:not(.bare) ~ .hint { display: none; }
 }
 @keyframes arrive { from { transform: translateX(var(--way, 100%)); } }
 @keyframes appear { from { opacity: 0; } }
@@ -288,7 +295,7 @@ footer { font-size: 15px; color: var(--grey); }
   .drag { inset: 0; } .drag::before { inset: 0 8px; }
   .pill { left: 50%; top: 50%; translate: -50% -50%; flex-direction: column; width: 44px; height: 132px; } .pill i { width: 14px; height: 28px; }
   .tip { right: calc(100% + 18px); top: 50%; translate: 0 -50%; }
-  [data-shut] { --col: calc(100vw - 60px - var(--left)) !important; } [data-shut] .below, [data-shut].arrived .brand span { display: none !important; } [data-shut] .hold > .zoom { width: calc(100% - 2 * var(--gut)); margin-inline: var(--gut); } [data-shut] .cover { border-radius: 10px; }
+  [data-shut] { --col: calc(100vw - 60px - var(--left)) !important; } [data-shut] .below, [data-shut].arrived .brand span { display: none !important; } [data-shut] .part > .zoom { width: calc(100% - 2 * var(--gut)); margin-inline: var(--gut); } [data-shut] .cover { border-radius: 10px; }
   [data-shut].arrived .brand { position: absolute; left: calc(var(--left) + 8px); width: 44px; padding: 0 !important; justify-content: center; }
   [data-shut] .grip { left: var(--left); right: auto; width: 60px; } .open { position: absolute; left: 8px; top: 50%; translate: 0 -50%; min-width: 44px; padding: 14px 0; flex-direction: column; justify-content: center; } .open span { writing-mode: vertical-rl; }
   /* The menu moves onto the sheet, so that nothing lies over the text. */

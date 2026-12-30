@@ -108,7 +108,7 @@ const innerArm = local((x, y) => blend(blend(disc(x, y, 0, 0, 1.01), link(x, y, 
 const outerArm = local((x, y) => blend(blend(disc(x, y, 0, 0, 1.01), link(x, y, -2.2, 0.87, -0.1, 0, 0.3, 0.95), 0.1), box(x, y, -6.6, -1.9, 0.56, 1.18, 0.22), 0.12), OUT);
 const innerGrip = local((x, y) => box(x, y, -6.28, -2.3, 1.42, 1.83, 0.12), IN), outerGrip = local((x, y) => box(x, y, -6.42, -3.1, 0.6, 1.08, 0.12), OUT);
 const both = (x, y) => Math.min(innerArm(x, y), outerArm(x, y)), wideBoth = (x, y) => Math.min(both(x, y) - 0.08, disc(x, y, 0, 0, 1.15));
-const cut = (f, z, holes = []) => contour(f, [-7, 1.6], [-3.6, 2.6], 0.04).map(({ outer: line, holes: inside }) => ({ line, z, holes: [...inside, ...holes.map(([p, r]) => hole(p, r))] }));
+const cut = (f, z, holes = []) => contour(f, [-7, 1.8], [-3.6, 2.6], 0.04).map(({ outer: line, holes: inside }) => ({ line, z, holes: [...inside, ...holes.map(([p, r]) => hole(p, r))] }));
 const round = (list, r) => list.map((p) => [p, r]);
 
 // Under each fixture runs a track that slides over a pin in the riveter's table. It has a stop at
@@ -122,22 +122,24 @@ const rides = [
 const trackOf = (ride, n) => { const p = Array.from({ length: n * 8 + 1 }, (_, i) => ride(i / 8)); return (x, y) => { let d = 9; for (let i = 1; i < p.length; i++) d = Math.min(d, link(x, y, p[i - 1][0], p[i - 1][1], p[i][0], p[i][1], 0.135)); return d; }; };
 const LAND = [0, 1.28, 0]; // where on the track a fixture touches down
 const FACE = [0.092, 0.195, 0.197], DEEP = [0.79, 0.62, 0.62], GROOVE = 0.16;
-// A fixture's body on one side of the wrench (side 1 is +z), the steel dowels in it and its pins.
-function fixture(k, side, f, rivets, extra) {
+// A fixture's body on one side of the wrench (side 1 is +z), the steel dowels in it and its pins. A pin or
+// a post at its rim is one piece with it over its whole depth, as in the CAD model.
+function fixture(k, side, shape, rivets, extra) {
   const floor = FACE[k] + DEEP[k] - GROOVE, end = FACE[k] + DEEP[k], track = trackOf(rides[k], rivets.length - 1), z = (a, b) => (side > 0 ? [a, b] : [-b, -a]);
+  const rim = extra.pins.filter(([p, r]) => shape(...p) > -r), f = (x, y) => (extra.posts ?? []).reduce((d, { from, to, r }) => blend(d, link(x, y, ...from, ...to, r + 0.012), 0.08), rim.reduce((d, [p, r]) => blend(d, disc(x, y, ...p, r + 0.012), 0.08), shape(x, y)));
   return {
     side, end,
     blocks: () => [...cut(f, z(FACE[k], floor), [...round(rivets, 0.19), ...(extra.holes ?? [])]), ...cut((x, y) => { const d = f(x, y); return d > 0.1 ? d : Math.max(d, -track(x, y)); }, z(floor, end)), ...(extra.pads ?? []).flatMap(([g, from, holes]) => cut(g, z(from, FACE[k]), holes)), ...(extra.posts ?? [])],
     dowels: rivets.map((p) => ({ at: p, r: 0.186, z: z(extra.dowel, floor + 0.004) })),
-    pins: extra.pins.map(([p, r, to]) => ({ at: p, r, z: z(to, extra.deep ?? FACE[k] + 0.02) })),
+    pins: extra.pins.map(([p, r, to]) => ({ at: p, r, z: z(to, FACE[k] + 0.02) })),
   };
 }
 const bean = (f, [x0, y], x1, r) => ({ line: rounded([[x0 - r, y - r, r], [x1 + r, y - r, r], [x1 + r, y + r, r], [x0 - r, y + r, r]], 0, true, 8).map((p) => f(...p)), holes: [] });
 // The outer arm fixture also has long posts that hold the two handles from both sides.
-const posts = [[onOuter, [-5.9, 1.38], -4.8], [onOuter, [-5.5, 0.36], -4.3], [onInner, [-5.4, 2.1], -4.4], [onInner, [-5.6, 1.14], -4.4]].map(([f, p, x]) => ({ ...bean(f, p, x, 0.2), z: [-0.6, 0.12] }));
+const posts = [[onOuter, [-5.9, 1.38], -4.8], [onOuter, [-5.5, 0.36], -4.3], [onInner, [-5.4, 2.1], -4.4], [onInner, [-5.6, 1.14], -4.4]].map(([f, p, x]) => ({ ...bean(f, p, x, 0.2), z: [-FACE[1] - 0.02, 0.12], from: f(...p), to: f(x, p[1]), r: 0.2 }));
 export const TOOLS = [
-  fixture(0, 1, innerArm, neck, { dowel: 0.147, pins: [[[0, 0], 0.47, -0.12], [onInner(-4.4, 2.16), 0.26, -0.12], [onInner(-4.4, 1.09), 0.26, -0.12]] }),
-  fixture(1, -1, wideBoth, [...head, ...grip], { dowel: 0.242, deep: 0.6, pads: [[innerGrip, 0.091, round(neck, 0.14)]], pins: [-75, -17, 40].map((a) => [at(1.33, a), 0.3, -0.12]), posts }),
+  fixture(0, 1, innerArm, neck, { dowel: 0.147, pins: [[[0, 0], 0.47, -0.08], [onInner(-4.4, 2.16), 0.26, -0.12], [onInner(-4.4, 1.09), 0.26, -0.12]] }),
+  fixture(1, -1, wideBoth, [...head, ...grip], { dowel: 0.242, pads: [[innerGrip, 0.091, round(neck, 0.14)]], pins: [-75, -17, 40].map((a) => [at(1.33, a), 0.3, -0.12]), posts }),
   fixture(2, 1, wideBoth, jawPin, { dowel: 0.2, holes: round([...head, ...grip], 0.13), pads: [[innerGrip, 0.091, round(neck, 0.14)]], pins: [[[0, 0], 0.42, -0.14], [onOuter(-4.1, 1.34), 0.16, -0.14], [onOuter(-4.7, 0.4), 0.16, -0.14], [onInner(-4.7, 2.07), 0.16, -0.14], [onInner(-4.4, 1.18), 0.16, -0.14]] }),
   {
     side: 1, end: 0.6, dowels: [],
@@ -152,8 +154,8 @@ const beats = {}; let clock = 0;
 const beat = (name, length, gap = 0) => { beats[name] = [clock + gap, clock + gap + length]; clock += gap + length; };
 beat('lift', 1.4); beat('unspring', 1.5, -0.4); beat('pull', 1.2, -0.3); beat('unjaw', 3.2, -0.3); beat('split', 1.6, -0.3); beat('spread', 5); beat('measure', 5);
 beat('inner', 2.4); beat('short', 1.5, -0.3); beat('on1', 1.8); beat('flip1', 2.4); beat('ram1', 3); beat('off1', 1.9); beat('stand', 1.8, -0.7); beat('seat', 1.1, -0.2);
-beat('plateA', 1.9); beat('long', 2.6, -0.4); beat('on2', 1.8); beat('flip2', 2.4); beat('unstand', 1.6); beat('spacer', 1.8); beat('plateB', 1.9, -0.3); beat('jaw', 5.6); beat('pin', 2.8, -0.7); beat('ram2', 5); beat('off2', 1.9);
-beat('on3', 1.8); beat('flip3', 2.4); beat('ram3', 4.6); beat('off3', 1.9); beat('spring', 3.8); beat('flex', 3); beat('over', 2.4, -0.1); beat('down', 1.2, -0.2); beat('close', 1.5); beat('turn', 2.6); beat('rest', 0.8);
+beat('plateA', 1.9); beat('long', 2.6, -0.4); beat('on2', 1.8); beat('flip2', 2.4); beat('unstand', 1.6); beat('spacer', 1.8); beat('plateB', 1.9, -0.3); beat('jaw', 5.6); beat('pin', 2.8, -0.7); beat('ram2', 5); beat('off2', 1.9); beat('lay2', 1.3, -0.2);
+beat('on3', 1.8); beat('flip3', 2.4); beat('ram3', 4.6); beat('off3', 1.9); beat('lay3', 1.3, -0.2); beat('spring', 3.8); beat('flex', 3); beat('over', 3); beat('down', 1.2, -0.2); beat('close', 1.5); beat('turn', 2.6); beat('rest', 0.8);
 export const LENGTH = clock;
 // Before the first beat comes the intro, in seconds: the wrench closes on a bolt, turns it, takes a second
 // hold and turns it again. Then it lets go and is laid on the table, and the bolt goes to the side.
@@ -166,13 +168,14 @@ const run = (name, c) => inv(...beats[name], c), ease = (name, c) => smooth(...b
 // ---- The stack: the wrench as far as it is built, with whatever holds it. `at` is the point of the
 // wrench that is right under the riveter.
 export const TABLE = 0.9;
-const seatOf = (k) => TABLE + TOOLS[k].end, ALOFT = 3.75, brisk = (u) => smooth(0, 0.55, u);
+// Between the stations it lies on the table itself: the whole wrench, and the two inner plates with one rivet beside the rim.
+const LAID = TABLE + 0.242, PAIR = [-1.65, 0.53], seatOf = (k) => TABLE + TOOLS[k].end, ALOFT = 3.75, brisk = (u) => smooth(0, 0.55, u), atOnce = (u) => (u >= 1 ? 1 : 0);
 const MOVES = [
-  ['lift', { z: 3.5 }], ['spread', { z: 2.5 }, (u) => (u >= 1 ? 1 : 0)],
+  ['lift', { z: 3.5 }], ['spread', { z: TABLE + 0.092, at: PAIR }, atOnce],
   ['flip1', { z: seatOf(0), flip: Math.PI, at: rides[0](LAND[0]) }], ['ram1', {}], ['off1', { z: 3.3, at: CENTRE }, brisk], ['seat', { z: seatOf(3) }],
-  ['flip2', { z: seatOf(1), flip: Math.PI * 2, at: rides[1](LAND[1]) }], ['ram2', {}], ['off2', { z: 2.9, at: CENTRE }, brisk],
-  ['flip3', { z: seatOf(2), flip: Math.PI * 3, at: rides[2](LAND[2]) }], ['ram3', {}], ['off3', { z: 2.9, at: CENTRE }, brisk],
-  ['over', { z: 2.7, at: [0, 0] }], ['down', { z: TABLE + 0.36 }],
+  ['flip2', { z: seatOf(1), flip: Math.PI * 2, at: rides[1](LAND[1]) }], ['ram2', {}], ['off2', { z: 2.9, at: CENTRE }, brisk], ['lay2', { z: LAID }],
+  ['flip3', { z: seatOf(2), flip: Math.PI * 3, at: rides[2](LAND[2]) }], ['ram3', {}], ['off3', { z: 2.9, at: CENTRE }, brisk], ['lay3', { z: LAID }],
+  ['over', { z: 2.7, at: [0, 0] }, brisk], ['down', { z: TABLE + 0.36 }],
 ];
 const HITS = { ram1: 2, ram2: 5, ram3: 6 }, ORDER = { ram1: [0, 1], ram2: [4, 3, 1, 2, 0], ram3: [0, 1, 2, 3, 4, 5] };
 // The riveter: how far along the track the fixture is, and how far down the tool has come.
@@ -181,14 +184,14 @@ function strike(name, c) {
   return { s: lerp(i ? i - 1 : LAND[name[3] - 1], i, smooth(0, 0.42, f)), press: smooth(0.42, 0.66, f) * (1 - smooth(0.74, 0.98, f)), near: smooth(a, a + 0.7, c) * (1 - smooth(b - 0.6, b, c)), done: (j, squash) => (u - j > 0.66 ? 1 : u < j ? 0 : clamp(1 - (1 - smooth(0.42, 0.66, u - j)) / squash)) };
 }
 function stackAt(c) {
-  if (c < 0) return { z: lerp(lerp(TABLE + 0.36, 3.1, early(c, [4.35, 5.1])), TABLE + 0.242, early(c, [5.5, 6.5])), flip: 0, at: mix2([0, 0], CENTRE, early(c, [4.85, 5.8])), yaw: HOLD * swung(c) };
-  let s = { z: TABLE + 0.242, flip: 0, at: CENTRE, yaw: 0 };
+  if (c < 0) return { z: lerp(lerp(TABLE + 0.36, 3.1, early(c, [4.35, 5.1])), LAID, early(c, [5.5, 6.5])), flip: 0, at: mix2([0, 0], CENTRE, early(c, [4.85, 5.8])), yaw: HOLD * swung(c) };
+  let s = { z: LAID, flip: 0, at: CENTRE, yaw: 0 };
   for (const [name, to, shape] of MOVES) {
     if (c < beats[name][0]) break;
     if (HITS[name]) { s = { ...s, at: rides[name[3] - 1](strike(name, c).s) }; continue; }
     const u = run(name, c), k = shape ? shape(u) : u * u * (3 - 2 * u), end = { ...s, ...to };
     // Straight up or down at the fixture, sideways only once it is clear of the pins.
-    s = { ...end, z: lerp(s.z, end.z, k), at: mix2(s.at, end.at, to.flip ? k : smooth(0.5, 1, u)), yaw: 0 };
+    s = { ...end, z: lerp(s.z, end.z, k), at: mix2(s.at, end.at, to.flip || shape === atOnce ? k : smooth(0.5, 1, u)), yaw: 0 };
     // A flip goes up first, turns in the air and only then comes down on the table.
     if (to.flip) Object.assign(s, { z: lerp(lerp(end.from ?? s.z, ALOFT, smooth(0, 0.36, u)), to.z, smooth(0.64, 1, u)), flip: to.flip - Math.PI * (1 - smooth(0.14, 0.86, u)) });
     s.from = to.z ?? s.from;
@@ -287,20 +290,23 @@ function springAt(c) {
 }
 
 const BASE = { ram1: [0, 0.144, 0.188], ram2: [1, 0.239, 0.283], ram3: [2, 0.196, 0.2] }, REACH = 0.6;
+export const ALONG = 12; // the riveter's tool waits so high above the table
 // Everything there is to know about the scene at one moment.
 export function wrenchAt(t) {
   const c = clockAt(t), poses = {}, set = {};
   for (const id of all) poses[id] = whereIs(id, c);
   for (let k = 0; k < 4; k++) poses[`tool${k}`] = whereIs(`tool${k}`, c);
-  let ram = TABLE + 8;
+  let ram = TABLE + ALONG;
   const riveted = 1 - ease('lift', c);
   for (const [name, [k, top, tail]] of Object.entries(BASE)) {
     const s = strike(name, c), now = c >= beats[name][0];
-    if (now && c < beats[name][1]) ram = lerp(TABLE + 8, seatOf(k) + top + REACH * (1 - s.press), s.near);
+    if (now && c < beats[name][1]) ram = lerp(TABLE + ALONG, seatOf(k) + top + REACH * (1 - s.press), s.near);
     ORDER[name].forEach((n, j) => { set[`${['short', 'long', 'pin'][k]}${n}`] = Math.max(riveted, now ? s.done(j, (tail - top) / REACH) : 0); });
   }
   // The bolt: on the table while the wrench is at work, before that and after it on the side of the bench.
-  const away = c < 0 ? inv(4.75, 5.85, c + INTRO) : 1 - inv(beats.over[0] - 0.3, beats.over[0] + 1.8, c), far = smooth(0.12, 0.85, away), fits = outerTurn(degAt(BOLT));
+  const away = c < 0 ? inv(4.75, 5.85, c + INTRO) : 1 - inv(beats.over[0] + 0.9, beats.over[0] + 2.9, c), far = smooth(0.12, 0.85, away), fits = outerTurn(degAt(BOLT));
   const bolt = { x: ASIDE[0] * far, y: ASIDE[1] * far, z: TABLE * (1 - smooth(0.68, 1, away)) + 0.4 * smooth(0, 0.22, away) * (1 - smooth(0.7, 1, away)), yaw: lerp(c < 0 ? fits + HOLD * (1 - turned1(c)) : 0.9 * ease('turn', c) - fits, 0.2, smooth(0.15, 0.85, away)) };
-  return { c, deg: degreesAt(c), poses, set, ram, spring: springAt(c), bolt, measure: run('measure', c), ghost: smooth(beats.spring[0] + 1.2, beats.spring[0] + 2, c) * (1 - ease('over', c)), peg: ease('lift', c) - smooth(beats.off3[1] - 0.5, beats.off3[1], c) };
+  // The pin that the fixtures run on goes down where the wrench itself lies on the table.
+  const up = (name, a, b) => smooth(a, b, run(name, c));
+  return { c, deg: degreesAt(c), poses, set, ram, spring: springAt(c), bolt, measure: run('measure', c), ghost: smooth(beats.spring[0] + 1.2, beats.spring[0] + 2, c) * (1 - ease('over', c)), peg: up('flip1', 0.2, 0.5) - up('off2', 0.7, 1) + up('flip3', 0.2, 0.5) - up('off3', 0.7, 1) };
 }
