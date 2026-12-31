@@ -3,7 +3,7 @@
 // In between the line is laid out anew, and for the takt every station gets its work beside it as a stack
 // of blocks, one for each unit of time: the waste goes, the rest is levelled, and the line runs faster.
 import * as THREE from 'three';
-import { lerp, inv, clamp, smooth, damp } from '../kit.js';
+import { lerp, inv, clamp, smooth } from '../kit.js';
 import { stage, paint, solid, track, between, pause } from './stage.js';
 import { coupe, figure, Arms, B, C, join, AXLES, TYRE, TRACK, TIP } from '../coupe.js';
 import { region, table, curve, many, put, saw, TABLE } from './region.js';
@@ -119,7 +119,7 @@ export default async function plant(ctx) {
   const T = (x, y, z, s = 1) => Q.makeScale(s, s, s).setPosition(x, y, z), wheel = (i, m) => { tyres.setMatrixAt(i, m); rims.setMatrixAt(i, m); }, HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 
   return {
-    scene, camera, turns: [0.93, 1], hint: 'Drag to turn the model',
+    scene, camera, turns: [0.93, 1], hint: 'Drag to rotate the model',
     update({ t, time, dt, aspect, spin }) {
       const u = t + 1, wide = smooth(0.8, 1.2, aspect), view = t < 0 ? between(comeTall(t), comeBroad(t), wide) : between(tall(t), broad(t), wide), shot = { ...view, az: view.az - ((spin ?? 0) * 180) / Math.PI };
       m1 = smooth(0.245, 0.335, t); m2 = smooth(0.69, 0.75, t);

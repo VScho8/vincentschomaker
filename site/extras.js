@@ -1,6 +1,5 @@
-// Things a visitor can do but never has to: turn a part, move a machine, dye the plastic, rev the
+// Things a visitor can do but never has to: turn a part, dye the plastic, rev the
 // engine, hear it. Nothing on the page waits for any of them.
-import * as THREE from 'three';
 import { clamp, damp, coarse, icon, make } from './kit.js';
 import { EngineSound } from './sound.js';
 
@@ -9,8 +8,7 @@ const html = document.documentElement, $ = (s) => document.querySelector(s), OWN
 export class Extras {
   // `space` tells the size of the window and the part of it that a scene has for itself.
   constructor(space) {
-    Object.assign(this, { space, live: null, mode: '', spin: 0, speed: 0, revs: 0, dip: 0, cut: 0, held: false, loud: false, keys: 0, tick: 0, over: false });
-    this.at = new THREE.Vector2(); this.caster = new THREE.Raycaster();
+    Object.assign(this, { space, live: null, mode: '', spin: 0, speed: 0, revs: 0, dip: 0, cut: 0, held: false, loud: false, keys: 0 });
     this.hint = $('.hint'); this.act = $('.act'); this.needles = document.querySelectorAll('.needle');
     addEventListener('pointerdown', (e) => this.down(e));
     addEventListener('pointermove', (e) => this.move(e), { passive: true });
@@ -35,34 +33,25 @@ export class Extras {
   // May the part on show be turned at this point of its animation?
   get turnable() { const l = this.live; return !!l?.made.turns && l.t >= l.made.turns[0] && l.t <= l.made.turns[1]; }
   used() { if (this.live) this.live.made.tried = true; }
-  ray(e) { const { W, H } = this.space(); this.caster.setFromCamera(this.at.set((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2), this.live.made.camera); return this.caster.ray; }
   // Is the pointer on the scene, and not on the text or a button?
   inside(e) { const { room } = this.space(); return e.clientX < room.x + room.w && e.clientY < room.cut && !e.target.closest?.(OWN); }
 
   down(e) {
-    if (!this.live || e.button || !this.inside(e)) return;
-    const { made } = this.live;
-    if (made.grab && e.pointerType !== 'touch' && made.grab(this.ray(e))) this.mode = 'move';
-    else if (this.turnable) this.mode = 'turn';
-    else return;
-    this.x = e.clientX; this.speed = 0; html.classList.add('holding');
+    if (!this.live || e.button || !this.inside(e) || !this.turnable) return;
+    this.mode = 'turn'; this.x = e.clientX; this.speed = 0; html.classList.add('holding');
   }
   move(e) {
     if (!this.live) return;
     const { made } = this.live, dx = e.clientX - (this.x ?? e.clientX); this.x = e.clientX;
     if (this.mode === 'turn') { const by = (dx / Math.min(900, this.space().W)) * 5; this.spin += by; this.speed = this.speed * 0.6 + by * 24; this.used(); }
-    else if (this.mode === 'move') { made.drag(this.ray(e)); this.used(); }
-    else if (e.pointerType !== 'touch' && this.inside(e)) {
-      if (made.over && ++this.tick % 4 === 0) this.over = made.over(this.ray(e)) >= 0;
-      if (made.stir) { made.stirred = (made.stirred ?? 0) + Math.abs(dx); if (made.stirred > this.space().W * 1.5) this.used(); }
-    } else this.over = false;
+    else if (made.stir && e.pointerType !== 'touch' && this.inside(e)) { made.stirred = (made.stirred ?? 0) + Math.abs(dx); if (made.stirred > this.space().W * 1.5) this.used(); }
   }
-  release() { if (!this.mode) return; if (this.mode === 'move') this.live?.made.drop(); this.mode = ''; html.classList.remove('holding'); }
+  release() { if (!this.mode) return; this.mode = ''; html.classList.remove('holding'); }
 
   // `live` is the scene that fills its room, if there is one; `stage` says how far the running
   // engine is in front, `level` how loud it is.
   update(dt, live, stage, level) {
-    if (live?.made !== this.live?.made) { this.release(); this.spin = this.speed = 0; this.over = false; }
+    if (live?.made !== this.live?.made) { this.release(); this.spin = this.speed = 0; }
     this.live = live;
     const can = this.turnable, made = live?.made;
     if (this.mode === 'turn' && !can) this.release();
@@ -71,10 +60,10 @@ export class Extras {
     // Scrolling on brings back the view that belongs there.
     const moved = Math.abs((live?.t ?? 0) - (this.t ?? 0)) > 1e-5; this.t = live?.t;
     if (this.mode !== 'turn' && !this.keys && (!can || moved)) this.spin = damp(this.spin, Math.PI * 2 * Math.round(this.spin / (Math.PI * 2)), can ? 2.5 : 6, dt);
-    html.classList.toggle('grabbable', can || this.over);
+    html.classList.toggle('grabbable', can);
 
-    const text = made?.hint && !made.tried && (can || !made.turns) && !(coarse.matches && (made.stir || made.grab)) ? made.hint : '';
-    if (text && this.told !== text) { this.told = text; this.hint.innerHTML = icon(made.stir ? 'air' : made.grab ? 'move' : 'turn'); this.hint.append(text); }
+    const text = made?.hint && !made.tried && (can || !made.turns) && !(coarse.matches && made.stir) ? made.hint : '';
+    if (text && this.told !== text) { this.told = text; this.hint.innerHTML = icon(made.stir ? 'air' : 'turn'); this.hint.append(text); }
     this.hint.classList.toggle('on', !!text);
     const label = made?.action && live.t >= (made.action.from ?? 0) ? made.action.label : '';
     if (label && this.does !== label) { this.does = label; this.act.innerHTML = icon(made.action.icon ?? 'drop'); this.act.append(make('span', { textContent: label })); }
