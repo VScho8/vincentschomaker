@@ -2,6 +2,7 @@
 // three to a side, and the right front cylinder is cut open along the plane z = CUT.
 import * as THREE from 'three';
 import { TAU, RAD, Bin, revolve, rounded, arc, face, bar, split, pipe, gutter, contour, disc, box, link, blend, loft, mirrored, place } from './geometry.js';
+import { smooth } from './kit.js';
 
 export const BORE = 0.475, CUT = 1.18, DECK = 1.98;
 export const THROW = 0.4, ROD = 1.222, CROWN = 0.36, BAY = 0.775;
@@ -57,7 +58,7 @@ function lit(material) {
 }
 // `planes` cut away what is in front of them.
 export function materials(planes = null) {
-  const m = (color, metalness, roughness, more) => new THREE.MeshStandardMaterial({ color, metalness, roughness, vertexColors: true, clippingPlanes: planes, ...more });
+  const m = (color, metalness, roughness, more) => new THREE.MeshStandardMaterial({ color, metalness, roughness, vertexColors: true, clippingPlanes: planes, clipShadows: true, ...more });
   return {
     cast: m('#c3c5c8', 1, 0.44),
     bright: m('#eceded', 1, 0.13),
@@ -642,7 +643,9 @@ export async function buildEngine(parent, materials, pause) {
 
   // Positions the groups between flown apart (0) and assembled (1), and moves whatever hides
   // the cut cylinder out of the way as `open` goes to 1.
-  const ease = (t) => 1 - (1 - t) ** 4;
+  const ease = (t) => 1 - (1 - t) ** 4, wide = new THREE.Vector3(1, 1, 1);
+  // The shroud is flat below, so the cut meets all of it at once. Its shadow grows as it comes down.
+  for (const mesh of g.front.children) mesh.onBeforeShadow = () => mesh.modelViewMatrix.scale(wide);
   function assemble(t, open) {
     for (const part of Object.values(g)) {
       const { out, from, to } = part.userData, k = 1 - ease(Math.min(1, Math.max(0, (t - from) / (to - from))));
@@ -650,6 +653,7 @@ export async function buildEngine(parent, materials, pause) {
     }
     spread.value = 1 - ease(Math.min(1, t / 0.45));
     const o = open * open * (3 - 2 * open);
+    wide.x = wide.z = Math.max(0.001, 1 - smooth(0.3, 0.88, o));
     g.front.position.y += o * 3.6;
     g.front.position.z += o * 0.8;
     g.pipesR.position.y -= o * 2.6;

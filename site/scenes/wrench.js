@@ -57,17 +57,18 @@ function strip(n) {
 }
 
 // The report's times per station: 35, 119, 27 and 20 seconds, 201 in all.
-const STATIONS = [['inner', 'off1', 35, 'Inner arms'], ['stand', 'lay2', 119, 'Outer arms and jaws'], ['on3', 'lay3', 27, 'Riveting the jaws'], ['spring', 'spring', 20, 'Spring']];
+const STATIONS = [['inner', 'off1', 35, 'Inner arms'], ['stand', 'lay2', 119, 'Outer arms and jaws'], ['on3', 'lay3', 27, 'Riveting the jaws'], ['spring', 'spring', 20, 'Inserting the spring']], TOTAL = STATIONS.reduce((sum, [, , s]) => sum + s, 0);
 
 // What each part of the text shows, as the beats that its steps end with: the wrench is taken apart and laid
 // out; its parts are measured; the first fixture; all the others in turn; the finished wrench at work.
 let done = 0;
+const QUICK = { split: 2.15, pin: 2.35, lay2: 2.35, lay3: 2.35, rest: 2.15 }; // beats per second: what is done several times over goes faster than the rest
 const SAID = {
   split: 'took a LoggerHead Tools Bionic Wrench apart', spread: 'two inner plates, two outer plates, six jaws, two spacers and a spring', measure: 'marked each dimension green, yellow or red', short: 'inner arms', flip1: 'Each fixture goes on top of the loose parts and the whole stack is flipped over', seat: 'a standoff',
   long: 'outer plates', flip2: 'outer plates', plateB: 'spacers', pin: 'jaws', lay2: 'jaws', flip3: 'jaws', lay3: 'jaws', spring: 'then the spring',
 };
-export const intro = INTRO, steps = [['split', 'spread'], ['measure'], ['short', 'flip1', 'seat'], ['long', 'flip2', 'plateB', 'pin', 'lay2', 'flip3', 'lay3', 'spring'], ['flex', 'rest']].map((list) => list.map((name) => {
-  const [a, b] = when(name), end = name === 'measure' ? lerp(a, b, 0.74) : b, seconds = (end - done) / 1.7; // the lines are still on the plates
+export const intro = INTRO * 0.82, steps = [['split', 'spread'], ['measure'], ['short', 'flip1', 'seat'], ['long', 'flip2', 'plateB', 'pin', 'lay2', 'flip3', 'lay3', 'spring'], ['flex', 'rest']].map((list) => list.map((name) => {
+  const [a, b] = when(name), end = name === 'measure' ? lerp(a, b, 0.74) : b, seconds = (end - done) / (QUICK[name] ?? 2.05); // the lines are still on the plates
   done = end;
   return [end / LENGTH, seconds, SAID[name]];
 }));
@@ -166,7 +167,7 @@ export default async function wrench(ctx) {
   ]);
   const tail = new THREE.Vector3(), tm = new THREE.Matrix4(), seat = new THREE.Matrix4();
   return {
-    scene, camera, turns: [0, 1], hint: 'Drag to look around it',
+    scene, camera, turns: [0, 1], hint: 'Drag to rotate the view',
     update({ t, spin = 0 }) {
       const w = wrenchAt(t), pose = w.poses, clear = w.ghost > 0.001;
       if (glass.transparent !== clear) { glass.transparent = clear; glass.depthWrite = plates.outerA.castShadow = !clear; glass.needsUpdate = true; }
@@ -185,9 +186,9 @@ export default async function wrench(ctx) {
       u.p.value = smooth(0.02, 0.62, w.measure) * 1.3; u.a.value = 1 - smooth(0.86, 1, w.measure); for (const m of lines) m.visible = w.measure > 0 && w.measure < 1;
 
       let note = '', sum = 0;
-      for (const [a, b, s, name] of STATIONS) { const from = when(a)[0], to = when(b)[1]; if (w.c >= from) { const now = Math.round(sum + s * inv(from, to, w.c)); note = `${name}, ${now} s`; } sum += s; }
-      if (w.c < when('inner')[0]) note = w.c < -2.3 ? 'Squeeze it, and six jaws close on the bolt' : w.c > when('measure')[0] + 0.4 ? 'Tolerances: loose, medium, tight' : w.c > when('lift')[0] ? 'Taking it apart' : 'Let go, and a spring opens it';
-      if (w.c > when('flex')[0]) note = w.c > when('close')[0] ? 'Squeeze, and six jaws close' : w.c < when('over')[0] + 0.3 ? 'The spring opens it again' : 'Back to the bolt';
+      for (const [a, b, s, name] of STATIONS) { const from = when(a)[0], to = when(b)[1]; if (w.c >= from) { const now = Math.round(sum + s * inv(from, to, w.c)); note = `${name}: ${now} s of ${TOTAL} s`; } sum += s; }
+      if (w.c < when('inner')[0]) note = w.c < -2.3 ? 'Squeezing the handles closes six jaws on the bolt' : w.c > when('measure')[0] + 0.4 ? 'Tolerances: loose (green), medium (yellow), tight (red)' : w.c > when('lift')[0] ? 'Disassembling the wrench' : 'A spring reopens the jaws when released';
+      if (w.c > when('flex')[0]) note = w.c > when('close')[0] ? 'Six jaws grip and turn the bolt' : w.c < when('over')[0] + 0.3 ? 'The spring returns the jaws to open' : 'Placing the wrench on the bolt';
       const shot = t < 0 ? come(t * INTRO) : path(t);
       shot.az -= (spin * 180) / Math.PI;
       return { shot, note, still: 'all of it' };

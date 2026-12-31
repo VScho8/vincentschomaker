@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { clamp, damp, coarse, icon, make } from './kit.js';
 import { EngineSound } from './sound.js';
 
-const html = document.documentElement, $ = (s) => document.querySelector(s), OWN = 'a, button, video, dialog, .bar, .grip';
+const html = document.documentElement, $ = (s) => document.querySelector(s), OWN = 'a, button, video, dialog, .bar, .grip, .caption';
 
 export class Extras {
   // `space` tells the size of the window and the part of it that a scene has for itself.
