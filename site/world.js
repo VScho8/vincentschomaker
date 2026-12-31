@@ -6,6 +6,7 @@ import { order } from './page.js';
 import { route, show } from './route.js';
 import { Charge } from './type.js';
 import { Story } from './story.js';
+import { timeline } from './timeline.js';
 import { lerp, inv, smooth, damp, coarse, CONTEXT, Quality } from './kit.js';
 import { look, shoot } from './view.js';
 import { light } from './studio.js';
@@ -143,6 +144,8 @@ function frame(now) {
   turn(dt);
   // The intro of a scene begins as soon as the flame has opened far enough to see it.
   const { q, phase, hole } = trip, open = phase === 'open' && !!q.scene, t = open || (phase === 'in' && hole > 0.35) ? story.follow(dt, y) : story.t;
+  // Whoever moves the bar below the caption moves the text as well.
+  if (open && story.led) { scrollTo({ top: story.place + story.off, behavior: 'instant' }); y = scrollY; }
   // How much of the show the engine has, for the throttle and the sound.
   const stage = phase === 'open' ? 0 : (1 - hole) * (phase === 'home' ? inv(120, 560, pace(y)) : 0);
   // On the way in and out the engine is drawn over the scene, of which a picture is left for the flame.
@@ -235,9 +238,8 @@ function drawEngine(time, dt) {
   const heat = phase === 'home' ? smooth(0, at.contact, y) : Math.max(0, warm);
   if (Math.abs(heat - warm) > 0.004) { warm = heat; html.style.setProperty('--warm', heat.toFixed(3)); studio.key.color.lerpColors(COOL, WARM, heat); studio.key.intensity = lerp(2.3, 2.9, heat); }
   slice.constant = lerp(4.6, 0, p.cut);
-  // While parts are in the air their shadows would only confuse.
-  studio.floor.material.opacity = 0.42 * Math.max(1 - smooth(0, 0.25, p.lift), smooth(0.97, 1, p.cut));
-  studio.floor.position.y = p.cut > 0.9 ? -0.86 : -1.95; // the opened engine lies on it
+  // The opened engine lies on the floor, which goes down while the rest is put together on top of it.
+  studio.floor.position.y = lerp(-1.95, -0.86, p.lift * p.lift * (3 - 2 * p.lift));
 
   // What each cylinder is doing. The one the visitor picks, or points at, burns.
   for (const s of stops) {
@@ -335,10 +337,12 @@ function words(open) {
 }
 
 // The bar below the caption: how far the animation is. It has a section for the intro and one for every part of the text.
-let barred = null, filled = 0;
+let barred = null, filled = 0, told = -1;
 function progress(q) {
-  if (barred !== q.steps) { barred = q.steps; filled = -1; track.replaceChildren(document.createElement('b'), ...story.zones.filter((z) => z.opens && z.r0).map((z) => { const i = document.createElement('i'); i.style.left = `${(z.r0 * 100).toFixed(2)}%`; return i; })); }
-  if (Math.abs(story.done - filled) > 4e-4 || (story.there && story.done !== filled)) track.firstElementChild.style.transform = `scaleX(${(filled = story.done).toFixed(4)})`;
+  if (barred !== q.steps) { barred = q.steps; filled = -1; track.firstElementChild.replaceChildren(document.createElement('b'), ...story.zones.filter((z) => z.opens && z.r0).map((z) => { const i = document.createElement('i'); i.style.left = `${(z.r0 * 100).toFixed(2)}%`; return i; })); }
+  if (Math.abs(story.done - filled) > 4e-4 || (story.there && story.done !== filled)) track.style.setProperty('--at', (filled = story.done).toFixed(4));
+  const now = Math.round(story.done * 100);
+  if (now !== told) { told = now; track.setAttribute('aria-valuenow', now); track.setAttribute('aria-valuetext', `${now} percent${q.note ? `, ${q.note}` : ''}`); }
 }
 
 // ---- Loading. A scene is built when its project is picked or pointed at, and on computers also
@@ -466,6 +470,7 @@ export async function start(fail) {
   // Whoever is in a hurry gets there faster.
   for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(type, () => { if (trip.phase !== 'home' && trip.clock > 0.25) trip.hurry = 2.4; }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) running = false; else play(); });
+  timeline(caption, track, story);
   play();
   return { go };
 }

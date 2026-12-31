@@ -12,7 +12,7 @@ import { stage, paint, solid, drawn, painted, lined, join, contact, track, pause
 const { BORE, DECK } = E, K = 2.4, LOW = 0.62, R = BORE * K, H = (DECK - LOW) * K, FLOOR = -1.5, TRAY = FLOOR + 0.12;
 const SIZES = [R, R * 1.115, R * 0.9], FIT = SIZES[2], APART = 5.4; // the three bores, the one the mandrel is made for, and the way from one barrel to the next
 const TALL = 1.95, FELT = 0.075, SHUT = 0.085;            // the mandrel, its Scotch-Brite, and how far it closes to get in
-const LENGTH = 34;                                        // seconds
+const LENGTH = 34, PACE = 0.78, SWAP = 0.64;              // the clock of the movements; how many seconds one of its units takes, and while a bore is exchanged
 const OVER = 0.55, TOP = H - TALL + OVER, BOTTOM = -OVER; // the ends of a stroke: at both the mandrel looks out of the bore
 
 // Fine lines at the honing angle.
@@ -79,7 +79,7 @@ function drill(tool, y) {
   solid(box(0.62, 1.2, 0.86, 0.1), body, at, [2.42, 1.66, 0]); solid(box(0.1, 0.9, 0.7, 0.03), trim, at, [2.75, 1.66, 0]);
 }
 
-// When the tool is in each of the three bores, in seconds: when it goes in, opens, begins to go up and
+// When the tool is in each of the three bores: when it goes in, opens, begins to go up and
 // down, stops, closes and is out again, and while the film is rubbed off.
 const VISITS = [
   { into: [3, 4.8], open: [4.7, 5.3], go: [5.2, 6], rub: [5.5, 8.7], stop: [9.05, 9.75], shut: [9.65, 10], out: [9.85, 10.9] },
@@ -88,9 +88,9 @@ const VISITS = [
 ].map((v) => Object.fromEntries(Object.entries(v).map(([k, [a, b]]) => [k, [a / LENGTH, b / LENGTH]])));
 // The chips; the first bore; a larger and a smaller one; the spring and the coupling. Then a change of size
 // in the air, and a look at the clean wall. The words are those of the text that a step belongs to.
-export const intro = 6.4, steps = [[[2.8]], [
-  [9, 'Cylinder scrubbing improves bore lubrication and is essential in racing applications'], [16.4, 'Adjustability let a single tool fit many bore sizes'], [23.8, 'Adjustability let a single tool fit many bore sizes'],
-  [27.4, 'a specialised spring and a flexible coupling applied constant, even pressure']], [[31.4, 'reduced changeover from tens of minutes to a few seconds'], [LENGTH]]].map((list, i, all) => list.map(([end, words], k) => [end / LENGTH, end - ((k ? list[k - 1] : all[i - 1]?.at(-1))?.[0] ?? 0), words]));
+export const intro = 5.2, steps = [[[2.8]], [
+  [9, 'Cylinder scrubbing improves bore lubrication and is essential in racing applications'], [16.4, 'Adjustability let a single tool fit many bore sizes', SWAP], [23.8, 'Adjustability let a single tool fit many bore sizes', SWAP],
+  [27.4, 'a specialised spring and a flexible coupling applied constant, even pressure']], [[31.4, 'reduced changeover from tens of minutes to a few seconds'], [LENGTH]]].map((list, i, all) => list.map(([end, words, pace = PACE], k) => [end / LENGTH, pace * (end - ((k ? list[k - 1] : all[i - 1]?.at(-1))?.[0] ?? 0)), words]));
 
 export default async function scrub(ctx) {
   const { scene, camera } = stage(ctx, { wall: '#8f9ba2', glow: '#eef1f2', base: '#b4bdc2', floor: FLOOR, lamp: [3.6, 8, 6], at: [0, 2.4, 0], reach: 6, shade: 0.34 });
@@ -220,7 +220,7 @@ export default async function scrub(ctx) {
       const on = ([a, b]) => smooth(a, b, t), at = (a, b) => smooth(a / LENGTH, b / LENGTH, t), sum = (f) => VISITS.reduce((n, v) => n + f(v), 0), u = t + 1;
       const inside = sum((v) => on(v.into) * (1 - on(v.out))), open = sum((v) => on(v.open) * (1 - on(v.shut))), going = sum((v) => on(v.go) * (1 - on(v.stop)));
       // While it scrubs, the tool goes up and down through the whole bore, for as long as one looks at it.
-      beat = going > 0 ? beat + dt * 3.3 * smooth(0, 0.6, going) : 0;
+      beat = going > 0 ? beat + dt * 3.7 * smooth(0, 0.6, going) : 0;
       const wait = t < 0.2 ? HOVER : lerp(H + 0.8, H + 3.6, at(31.5, 33.5)), base = lerp(lerp(wait, TOP, inside), MIDDLE + (TOP - MIDDLE) * Math.cos(beat), going);
       tool.position.y = base;
       // One barrel makes room for the next.
@@ -255,7 +255,7 @@ export default async function scrub(ctx) {
       }
       first = false;
       const shot = t < 0 ? arrive(t) : move(t), near = at(24, 25.4) * (1 - at(27.4, 28.6)); if (near) shot.at[1] += (base - MIDDLE) * near;
-      const second = t * LENGTH, note = t < -0.52 ? 'The tool goes into a cordless drill' : t < -0.2 ? 'The chuck is tightened' : second < 3 ? 'Honing leaves metal chips in the bore' : second < 9.9 ? 'The red pads scrub the whole bore' : second < 17.2 ? 'The same tool, set to a larger bore' : second < 24 ? 'And to a smaller one' : second < 27.6 ? 'Spring and coupling keep the pressure even' : second < 31.5 ? 'A new size takes seconds' : 'What stays is a clean crosshatch';
+      const second = t * LENGTH, note = t < -0.52 ? 'Mounting the tool in a cordless drill' : t < -0.2 ? 'Tightening the chuck' : second < 3 ? 'Honing leaves metal chips in the bore' : second < 9.9 ? 'Abrasive pads scrub the full length of the bore' : second < 17.2 ? 'Adjusted to a larger bore' : second < 24 ? 'Adjusted to a smaller bore' : second < 27.6 ? 'Spring and flexible coupling keep the pressure even' : second < 31.5 ? 'Changeover between bore sizes takes seconds' : 'Result: a clean crosshatch finish';
       return { shot, note, still: !busy && !speed && !going && (t === 0 || t > 0.99) ? 'clean' : '' };
     },
   };

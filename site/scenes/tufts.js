@@ -15,7 +15,7 @@ const PARTS = [{ c: 1.62, m: 0.1, th: 0.125, a: 0.01, x: -1.47, y: -0.36 }, { c:
 
 // What each part of the text shows: the air on the underside, then around the whole section as in the
 // simulation; the carbon from close up; the wing set too steep, and turned back.
-export const intro = 5.6, steps = [[[0.2, 3, 'the aerodynamics subteam'], [0.4, 3, 'many 2D and 3D simulations']], [[0.56, 2.8, 'lay up carbon fibre']], [[0.78, 3.4, 'designing validation equipment, tests'], [1, 3.2, 'the desired lift and drag values']]];
+export const intro = 4.8, steps = [[[0.2, 2.5, 'the aerodynamics subteam'], [0.4, 2.4, 'many 2D and 3D simulations']], [[0.56, 5, 'lay up carbon fibre']], [[0.78, 2.8, 'designing validation equipment, tests'], [1, 2.7, 'the desired lift and drag values']]];
 
 // A point on an element. side -1 is the lower surface, where a race car's wing does its work.
 function skin({ c, m, th, a, x, y }, u, side) {
@@ -108,6 +108,32 @@ export default async function tufts(ctx) {
   const front = solid(bar(plate, -0.03, 0.03, { bevel: 0.01 }), clear, wing, [0, 0, NEAR]), band = solid(bar(stripe, 0.03, 0.036), purple, wing, [0, 0, NEAR]); front.renderOrder = 4; band.renderOrder = 5; band.castShadow = false;
   // The car's number.
   const number = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshStandardMaterial({ map: drawn(256, 128, (g) => { g.fillStyle = '#eef2f4'; g.font = '800 condensed 128px Anybody, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('112', 128, 70); }), roughness: 0.5, transparent: true, depthWrite: false })); number.position.set(1.05, 0.7, NEAR + 0.045); number.renderOrder = 5; wing.add(number);
+  // What the end plates are made of: four layers of woven carbon fibre, each turned by 45 degrees against the
+  // one below. One yarn in eight is coloured, so that the direction of every layer can be seen. In the picture
+  // of the weave, red says which of the two directions is on top, green how light it is, blue which yarn has colour.
+  const twill = drawn(256, 256, (g, w) => {
+    const im = g.createImageData(w, w), cell = w / 8, streak = Array.from({ length: w }, () => 0.8 + 0.2 * rand());
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+      const i = Math.floor(x / cell), j = Math.floor(y / cell), m = (i + j) % 4, warp = m < 2, fx = x / cell - i, fy = y / cell - j, along = warp ? (m + fx) / 2 : (m - 2 + fy) / 2, across = (warp ? fy : fx) * 2 - 1;
+      im.data.set([warp ? 255 : 0, 255 * (1 - Math.abs(across) ** 3.4) * (0.4 + 0.6 * Math.sin(Math.PI * along) ** 0.5) * streak[warp ? y : x], warp && j === 3 ? 255 : 0, 255], (y * w + x) * 4);
+    }
+    g.putImageData(im, 0, 0);
+  }, [1, 1]); twill.colorSpace = THREE.NoColorSpace;
+  // As long as they are shown apart, every layer is cut a step shorter than the one below.
+  const PLIES = 4, THIN = 0.012, whole = { value: 0 }, cloth = paint('#ffffff', 0.5, 0.1), plies = new THREE.InstancedMesh(bar(plate, 0, THIN), cloth, PLIES); plies.frustumCulled = false; plies.receiveShadow = true; wing.add(plies);
+  cloth.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { twill: { value: twill }, whole });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWeave; varying vec3 vWarp, vWeft; varying float vCut; uniform float whole;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vCut = position.x + 0.22 * position.y + 1.86 - 0.86 * float(gl_InstanceID) + 4.4 * whole;
+      float turned = 0.785398 * float(gl_InstanceID); vec2 way = vec2(cos(turned), sin(turned)); vWeave = vec2(dot(position.xy, way), dot(position.xy, vec2(-way.y, way.x))) * 1.75;
+      vWarp = normalMatrix * mat3(instanceMatrix) * vec3(way, 0.0); vWeft = normalMatrix * mat3(instanceMatrix) * vec3(-way.y, way.x, 0.0);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWeave; varying vec3 vWarp, vWeft; varying float vCut; uniform sampler2D twill;')
+      .replace('#include <map_fragment>', 'if (vCut < 0.0) discard; vec4 yarn = texture2D(twill, vWeave); diffuseColor.rgb = mix(mix(vec3(0.011, 0.013, 0.016), vec3(0.03, 0.034, 0.039), yarn.r) * (0.35 + yarn.g), vec3(1.0, 0.36, 0.05) * (0.35 + 0.65 * yarn.g), yarn.b) + 0.16 * smoothstep(0.022, 0.012, vCut);')
+      // Fibres shine across their own direction, which makes the two directions of the weave look different.
+      .replace('#include <opaque_fragment>', `vec3 half1 = normalize(normalize(vViewPosition) + directionalLights[0].direction); float along = dot(half1, normalize(mix(vWeft, vWarp, yarn.r)));
+        outgoingLight += vec3(0.17, 0.185, 0.21) * pow(max(0.0, 1.0 - along * along), 9.0) * yarn.g * (1.0 - yarn.b);
+        #include <opaque_fragment>`);
+  };
   const pen = new THREE.LineBasicMaterial({ color: '#10212a', transparent: true, opacity: 0 });
   for (const [line, z] of [[plate, 0.032], ...PARTS.map((p) => [outline(p), 0.008])]) wing.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(line.map(([x, y]) => new THREE.Vector3(x, y, NEAR + z))), pen));
   // Two struts from the ceiling, behind the duplex wing, with the hinge the wing turns about.
@@ -199,13 +225,17 @@ export default async function tufts(ctx) {
     [0.1, { at: [0, -0.1, 0], az: 8, el: -10, w: 5.9, h: 4.6 }],
     [0.2, { at: [0, -0.1, -0.1], az: 45, el: -20, w: 5.2, h: 4 }],
     [0.4, { at: [-0.05, -0.05, -1], az: 5, el: -1, w: 5.2, h: 4.4 }],
-    [0.56, { at: [0.7, 0, 1.2], az: 27, el: -21, w: 2.6, h: 2.5 }],
+    [0.455, { at: [0, -0.15, 2.3], az: -36, el: 15, w: 3.9, h: 3.2 }],
+    [0.515, { at: [0, -0.15, 2.3], az: -30, el: 14, w: 3.7, h: 3 }],
+    [0.56, { at: [0, -0.1, 1.5], az: -12, el: -2, w: 3.8, h: 2.9 }],
     [0.78, { at: [0.15, -0.1, 0], az: 42, el: -16, w: 5.6, h: 4.2 }],
     [1, { at: [0, -0.1, 0], az: 33, el: -13, w: 6, h: 4.6 }],
   ]);
+  // Glass casts no shadow. That of the finished plate grows with its layers.
+  const shade = new THREE.Vector3(1, 1, 1); front.onBeforeShadow = () => front.modelViewMatrix.scale(shade);
   const P = new THREE.Vector3(), before = new THREE.Vector2(), last = new THREE.Vector2(); let spin = 0, stir = 0;
   return {
-    scene, camera, stir: true, hint: 'Stir the air with your cursor',
+    scene, camera, stir: true, hint: 'Move the cursor to disturb the airflow',
     update({ t, time, dt, mouse }) {
       // The fan gets up to speed, and the draught runs along the tunnel, up to the wing and past it.
       const k = t + 1, from = lerp(11, -12, inv(0.3, 1.12, k) ** 1.15), wind = smooth(from, from + 5, 0), far = 1 - smooth(0.6, 0.95, k);
@@ -220,8 +250,15 @@ export default async function tufts(ctx) {
       stir = Math.min(1, damp(stir, 0, 1.1, dt) + Math.hypot(vx, vy) * dt * 1.6); u.gust.value = stir * 1.25; u.push.value.set(damp(u.push.value.x, clamp(vx, -3, 3) * 0.5, 6, dt), damp(u.push.value.y, clamp(vy, -3, 3) * 0.5, 6, dt));
       P.set(last.x, last.y, 0.5).unproject(camera).sub(camera.position).normalize(); u.eye.value.copy(camera.position); u.ray.value.copy(P);
 
-      const glass = smooth(0.24, 0.34, t) - smooth(0.41, 0.5, t); clear.opacity = purple.opacity = number.material.opacity = lerp(1, 0.07, glass); clear.depthWrite = glass < 0.5; front.castShadow = glass < 0.5; pen.opacity = 0.7 * glass; cut.material.opacity = glass; cut.visible = glass > 0;
-      const note = t < -0.62 ? 'The fan starts' : t < -0.12 ? 'The draught lifts one tuft after another' : t < 0.12 ? 'Every tuft shows which way the air goes' : t < 0.3 ? 'Air sticks to the underside and pulls the car down' : t < 0.44 ? 'All four elements work together' : t < 0.6 ? 'Carbon fibre' : stall < 0.35 && t < 0.79 ? 'Turning the wing steeper' : t < 0.88 ? 'Too steep: the air lets go' : 'Turned back, it sticks again';
+      // The near end plate is glass while the air is shown. Then its layers are laid on, one after the other, and
+      // pressed together, and it is the finished part again.
+      const v = inv(0.4, 0.56, t), press = smooth(0.7, 0.83, v), glass = smooth(0.24, 0.34, t) - smooth(0.86, 0.94, v); plies.visible = v > 0.03 && v < 0.95; whole.value = smooth(0.73, 0.87, v);
+      if (plies.visible) {
+        for (let i = 0; i < PLIES; i++) { const k = 1 - (1 - inv(0.03 + 0.085 * i, 0.29 + 0.085 * i, v)) ** 3; M.makeRotationZ((-Math.PI / 4) * (1 - k)).setPosition(5.2 * (1 - k), 1.6 * (1 - k), NEAR + lerp(0.1 + 0.4 * i + 0.8 * (1 - k), (i - 2) * THIN, press)); plies.setMatrixAt(i, M); }
+        plies.instanceMatrix.needsUpdate = true;
+      }
+      clear.opacity = lerp(1, 0.07, glass); purple.opacity = number.material.opacity = t < 0.5 ? lerp(1, 0.07, glass) * (1 - smooth(0, 0.08, v)) : smooth(0.93, 1, v); clear.depthWrite = glass < 0.5; shade.setScalar(t < 0.4 ? 1 - glass : smooth(0.06, 0.34, v)); front.castShadow = shade.x > 0.01; pen.opacity = 0.7 * glass; cut.material.opacity = glass; cut.visible = glass > 0;
+      const note = t < -0.62 ? 'Starting the wind tunnel fan' : t < -0.12 ? 'Tufts of yarn align with the airflow' : t < 0.12 ? 'Each tuft shows the local flow direction' : t < 0.3 ? 'Attached flow on the underside creates downforce' : t < 0.405 ? 'Section through the four-element wing' : v < 0.71 ? 'Four layers of carbon fibre weave, each rotated by 45°' : t < 0.564 ? 'Cured into one solid part' : stall < 0.35 && t < 0.79 ? 'Increasing the angle of attack' : t < 0.88 ? 'Flow separation: the wing stalls' : 'Angle reduced: the flow reattaches';
       return { shot: t < 0 ? come(t) : path(t), note };
     },
   };

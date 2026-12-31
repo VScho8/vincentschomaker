@@ -84,7 +84,7 @@ export function buildPage() {
   document.body.prepend(header());
   document.body.append(wait(), charge(),
     make('div', { className: 'below' }, // what the scene shows and how far it is, and what can be tried there
-      make('p', { className: 'caption', ariaHidden: 'true' }, make('span'), make('span', { className: 'track' })),
+      make('div', { className: 'caption' }, make('span', { ariaHidden: 'true' }), html('<div class="track" role="slider" tabindex="0" aria-label="Timeline of the animation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="rail"></div><div class="knob"></div></div>')),
       make('p', { className: 'hint' }, make('span')), make('button', { className: 'act', type: 'button' })),
     make('div', { className: 'pedal' }, throttle()));
 }

@@ -9,10 +9,10 @@ import { coupe, figure, Arms, B, C, join, AXLES, TYRE, TRACK, TIP } from '../cou
 import { region, table, curve, many, put, saw, TABLE } from './region.js';
 
 // The scene from its intro on; every step ends with the words that it shows.
-export const intro = 2.6, steps = [
-  [[0.1, 2.6, 'my first exposure to manufacturing from the top down'], [0.23, 3.2, 'how to look at a specific process in the big picture of the final product']],
-  [[0.34, 2.6, 'improving production lines and plant layouts'], [0.47, 3, 'decisions at the plant level ripple through cost, throughput and quality'], [0.58, 3, 'considering lean principles'], [0.68, 3, 'optimising for a short takt time'], [0.8, 2.8, 'to accommodate new equipment and a completely new process']],
-  [[0.93, 3.4, 'how they scope a problem, communicate with clients and deliver under pressure'], [1, 2.2, 'how much effective teamwork drives results']],
+export const intro = 2.4, steps = [
+  [[0.1, 2.4, 'my first exposure to manufacturing from the top down'], [0.23, 3, 'how to look at a specific process in the big picture of the final product']],
+  [[0.34, 2.4, 'improving production lines and plant layouts'], [0.47, 2.8, 'decisions at the plant level ripple through cost, throughput and quality'], [0.58, 2.8, 'considering lean principles'], [0.68, 2.8, 'optimising for a short takt time'], [0.8, 2.6, 'to accommodate new equipment and a completely new process']],
+  [[0.93, 3.2, 'how they scope a problem, communicate with clients and deliver under pressure'], [1, 2, 'how much effective teamwork drives results']],
 ];
 
 // ---- The line. The hall is 11 by 6.9 and lies with its x axis up the board. Cars stand at twelve places of
