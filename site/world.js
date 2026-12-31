@@ -19,7 +19,7 @@ import { Extras } from './extras.js';
 const SCENES = {
   'scrubbing-tool': () => import('./scenes/scrub.js'),
   'formula-sae': () => import('./scenes/tufts.js'),
-  ingenics: () => import('./scenes/floor.js'),
+  ingenics: () => import('./scenes/plant.js'),
   'injection-moulding': () => import('./scenes/mould.js'),
   'cyclone-separator': () => import('./scenes/jet.js'),
   'bionic-wrench': () => import('./scenes/wrench.js'),
