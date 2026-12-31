@@ -34,7 +34,7 @@ if (reduced.matches) plain();
 else {
   // The title comes first, so everything for the 3D part is only asked for once the typefaces are
   // there; but then all at once, instead of one file after the other as they name each other.
-  const parts = ['vendor/three/three.core', 'vendor/three/three.module', 'vendor/three/addons/utils/BufferGeometryUtils', 'world', 'engine', 'geometry', 'section', 'flame', 'gas', 'studio', 'view', 'type', 'letters', 'extras', 'sound'];
+  const parts = ['vendor/three/three.core', 'vendor/three/three.module', 'vendor/three/addons/utils/BufferGeometryUtils', 'world', 'engine', 'geometry', 'section', 'flame', 'gas', 'studio', 'view', 'type', 'letters', 'extras', 'sound', 'timeline'];
   const typefaces = Promise.race([document.fonts.load('800 100px Anybody', 'VINCENT').catch(() => {}), new Promise((go) => setTimeout(go, 3000))]);
   typefaces.then(() => {
     for (const part of parts) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: new URL(`${part}.js`, import.meta.url) }));

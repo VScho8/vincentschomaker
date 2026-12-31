@@ -198,11 +198,14 @@ footer { font-size: 15px; color: var(--grey); }
 .below { position: fixed; z-index: 5; left: var(--pad); display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 8px; pointer-events: none; }
 .below > * { display: none; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; border-radius: 12px; font-size: 17px; line-height: 1.2; background: var(--paper); box-shadow: var(--lift); }
 .arrived .below > .on { display: flex; }
-.below .caption { flex-direction: column; align-items: stretch; gap: 10px; width: 26rem; max-width: 100%; padding: 11px 16px 15px; background: var(--ink); color: #fff; font-weight: 600; text-wrap: balance; }
-/* How far the animation is: one section for its intro and one for every part of the text, each as long as it takes. */
+.below .caption { pointer-events: auto; user-select: none; -webkit-user-select: none; flex-direction: column; align-items: stretch; gap: 10px; width: 26rem; max-width: 100%; padding: 11px 16px 15px; background: var(--ink); color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; text-wrap: balance; }
+/* How far the animation is: one section for its intro and one for every part of the text, each as long as it takes. The knob can be dragged. */
 .caption.bare { min-height: 0; padding: 15px 16px; } .caption.bare > :first-child { display: none; }
-.track { position: relative; height: 6px; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / .24); }
-.track b { position: absolute; inset: 0; background: var(--spark); transform-origin: 0 0; }
+.track { position: relative; height: 6px; border-radius: 3px; touch-action: none; cursor: grab; } .track::before { content: ''; position: absolute; inset: -16px -14px -15px; } .track.held { cursor: grabbing; } .track:focus-visible { outline: none; } .track:focus-visible .knob::before { outline: 3px solid var(--spark); outline-offset: 3px; }
+.rail { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / .24); }
+.track b { position: absolute; inset: 0; background: var(--spark); transform: scaleX(var(--at, 0)); transform-origin: 0 0; }
+.knob { position: absolute; inset: 0; transform: translateX(calc(var(--at, 0) * 100%)); } .knob::before { content: ''; position: absolute; left: -8px; top: -5px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 0 rgb(255 255 255 / .22), 0 1px 5px rgb(0 0 0 / .45); transition: scale .18s, box-shadow .18s; }
+.track:hover .knob::before { scale: 1.2; } .track.held .knob::before { scale: 1.3; box-shadow: 0 0 0 6px rgb(255 255 255 / .22), 0 1px 5px rgb(0 0 0 / .45); }
 .track i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--ink); }
 .act { pointer-events: auto; font-weight: 600; } .act .icon { color: var(--ember); }
 
@@ -223,7 +226,7 @@ footer { font-size: 15px; color: var(--grey); }
   .arrived .dock { width: 100%; background: none; box-shadow: none; justify-content: space-between; }
   .arrived .back, .arrived .menu { height: 48px; border-radius: 14px; background: var(--paper); box-shadow: var(--lift); margin: 0; } .arrived .back { display: flex; padding: 0 14px 0 12px; }
   .below { top: calc(var(--scene) - 32px); right: var(--pad); transform: translateY(-100%); flex-wrap: nowrap; }
-  .below > * { font-size: 16px; min-height: 40px; } .below .act { flex: none; } .below .caption { gap: 7px; padding: 8px 14px 12px; } .below .caption.bare { padding: 14px; }
+  .below > * { font-size: 16px; min-height: 40px; } .below .act { position: absolute; right: 0; bottom: calc(100% + 8px); } .below .caption { gap: 7px; padding: 8px 14px 12px; } .below .caption.bare { padding: 14px; }
   .below .caption.on:not(.bare) ~ .hint { display: none; }
   .grip { --nx: 0px; --ny: 9px; top: calc(var(--scene) - 22px); left: 50%; width: 128px; height: 44px; margin-left: -64px; cursor: row-resize; }
   .drag { inset: 0; border-radius: 22px; } .drag::before { left: -50vw; right: -50vw; top: 20px; height: 3px; }

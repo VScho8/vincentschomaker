@@ -18,7 +18,7 @@ const HOP = [0, 1, 0, 1, 0, 1, 0, 1].map((k) => 1.7 + k * 1.5);
 // They move four at a time, with a pause between the two halves.
 export const when = (i) => { const k = ORDER.indexOf(i), t = k < 4 ? 0.12 + k * 0.03 : 0.31 + (k - 4) * 0.033; return [t, t + 0.09]; };
 // The route is drawn; four machines move, then the others, the conveyor comes, a ninth machine joins; more parts leave the hall.
-export const intro = 6.6, steps = [[[0.1, 3.4, 'how to look at a specific process in the big picture']], [[0.3, 3.4, 'improving production lines and plant layouts'], [0.5, 3.4, 'improving production lines and plant layouts'], [0.62, 2.2, 'I developed a production line, considering lean principles and optimising for a short takt time'], [0.84, 3.6, 'a revised layout on a factory floor to accommodate new equipment']], [[1, 3.4]]];
+export const intro = 5.8, steps = [[[0.1, 2.9, 'how to look at a specific process in the big picture']], [[0.3, 2.9, 'improving production lines and plant layouts'], [0.5, 2.9, 'improving production lines and plant layouts'], [0.62, 1.9, 'I developed a production line, considering lean principles and optimising for a short takt time'], [0.84, 3.1, 'a revised layout on a factory floor to accommodate new equipment']], [[1, 2.9]]];
 // The aisles the part takes in the tangle, three corners for every leg.
 const DOOR = -7, AISLES = [
   [[-6.3, -1.9], [-5.6, -2.05], [-4.7, -2.3]], [[-1.7, -1.65], [-0.1, -1.1], [1.35, 0.7]], [[1.5, 2.45], [0.6, 2.5], [-0.2, 2.5]], [[0.2, 1.75], [1.2, 0.8], [2.5, -0.75]],

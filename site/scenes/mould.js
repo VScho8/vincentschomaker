@@ -13,13 +13,13 @@ import { roofHalf, endMill, runners, SPRUE, RUNNER, SIDE, PART } from './mill.js
 
 const LEFT = 1, FLOOR = -1.09, OPEN = 3.7;               // length of the sprue, the bench, how far the mould opens
 const WAY = 1.55, FULL = LEFT + WAY + 2.05;              // how far the plastic runs: in the channels, in all
-const SHOTS = [{ from: 0.455, to: 0.575, fill: LEFT + WAY + 0.98, set: 'Default settings', note: 'Short shot' }, { from: 0.575, to: 0.685, fill: FULL, set: 'Hotter and longer', note: 'Flash', flash: 1 }, { from: 0.685, to: 0.8, fill: FULL, set: 'Tuned settings', note: 'Good part' }];
+const SHOTS = [{ from: 0.455, to: 0.575, fill: LEFT + WAY + 0.98, set: 'First shot: default parameters', note: 'Short shot: the cavity did not fill' }, { from: 0.575, to: 0.685, fill: FULL, set: 'Second shot: hotter melt, longer injection', note: 'Flash: plastic escaped at the parting line', flash: 1 }, { from: 0.685, to: 0.8, fill: FULL, set: 'Third shot: tuned parameters', note: 'Complete part, no defects' }];
 // The drawing; its parting line; toolpath, roughing, finishing, runners; three shots; the wheels, and all 24 cars.
-export const intro = 5.4, steps = [[[0.045, 2.2, 'create a toy racecar']], [[0.115, 2.4, 'the parting line to pass through them']], [[0.195, 2.6, 'we designed the toolpaths'], [0.3, 3.6, '3/4" end mills for bulk removal'], [0.4, 3.6, '1/16" for the car\'s intricate details'], [0.436, 1.8, 'Vents were added']],
-  [[0.563, 4.8, 'our first runs at default parameters produced short shots'], [0.674, 4.8, 'raising the melt temperature and injection time then introduced flash'], [0.8, 4.8, 'we iterated until the parameters gave consistent results']], [[0.93, 4, 'tangible, functional parts'], [1, 3, 'a finished product and a great souvenir']]];
+export const intro = 4.4, steps = [[[0.045, 1.8, 'create a toy racecar']], [[0.115, 2, 'the parting line to pass through them']], [[0.195, 2.2, 'we designed the toolpaths'], [0.3, 3, '3/4" end mills for bulk removal'], [0.4, 3, '1/16" for the car\'s intricate details'], [0.436, 1.4, 'Vents were added']],
+  [[0.563, 3.9, 'our first runs at default parameters produced short shots'], [0.674, 3.7, 'raising the melt temperature and injection time then introduced flash'], [0.8, 3.8, 'we iterated until the parameters gave consistent results']], [[0.93, 3.3, 'tangible, functional parts'], [1, 2.6, 'a finished product and a great souvenir']]];
 
-// The intro, in seconds: when the car is on its way in, where it slides, and when it is turned into a drawing.
-const HERE = [0.5, 2.35], SLIDE = [0.52, 1], SCAN = [2.85, 4.3], FAR = 17, FACING = -1.75;
+// The intro on a clock of its own: when the car is on its way in, where it slides, and when it is turned into a drawing.
+const WHOLE = 5.4, HERE = [0.5, 2.35], SLIDE = [0.52, 1], SCAN = [2.85, 4.3], FAR = 17, FACING = -1.75;
 function racing(s) {
   const k = 1 - (1 - inv(...HERE, s)) ** 2.5, turn = smooth(...SLIDE, k), rest = clamp(s - HERE[1] + 0.35);
   return { x: FAR * (1 - k), z: lerp(-2.9, 0, smooth(0.3, 1, k)), facing: lerp(-Math.PI, FACING, turn) + 0.09 * turn * Math.sin(rest * 9) * Math.exp(-rest * 4) * +(rest > 0), roll: FAR * Math.min(k, SLIDE[0] + 0.1) / 0.25 };
@@ -133,10 +133,10 @@ export default async function mould(ctx) {
     [1.3, { at: [0.3, -0.5, -1.6], az: -24, el: 10, w: 6.6, h: 4.2 }],
     [2.4, { at: [0, -0.6, 0], az: -42, el: 15, w: 5.4, h: 3.6 }],
     [3.2, { at: [0, -0.45, 0], az: -47, el: 17, w: 4.9, h: 3.4 }],
-    [intro, { at: [0, 0.75, 0], az: -46, el: 22, w: 4.7, h: 3.4 }],
+    [WHOLE, { at: [0, 0.75, 0], az: -46, el: 22, w: 4.7, h: 3.4 }],
   ]);
   return {
-    scene, camera, action: { label: 'New colours', from: 0.47, run: recolour },
+    scene, camera, action: { label: 'Change colours', from: 0.47, run: recolour },
     update({ t, time, dt }) {
       if (paintJob.dyeing.value < 1) { paintJob.dyeing.value = Math.min(1, paintJob.dyeing.value + dt / FADE); if (again && paintJob.dyeing.value === 1) { again = false; recolour(); } }
       // Drawing, then block, toolpath and milling.
@@ -177,9 +177,9 @@ export default async function mould(ctx) {
       grounded.visible = t > 0.82; grounded.material.opacity = 0.42 * land;
 
       // The intro.
-      const s = (t + 1) * intro, race = t < 0; rubber.visible = race && s < SCAN[1]; pane.visible = race && s > SCAN[0]; still.constant = made.constant = 1e4;
+      const s = (t + 1) * WHOLE, race = t < 0; rubber.visible = race && s < SCAN[1]; pane.visible = race && s > SCAN[0]; still.constant = made.constant = 1e4;
       if (race) {
-        const at = racing(s), swept = lerp(1.95, -1.75, smooth(...SCAN, s)), rise = lerp(FLOOR, 0.55, smooth(SCAN[0] + 0.3, intro, s)), nx = Math.cos(at.facing), nz = -Math.sin(at.facing), mid = nx * at.x + nz * at.z;
+        const at = racing(s), swept = lerp(1.95, -1.75, smooth(...SCAN, s)), rise = lerp(FLOOR, 0.55, smooth(SCAN[0] + 0.3, WHOLE, s)), nx = Math.cos(at.facing), nz = -Math.sin(at.facing), mid = nx * at.x + nz * at.z;
         paintJob.seed.value = dyes[2]; paintJob.last.value = were[2]; shell.visible = s < SCAN[1]; gate.visible = flash.visible = false; car.position.set(at.x, rise, at.z); car.rotation.set(0, at.facing, 0); fill.value = 9;
         wheels.forEach((w, j) => { const o = WHEELS[j]; w.visible = s < SCAN[1]; w.position.set(o.x, o.y, o.z); w.rotation.z = -at.roll; });
         cad.visible = s > SCAN[0]; cad.position.y = rise; cad.rotation.y = at.facing;
@@ -194,7 +194,7 @@ export default async function mould(ctx) {
       if (race && fleet.visible) { for (let i = 0; i < 23; i++) fleet.setMatrixAt(i, i < 5 ? M.makeRotationY(Math.PI + 0.02 * Math.sin(s * 7 + i)).setPosition(20 * (0.5 + i * 0.2 - s), FLOOR, i % 2 ? -5.6 : -3.5) : M.makeScale(0, 0, 0)); fleet.instanceMatrix.needsUpdate = true; }
       if (wide > 0) { slots.forEach(([x, z, late], i) => fleet.setMatrixAt(i, M.makeTranslation(x - 24 * (1 - smooth(0, 1, clamp(inv(0.93, 0.99, t) * 1.7 - late))), FLOOR, z))); fleet.instanceMatrix.needsUpdate = true; }
       const reach = lerp(4.6, 12, race ? 1 - smooth(1.6, 2.6, s) : wide), c = sun.shadow.camera; if (c.right !== reach) { c.left = c.bottom = -reach; c.right = c.top = reach; c.updateProjectionMatrix(); }
-      const note = t < 0.047 ? (race && s > SCAN[0] - 0.1 ? 'How are toys like this made?' : 'A toy race car') : t < 0.118 ? 'Parting line through the wheel pins' : t < 0.198 ? 'Toolpath' : t < 0.302 ? 'Roughing' : t < 0.402 ? 'Finishing' : t < 0.44 ? 'Runners and vents' : t < 0.803 ? (k > 0.52 ? shot.note : shot.set) : t < 0.935 ? 'Wheels: press fit' : '24 complete cars';
+      const note = t < 0.047 ? (race && s > SCAN[0] - 0.1 ? 'From the finished part back to its CAD model' : race ? 'Injection-moulded toy race cars' : 'CAD model of the car') : t < 0.118 ? 'Parting line placed through the wheel pins' : t < 0.198 ? 'Toolpaths for the CNC mill' : t < 0.302 ? 'Roughing with a 3/4" end mill' : t < 0.402 ? 'Finishing with a 1/16" end mill' : t < 0.44 ? 'Machining the runners and vents' : t < 0.803 ? (k > 0.52 ? shot.note : shot.set) : t < 0.935 ? 'Press-fitting the wheels' : 'Production run: 24 complete cars';
       return { shot: race ? come(s) : path(t), note, still: (t < 0.19 || t > 0.47) && paintJob.dyeing.value === 1 ? dyes[2] : '' };
     },
   };

@@ -13,7 +13,7 @@ import { cyclone, SLIM } from './cyclone.js';
 import { vessel, TUBE } from './vessel.js';
 
 const BED = [4.5, 3.5], DEEP = 0.46, RIM = 0.42, FLOOR = -4.3, PARK = BED[0] / 2 + RIM + 0.62;
-const ROLL = [0.1, 1.05], JET = [1.15, 2.35], LIFT = [2.7, 3.7], END = 3.8; // seconds: the roller goes one way, the head comes back, the title rises
+const ROLL = [0.1, 1.05], JET = [1.15, 2.35], LIFT = [2.7, 3.7], END = 3.8; // the clock of the intro: the roller goes one way, the head comes back, the title rises
 const SAND = '#a3a8ab';
 
 // The title's four words, each stretched to the full width of the powder bed with the font's own
@@ -40,11 +40,11 @@ async function title() {
 
 // Sintering; the separator rises, is cut open, and gas and droplets come in; the vanes; the ring, the supports and the
 // channels; the small version, the tube that it is at full size, many of those on one plate, and the vessel around them.
-export const intro = END, steps = [
-  [[0.16, 3.4], [0.34, 4, 'An axial-flow cyclone separator'], [0.45, 2.4, 'An axial-flow cyclone separator'], [0.57, 3, 'takes liquid out of a gas stream without any moving parts']],
-  [[0.68, 2.6, 'The curved vanes and rounded channels inside']],
-  [[0.79, 2.6, 'shortened the separator ring'], [0.89, 2.6, 'used fewer and thicker supports'], [1, 2.6, 'rounded the interior channels']],
-  [[1.1, 2.8, 'We printed a small version'], [1.2, 3.2], [1.32, 4.2], [1.46, 4.6, 'what better geometry is worth to a customer']],
+export const intro = 3.5, steps = [
+  [[0.16, 2.7], [0.34, 3.2, 'An axial-flow cyclone separator'], [0.45, 1.9, 'An axial-flow cyclone separator'], [0.57, 2.5, 'takes liquid out of a gas stream without any moving parts']],
+  [[0.68, 2.2, 'The curved vanes and rounded channels inside']],
+  [[0.79, 2.1, 'shortened the separator ring'], [0.89, 2.1, 'used fewer and thicker supports'], [1, 2.1, 'rounded the interior channels']],
+  [[1.1, 2.1, 'We printed a small version'], [1.2, 2.4], [1.32, 3.2], [1.46, 3.7, 'what better geometry is worth to a customer']],
 ];
 
 export default async function jet(ctx) {
@@ -133,7 +133,7 @@ export default async function jet(ctx) {
   ]);
 
   return {
-    scene, camera, turns: [0.4, 1.5], hint: 'Drag to turn it',
+    scene, camera, turns: [0.4, 1.5], hint: 'Drag to rotate the part',
     update({ t, time, spin = 0 }) {
       // The intro: the printer finishes the title.
       const c = Math.min(END, (t + 1) * END), back = c > ROLL[1], way = back ? 1 : -1, x = back ? lerp(-PARK, PARK, smooth(...JET, c)) : lerp(PARK, -PARK, smooth(...ROLL, c)), done = c >= JET[1], up = smooth(ROLL[1] - 0.05, JET[0], c);
@@ -164,7 +164,7 @@ export default async function jet(ctx) {
       }
       pour.visible = (lift > 0 && lift < 1) || (rise > 0 && rise < 1); pour.material.uniforms.k.value = lift < 1 ? Math.sin(Math.PI * lift) * 0.5 : Math.sin(Math.PI * rise); pour.material.uniforms.time.value = time; pour.material.uniforms.base.value = -DEEP;
       if (rise > 0) part.update({ open: smooth(0.37, 0.445, t) * (1 - smooth(1.02, 1.075, t)), blow: smooth(0.452, 0.53, t) + smooth(1, 1.04, t), wet: smooth(0.475, 0.565, t) * (1 - smooth(1, 1.035, t)), slim: smooth(1.105, 1.19, t), time });
-      const note = c < ROLL[1] ? 'Rolling out the last layer of powder' : !done ? 'Printing the last layer' : c < END - 0.4 && t < 0.02 ? 'Out of the powder' : heat < 0.05 ? 'Green part' : t < 0.17 ? (heat < 0.6 ? 'Sintering: the part shrinks' : 'Solid steel') : t < 0.35 ? 'The separator, printed in one piece' : t < 0.452 ? 'Cut open' : t < 0.58 ? 'Gas and droplets come in from below' : t < 0.69 ? 'The vanes make them spin' : t < 0.8 ? 'The droplets hit the walls of the turnaround' : t < 0.9 ? 'Then they fall back down around the outside' : t < 1.01 ? 'The clean gas goes straight on' : t < 1.11 ? 'The small version we printed' : t < 1.21 ? 'It grows into the full-size version' : t < 1.33 ? 'Many of them work side by side' : 'Installed in a multi-cyclone separator';
+      const note = c < ROLL[1] ? 'Spreading the final layer of steel powder' : !done ? 'Depositing binder on the final layer' : c < END - 0.4 && t < 0.02 ? 'Removing the part from the powder bed' : heat < 0.05 ? 'Green part before sintering' : t < 0.17 ? (heat < 0.6 ? 'Sintering: the part densifies and shrinks' : 'Sintered steel part') : t < 0.35 ? 'Cyclone separator, printed as a single part' : t < 0.452 ? 'Section view' : t < 0.58 ? 'Gas and liquid droplets enter from below' : t < 0.69 ? 'Curved vanes set the flow in rotation' : t < 0.8 ? 'Droplets hit the walls of the turnaround' : t < 0.9 ? 'The liquid drains around the outside' : t < 1.01 ? 'Clean gas leaves at the top' : t < 1.11 ? 'Printed at a small scale for testing' : t < 1.21 ? 'Scaled up to full size' : t < 1.33 ? 'Multiple separators operate in parallel' : 'Installed in a multi-cyclone separator';
       return { shot: t < 0 ? show(c) : path(t), note, still: c >= END && (rise === 0 || (rise === 1 && t < 0.45) || (t > 1.04 && t < 1.42)) ? 'metal' : '' };
     },
   };
