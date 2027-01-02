@@ -58,9 +58,9 @@ export class Story {
   mark(words) { if (words === this.said) return; this.said?.classList.remove('on'); words?.classList.add('on'); this.said = words; }
 
   // Works out for each step the scroll position from which on it may run (`y`), the one at which its words
-  // can be read (`read`), and the one at which they are gone from the window (`gone`). `top` is where the
-  // text begins to be in view, and `line` how far up words have to come to count as read, both in pixels
-  // from the top of the window. `intro` is how many seconds the intro takes.
+  // can be read (`read`), the one at which they come into the window (`seen`), and the one at which they are
+  // gone from it (`gone`). `top` is where the text begins to be in view, and `line` how far up words have to
+  // come to count as read, both in pixels from the top of the window. `intro` is how many seconds the intro takes.
   lay(article, chapters, { view, top, line, intro = 0 }) {
     if (!chapters) { this.zones = []; this.mark(null); return; }
     const parts = [...article.querySelectorAll('.part')], from = article.offsetTop - article.getBoundingClientRect().top, end = Math.max(0, article.offsetTop + article.offsetHeight - view - 4), lead = Math.min(LEAD, end / 2);
@@ -71,7 +71,7 @@ export class Story {
       return steps.map(([to, s], k) => {
         // A step without words of its own begins with those before it, or with the heading.
         const begins = (said.slice(0, k + 1).findLast((w) => w) ?? heading).getBoundingClientRect(), ends = (said.slice(k).find((w) => w) ?? said.findLast((w) => w) ?? heading).getBoundingClientRect();
-        const read = clamp(begins.top + from - line, lead, end), zone = { y: c ? read : lead, read, gone: ends.bottom + from - top, t0: t, t1: to, c0: c, c1: c + s, r0: run / all, r1: (run + s) / all, said: said[k], opens: !k };
+        const read = clamp(begins.top + from - line, lead, end), seen = Math.min(read, ends.bottom + from - view + 8), zone = { y: c ? read : lead, read, seen, gone: ends.bottom + from - top, t0: t, t1: to, c0: c, c1: c + s, r0: run / all, r1: (run + s) / all, said: said[k], opens: !k };
         t = to; c += s + PAUSE; run += s; return zone;
       });
     });
@@ -128,7 +128,7 @@ export class Story {
     const N = 160, { zones, end } = this, low = [], high = [], p = [];
     for (let i = 0; i <= N; i++) {
       const z = zones.find((a) => i / N <= a.r1) ?? zones.at(-1);
-      low[i] = clamp(z.y, 0, end); high[i] = z.said && inv(z.r0, z.r1, i / N) < 0.45 ? clamp(z.gone - 70, low[i], end) : end; p[i] = (end * i) / N;
+      low[i] = clamp(z.said ? Math.max(z.y, z.seen) : z.y, 0, end); high[i] = z.said && inv(z.r0, z.r1, i / N) < 0.45 ? clamp(z.gone - 70, low[i], end) : end; p[i] = (end * i) / N;
     }
     for (let i = N - 1; i >= 0; i--) high[i] = Math.max(low[i], Math.min(high[i], high[i + 1]));
     low[0] = high[0] = 0; low[N] = high[N] = end;

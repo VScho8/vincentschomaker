@@ -227,7 +227,7 @@ footer { font-size: 15px; color: var(--grey); }
   .arrived .back, .arrived .menu { height: 48px; border-radius: 14px; background: var(--paper); box-shadow: var(--lift); margin: 0; } .arrived .back { display: flex; padding: 0 14px 0 12px; }
   .below { top: calc(var(--scene) - 32px); right: var(--pad); transform: translateY(-100%); flex-wrap: nowrap; }
   .below > * { font-size: 16px; min-height: 40px; } .below .act { position: absolute; right: 0; bottom: calc(100% + 8px); } .below .caption { gap: 7px; padding: 8px 14px 12px; } .below .caption.bare { padding: 14px; }
-  .below .caption.on:not(.bare) ~ .hint { display: none; }
+  .below .caption.on ~ .hint { display: none; }
   .grip { --nx: 0px; --ny: 9px; top: calc(var(--scene) - 22px); left: 50%; width: 128px; height: 44px; margin-left: -64px; cursor: row-resize; }
   .drag { inset: 0; border-radius: 22px; } .drag::before { left: -50vw; right: -50vw; top: 20px; height: 3px; }
   .pill { inset: 0; } .pill .icon { transform: rotate(90deg); } .pill i { width: 28px; height: 14px; }
@@ -283,7 +283,7 @@ footer { font-size: 15px; color: var(--grey); }
   .base { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .tagline { font-size: clamp(15px, 4.4svh, 18px); line-height: 1.26; text-wrap: balance; }
   .base .go { gap: 8px; } .base .button, .base .rev { min-height: 44px; font-size: 16px; } .base .dial { width: 36px; height: 36px; }
-  .below .caption.on:not(.bare) ~ .hint { display: none; }
+  .below .caption.on ~ .hint { display: none; }
 }
 @keyframes arrive { from { transform: translateX(var(--way, 100%)); } }
 @keyframes appear { from { opacity: 0; } }
